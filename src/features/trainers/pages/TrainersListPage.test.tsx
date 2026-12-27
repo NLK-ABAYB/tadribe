@@ -50,6 +50,8 @@ function makeTrainer(overrides: Partial<Trainer> = {}): Trainer {
     company_id: null,
     profile_id: null,
     qualifications: null,
+    certifications: null,
+    siret: null,
     created_at: '2026-04-01T00:00:00Z',
     updated_at: '2026-04-01T00:00:00Z',
     ...overrides,

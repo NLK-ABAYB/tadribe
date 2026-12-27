@@ -1,43 +1,15 @@
-// Types locaux pour les tables audit_log + document_seals créées en 024/025.
-// À retirer une fois `supabase gen types typescript` régénéré après push distant.
+import type { Tables, Enums } from '@/types/supabase'
 
-export type DocumentSealType =
-  | 'quote'
-  | 'invoice'
-  | 'convention'
-  | 'certificate'
-  | 'attendance_sheet'
-  | 'convocation'
-
+export type DocumentSealType = Enums<'document_seal_type'>
 export type AuditOperation = 'INSERT' | 'UPDATE' | 'DELETE'
 
-export interface AuditLogRow {
-  id: string
-  organization_id: string
-  actor_id: string | null
-  actor_role: string | null
-  table_name: string
-  record_id: string | null
-  operation: AuditOperation
+// Row type narrows `diff` from Json to the shape the trigger actually writes.
+export type AuditLogRow = Omit<Tables<'audit_log'>, 'diff' | 'operation'> & {
   diff: { before: Record<string, unknown> | null; after: Record<string, unknown> | null }
-  prev_hash: string
-  hash: string
-  occurred_at: string
+  operation: AuditOperation
 }
 
-export interface DocumentSealRow {
-  id: string
-  organization_id: string
-  document_type: DocumentSealType
-  document_id: string
-  file_hash: string
-  file_size: number | null
-  verification_token: string
-  sealed_by: string | null
-  sealed_at: string
-  ts_authority: string | null
-  ts_proof: Record<string, unknown> | null
-}
+export type DocumentSealRow = Tables<'document_seals'>
 
 export type VerifyVerdict = 'match' | 'hash_mismatch' | 'unknown_token'
 

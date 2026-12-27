@@ -279,7 +279,10 @@ CRM SaaS multi-tenant pour organismes de formation en France, conforme Qualiopi.
 - [x] **Intégration PDF sealing** : InvoiceDetailPage, QuoteDetailPage, ConventionDetailPage, CertificatesPage calculent SHA-256 + enregistrent un sceau en fire-and-forget sur `handleDownloadPDF`. Un petit bandeau "Dernier sceau SHA-256 émis le… — vérifier l'authenticité" apparaît sur les 3 pages de détail et pointe vers `/verifier/:token`.
 - [x] Routes : `/dashboard/audit` (staff admin + gestionnaire) + `/verifier/:token` (publique). Nav sidebar : entrée "Audit trail" dans section Qualité.
 - [x] Tests : 5 nouveaux tests unitaires SHA-256 (empty blob, "hello", multi-chunk, binary, inequality). **Résultat : 127 tests verts (18 fichiers)**, build TypeScript OK.
-- [ ] **À pousser** : `npx supabase db push` pour appliquer 024 + 025, puis `supabase gen types typescript --project-id mcyxxgjnkrmbbqshsykg > src/types/supabase.ts` pour remplacer les types locaux (`src/features/audit/lib/types.ts`) par les types générés et retirer les casts `as never` dans les hooks.
+- [x] **Migrations 024 + 025 appliquées** sur le projet Supabase distant (via MCP `apply_migration`).
+- [x] **Types régénérés** : `src/types/supabase.ts` inclut `audit_log`, `document_seals`, enum `document_seal_type`, RPCs `verify_audit_chain` et `verify_document_seal`.
+- [x] **Hooks audit nettoyés** : `use-document-seal.ts` et `use-audit-log.ts` utilisent désormais `.from('document_seals')` / `.from('audit_log')` strictement typés, plus de `as never`. `src/features/audit/lib/types.ts` ne garde plus que `AuditLogRow` (narrow du `diff` JSON) et `VerifyDocumentSealResponse` (parse du retour RPC).
+- [x] **Fix de régénération** : `AttendancePage` passe maintenant explicitement `organization_id` dans `markAttendance` (la colonne devient NOT NULL via 024) ; fixture `TrainersListPage.test.tsx` complétée (`certifications: null`, `siret: null`).
 
 ### Ce qui reste à faire (Phase 1 roadmap)
 - 1.1 Signature YouSign + émargement QR (3 sem)

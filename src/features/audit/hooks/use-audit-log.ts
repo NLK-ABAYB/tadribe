@@ -21,7 +21,7 @@ export function useAuditLog(filters: AuditLogFilters = {}) {
     queryKey: ['audit-log', filters],
     queryFn: async (): Promise<{ rows: AuditLogRow[]; count: number }> => {
       let q = supabase
-        .from('audit_log' as never)
+        .from('audit_log')
         .select('*', { count: 'exact' })
         .order('occurred_at', { ascending: false })
         .range(offset, offset + limit - 1)
@@ -34,7 +34,7 @@ export function useAuditLog(filters: AuditLogFilters = {}) {
       const { data, error, count } = await q
       if (error) throw error
       return {
-        rows: (data as unknown as AuditLogRow[]) ?? [],
+        rows: (data ?? []) as unknown as AuditLogRow[],
         count: count ?? 0,
       }
     },
@@ -46,17 +46,11 @@ export function useVerifyAuditChain(orgId: string | null | undefined) {
   return useQuery({
     queryKey: ['audit-log', 'verify-chain', orgId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('verify_audit_chain' as never, {
+      const { data, error } = await supabase.rpc('verify_audit_chain', {
         org: orgId!,
-      } as never)
+      })
       if (error) throw error
-      const rows = data as unknown as {
-        broken_at: string
-        broken_id: string
-        expected: string
-        found: string
-      }[]
-      return rows[0] ?? null
+      return (data ?? [])[0] ?? null
     },
     enabled: !!orgId,
   })

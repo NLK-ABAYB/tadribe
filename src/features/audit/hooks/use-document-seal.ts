@@ -27,8 +27,7 @@ export function useSealDocument() {
     }: SealInput): Promise<DocumentSealRow> => {
       const fileHash = await sha256Hex(blob)
       const { data, error } = await supabase
-        // document_seals n'est pas encore dans les types générés : cast manuel.
-        .from('document_seals' as never)
+        .from('document_seals')
         .insert({
           organization_id: organizationId,
           document_type: documentType,
@@ -36,11 +35,11 @@ export function useSealDocument() {
           file_hash: fileHash,
           file_size: blob.size,
           sealed_by: sealedBy ?? null,
-        } as never)
+        })
         .select()
         .single()
       if (error) throw error
-      return data as unknown as DocumentSealRow
+      return data
     },
     onSuccess: (seal) => {
       queryClient.invalidateQueries({
@@ -59,14 +58,14 @@ export function useLatestDocumentSeal(
     queryKey: ['document-seals', documentType, documentId],
     queryFn: async (): Promise<DocumentSealRow | null> => {
       const { data, error } = await supabase
-        .from('document_seals' as never)
+        .from('document_seals')
         .select('*')
         .eq('document_type', documentType!)
         .eq('document_id', documentId!)
         .order('sealed_at', { ascending: false })
         .limit(1)
       if (error) throw error
-      return ((data as unknown as DocumentSealRow[])[0] ?? null)
+      return data[0] ?? null
     },
     enabled: !!documentType && !!documentId,
   })
@@ -77,10 +76,10 @@ export async function verifyDocumentSeal(
   token: string,
   submittedHash: string,
 ): Promise<VerifyDocumentSealResponse> {
-  const { data, error } = await supabase.rpc('verify_document_seal' as never, {
+  const { data, error } = await supabase.rpc('verify_document_seal', {
     token,
     submitted_hash: submittedHash,
-  } as never)
+  })
   if (error) throw error
   return data as unknown as VerifyDocumentSealResponse
 }

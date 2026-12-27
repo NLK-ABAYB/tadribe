@@ -29,7 +29,7 @@ export function AttendancePage() {
   const { data: slots } = useSessionSlots(sessionId)
   const markAttendance = useMarkAttendance()
   const createSlot = useCreateSessionSlot()
-  const { organization } = useAuthContext()
+  const { profile, organization } = useAuthContext()
 
   const [showAddSlot, setShowAddSlot] = useState(false)
   const [slotDate, setSlotDate] = useState('')
@@ -72,7 +72,9 @@ export function AttendancePage() {
   }
 
   async function handleMark(enrollmentId: string, slotId: string, present: boolean) {
+    if (!profile?.organization_id) return
     await markAttendance.mutateAsync({
+      organization_id: profile.organization_id,
       enrollment_id: enrollmentId,
       session_slot_id: slotId,
       is_present: present,
@@ -81,8 +83,9 @@ export function AttendancePage() {
   }
 
   async function handleSignature(signatureData: string) {
-    if (!signingFor) return
+    if (!signingFor || !profile?.organization_id) return
     await markAttendance.mutateAsync({
+      organization_id: profile.organization_id,
       enrollment_id: signingFor.enrollmentId,
       session_slot_id: signingFor.slotId,
       is_present: true,
