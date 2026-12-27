@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { pdf } from '@react-pdf/renderer'
-import { Loader2, Download, Send, CheckCircle, XCircle, FileText, Receipt, Mail } from 'lucide-react'
+import { Loader2, Download, Send, CheckCircle, XCircle, FileText, Receipt, Mail, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import { QuotePDF } from '../templates/QuotePDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
+import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
 import { QUOTE_STATUS_LABELS, type QuoteStatus } from '../types'
 
 const STATUS_VARIANT: Record<QuoteStatus, 'default' | 'secondary' | 'success' | 'warning' | 'destructive' | 'outline'> = {
@@ -30,7 +31,7 @@ const STATUS_VARIANT: Record<QuoteStatus, 'default' | 'secondary' | 'success' | 
 export function QuoteDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { organization } = useAuthContext()
+  const { profile, organization } = useAuthContext()
   const { data: quote, isLoading } = useQuote(id)
   const { data: lines } = useQuoteLines(id)
   const updateQuote = useUpdateQuote()
@@ -38,6 +39,8 @@ export function QuoteDetailPage() {
   const { data: nextInvoiceNumber } = useNextInvoiceNumber()
   const createConvention = useCreateConvention()
   const { data: nextConventionRef } = useNextConventionRef()
+  const sealDocument = useSealDocument()
+  const { data: latestSeal } = useLatestDocumentSeal('quote', id)
   const [showEmailDialog, setShowEmailDialog] = useState(false)
 
   const fmt = (n: number) =>
@@ -90,6 +93,15 @@ export function QuoteDetailPage() {
     a.download = `${quote.quote_number}.pdf`
     a.click()
     URL.revokeObjectURL(url)
+    if (profile?.organization_id) {
+      sealDocument.mutate({
+        organizationId: profile.organization_id,
+        documentType: 'quote',
+        documentId: quote.id,
+        blob,
+        sealedBy: profile.id,
+      })
+    }
   }
 
   async function handleStatusChange(status: QuoteStatus) {
@@ -289,6 +301,24 @@ export function QuoteDetailPage() {
       )}
 
       <DocumentEmailsHistory documentType="devis" documentId={quote.id} />
+
+      {latestSeal && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-green-600" />
+          <span>
+            Dernier sceau SHA-256 émis le{' '}
+            {new Date(latestSeal.sealed_at).toLocaleString('fr-FR')} —{' '}
+            <a
+              href={`/verifier/${latestSeal.verification_token}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-foreground"
+            >
+              vérifier l'authenticité
+            </a>
+          </span>
+        </div>
+      )}
 
       <SendDocumentEmailDialog
         open={showEmailDialog}

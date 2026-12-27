@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { pdf } from '@react-pdf/renderer'
-import { Loader2, Download, Send, Plus, CreditCard, Mail } from 'lucide-react'
+import { Loader2, Download, Send, Plus, CreditCard, Mail, ShieldCheck } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { InvoicePDF } from '../templates/InvoicePDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
+import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
 import { INVOICE_STATUSES } from '@/lib/constants'
 
 function getWorkflowStep(status: string | null): string {
@@ -44,6 +45,8 @@ export function InvoiceDetailPage() {
   const { data: payments } = usePayments(id)
   const updateInvoice = useUpdateInvoice()
   const createPayment = useCreatePayment()
+  const sealDocument = useSealDocument()
+  const { data: latestSeal } = useLatestDocumentSeal('invoice', id)
 
   const [showPaymentForm, setShowPaymentForm] = useState(false)
   const [payAmount, setPayAmount] = useState('')
@@ -96,33 +99,23 @@ export function InvoiceDetailPage() {
   async function handleDownloadPDF() {
     if (!invoice || !lines || !organization) return
     try {
-      const settings = readOrgSettings(organization.settings)
-      const blob = await pdf(
-        <InvoicePDF
-          invoice={{
-            invoice_number: invoice.invoice_number,
-            issue_date: invoice.issue_date,
-            due_date: invoice.due_date,
-            total_ht: invoice.total_ht,
-            tva_rate: invoice.tva_rate,
-            tva_amount: invoice.tva_amount,
-            total_ttc: invoice.total_ttc,
-            amount_paid: invoice.amount_paid,
-            nda_mention: invoice.nda_mention,
-            tva_mention: invoice.tva_mention,
-            recipient_name: invoice.recipient_name,
-          }}
-          lines={lines}
-          organization={toPDFOrgInfo(organization)}
-          legalMentions={settings.legal_mentions ?? null}
-        />,
-      ).toBlob()
+      const blob = await buildInvoicePdfBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       link.download = `${invoice.invoice_number}.pdf`
       link.click()
       URL.revokeObjectURL(url)
+      // Fire-and-forget: record the SHA-256 seal so this exact PDF stays verifiable.
+      if (profile?.organization_id) {
+        sealDocument.mutate({
+          organizationId: profile.organization_id,
+          documentType: 'invoice',
+          documentId: invoice.id,
+          blob,
+          sealedBy: profile.id,
+        })
+      }
     } catch (error) {
       toast.error('Erreur lors de la génération du PDF')
     }
@@ -223,6 +216,24 @@ export function InvoiceDetailPage() {
       />
 
       <DocumentEmailsHistory documentType="facture" documentId={invoice.id} />
+
+      {latestSeal && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-green-600" />
+          <span>
+            Dernier sceau SHA-256 émis le{' '}
+            {new Date(latestSeal.sealed_at).toLocaleString('fr-FR')} —{' '}
+            <a
+              href={`/verifier/${latestSeal.verification_token}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-foreground"
+            >
+              vérifier l'authenticité
+            </a>
+          </span>
+        </div>
+      )}
 
       {/* Workflow */}
       <InvoiceWorkflow currentStep={getWorkflowStep(invoice.status)} />

@@ -18,6 +18,7 @@ import {
   Award,
   PenLine,
   Eye,
+  ShieldCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -94,6 +95,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Évaluations', href: '/dashboard/evaluations', icon: Star },
         { label: 'Qualiopi', href: '/dashboard/qualiopi', icon: Shield },
         { label: 'Veille', href: '/dashboard/veille', icon: Eye },
+        { label: 'Audit trail', href: '/dashboard/audit', icon: ShieldCheck },
       ],
     },
     {

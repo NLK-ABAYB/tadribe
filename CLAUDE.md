@@ -264,8 +264,29 @@ CRM SaaS multi-tenant pour organismes de formation en France, conforme Qualiopi.
   - EvaluationsListPage (7 tests) — spinner, vide, cartes titre/type/formation/questions, badge Inactif, recherche, form inline, aucun résultat
 - [x] **Résultat : 122 tests verts (17 fichiers)**, build TypeScript OK
 
-### Ce qui reste à faire
-- (tâche tests composants complétée en Phase 14)
+### Phase 15 : Phase 1 roadmap — item 1.4 (audit trail + preuve scellée)
+- [x] **Migration 024_audit_log.sql** : table `public.audit_log` (actor, table, record, operation, diff, prev_hash, hash) + trigger générique `public.log_audit()` avec verrou `pg_advisory_xact_lock` par organisation + chaînage SHA-256 via `digest()` (pgcrypto). RPC `public.verify_audit_chain(org)` qui rejoue et renvoie la 1ère rupture (admin_of uniquement).
+- [x] Déclencheur appliqué sur 13 tables : enrollments, attendances, invoices, quotes, payments, certificates, evaluations, complaints, improvement_actions, beneficiaries, profiles, conventions. `attendances` a reçu une colonne `organization_id` (dénormalisée depuis `enrollments`, remplie par trigger BEFORE) pour que l'audit soit scopable.
+- [x] RLS : lecture seule `admin_of` + `gestionnaire` ; aucune policy d'écriture — seul le trigger SECURITY DEFINER peut insérer.
+- [x] **Migration 025_document_seals.sql** : table `public.document_seals` (file_hash SHA-256, verification_token UUID, document_type enum) + RPC publique `public.verify_document_seal(token, submitted_hash)` → `{verdict, document_type, sealed_at}` (anon + authenticated). Multi-sceaux par doc, historique visible.
+- [x] **Module Audit** (`src/features/audit/`) :
+  - `lib/sha256.ts` : SHA-256 via Web Crypto API (hex, 64 chars)
+  - `lib/types.ts` : types locaux (AuditLogRow, DocumentSealRow, VerifyDocumentSealResponse) le temps que `supabase gen types` tourne
+  - `hooks/use-audit-log.ts` : useAuditLog (filtres table/op/record/date, pagination) + useVerifyAuditChain
+  - `hooks/use-document-seal.ts` : useSealDocument, useLatestDocumentSeal, verifyDocumentSeal (RPC publique)
+  - `pages/AuditLogPage.tsx` : table filtrable (admin/gestionnaire), badge chaîne intègre/compromise, diff before/after en expansion, pagination 50
+  - `pages/VerifySealPage.tsx` : route publique `/verifier/:token` (hors auth), dropzone PDF → hash côté client → RPC → verdict (match / hash_mismatch / unknown_token)
+- [x] **Intégration PDF sealing** : InvoiceDetailPage, QuoteDetailPage, ConventionDetailPage, CertificatesPage calculent SHA-256 + enregistrent un sceau en fire-and-forget sur `handleDownloadPDF`. Un petit bandeau "Dernier sceau SHA-256 émis le… — vérifier l'authenticité" apparaît sur les 3 pages de détail et pointe vers `/verifier/:token`.
+- [x] Routes : `/dashboard/audit` (staff admin + gestionnaire) + `/verifier/:token` (publique). Nav sidebar : entrée "Audit trail" dans section Qualité.
+- [x] Tests : 5 nouveaux tests unitaires SHA-256 (empty blob, "hello", multi-chunk, binary, inequality). **Résultat : 127 tests verts (18 fichiers)**, build TypeScript OK.
+- [ ] **À pousser** : `npx supabase db push` pour appliquer 024 + 025, puis `supabase gen types typescript --project-id mcyxxgjnkrmbbqshsykg > src/types/supabase.ts` pour remplacer les types locaux (`src/features/audit/lib/types.ts`) par les types générés et retirer les casts `as never` dans les hooks.
+
+### Ce qui reste à faire (Phase 1 roadmap)
+- 1.1 Signature YouSign + émargement QR (3 sem)
+- 1.2 Templates email + variables + tracking (2 sem)
+- 1.3 Export FEC + connecteur Pennylane (1,5 sem)
+- 1.5 Calendrier Google/Outlook + Zoom auto (1,5 sem)
+- 1.6 Dashboard "Prêt pour l'audit" + BPF auto (2 sem)
 
 ## Décisions techniques
 

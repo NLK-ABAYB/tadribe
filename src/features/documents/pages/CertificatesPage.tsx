@@ -11,6 +11,7 @@ import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CertificatePDF } from '../templates/CertificatePDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
+import { useSealDocument } from '@/features/audit/hooks/use-document-seal'
 import type { CertificateWithRelations } from '../hooks/use-certificates'
 
 export function CertificatesPage() {
@@ -18,6 +19,7 @@ export function CertificatesPage() {
   const { data: certificates, isLoading } = useCertificates()
   const { data: enrollments } = useEnrollments()
   const createCertificate = useCreateCertificate()
+  const sealDocument = useSealDocument()
   const [generating, setGenerating] = useState(false)
 
   // Enrollments with status "termine" that don't have a certificate yet
@@ -82,6 +84,15 @@ export function CertificatesPage() {
     a.download = `certificat-${cert.enrollments?.beneficiaries?.last_name ?? 'cert'}.pdf`
     a.click()
     URL.revokeObjectURL(url)
+    if (profile?.organization_id) {
+      sealDocument.mutate({
+        organizationId: profile.organization_id,
+        documentType: 'certificate',
+        documentId: cert.id,
+        blob,
+        sealedBy: profile.id,
+      })
+    }
   }
 
   return (

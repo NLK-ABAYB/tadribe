@@ -90,6 +90,10 @@ const EvaluationDetailPage = lazyNamed(() => import('@/features/evaluations/page
 const QualiopiDashboardPage = lazyNamed(() => import('@/features/quality/pages/QualiopiDashboardPage'), 'QualiopiDashboardPage')
 const VeilleReglementairePage = lazyNamed(() => import('@/features/quality/pages/VeilleReglementairePage'), 'VeilleReglementairePage')
 
+// Audit trail + vérification de sceaux
+const AuditLogPage = lazyNamed(() => import('@/features/audit/pages/AuditLogPage'), 'AuditLogPage')
+const VerifySealPage = lazyNamed(() => import('@/features/audit/pages/VerifySealPage'), 'VerifySealPage')
+
 // Paramètres
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
@@ -134,6 +138,9 @@ export const router = createBrowserRouter([
   { path: '/login', element: publicElement(LoginPage) },
   { path: '/register', element: publicElement(RegisterPage) },
   { path: '/forgot-password', element: publicElement(ForgotPasswordPage) },
+
+  // Public verifier for document seals (no auth required — designed for auditors)
+  { path: '/verifier/:token', element: publicElement(VerifySealPage) },
 
   // Onboarding (authenticated, but profile.organization_id IS NULL)
   {
@@ -217,6 +224,9 @@ export const router = createBrowserRouter([
 
       // Veille réglementaire
       { path: 'veille', element: <VeilleReglementairePage /> },
+
+      // Audit trail (admin + gestionnaire uniquement)
+      { path: 'audit', element: <AuditLogPage /> },
 
       // Paramètres
       { path: 'parametres', element: <SettingsPage /> },
