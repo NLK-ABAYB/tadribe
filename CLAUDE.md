@@ -471,3 +471,32 @@ tadribe/
   - Branché sur `ConventionDetailPage` et `QuoteDetailPage` — panneau "Signature électronique" avec CTA "Faire signer" juste au-dessus de l'historique des emails.
 - [x] **Build TypeScript OK, 162 tests verts (21 fichiers)**.
 
+
+### Phase 19 : Phase 1 roadmap — item 1.3 (Export FEC)
+- [x] **Lib FEC pure** (`src/features/accounting/lib/fec.ts`) :
+  - `buildFEC(input)` : génère les lignes FEC conformes à l'article A47 A-1 du LPF, 18 colonnes, journaux VE (ventes) + BQ (banque)
+  - Comptes utilisés : 411 (Clients), 512 (Banque), 706 (Prestations de services), 445710 (TVA collectée)
+  - Chaque facture = 1 ligne débit client + N lignes crédit 706 (une par invoice_line, fallback 1 si pas de lignes) + 1 ligne crédit TVA si tva_amount > 0
+  - Chaque règlement = 1 ligne débit 512 + 1 ligne crédit 411
+  - Auxiliaire client dérivé du SIREN (411XXXXX), fallback sur le tail du numéro de facture pour les walk-ins
+  - Helpers : `fecDate` (YYYYMMDD), `fecAmount` (virgule française, 2 décimales), `fecText` (strip ctrl chars + pipe → middle dot, trim, truncate)
+  - `renderFEC(rows)` : header 18 colonnes + CRLF, pipe separator
+  - `fecFilename(siret, periodEnd)` : SIREN + FEC + YYYYMMDD .txt (nomenclature DGFiP)
+  - `fecTotals(rows)` : total débit/crédit + flag `isBalanced` (tolérance 0,01 €)
+  - **25 tests unitaires** couvrant date/amount/text helpers, buildFEC (ventes multi-lignes, VAT exonérée, SIRET-derived aux, walk-in fallback), banque (orphan payment skip, equilibre), renderFEC (18 columns header, CRLF), fecFilename
+- [x] **Hook `useFECData`** (`src/features/accounting/hooks/use-fec-data.ts`) :
+  - Fetch parallèle invoices (filtré par `issue_date` + status ≠ brouillon) + payments (par `payment_date`) pour la période
+  - Fetch des `invoice_lines` scopées sur les invoices en range (IN clause) + des `companies` référencées
+  - Casts en Number pour les montants (évite les strings numeric de PostgREST)
+- [x] **AccountingPage** (`/dashboard/comptabilite`) :
+  - Accès restreint `admin_of` + `gestionnaire`
+  - Date range (défaut : année N-1 complète, fenêtre de dépôt DGFiP usuelle)
+  - Bouton "Calculer l'aperçu" déclenche le fetch
+  - 4 cartes KPI : nb factures / nb règlements / nb écritures FEC / total débit (vert si équilibré, orange sinon)
+  - Bandeau warning si journal déséquilibré (débit ≠ crédit)
+  - Preview 10 premières écritures (table compacte)
+  - Bouton "Exporter le fichier FEC" : génère le texte pipe-delimited et télécharge avec nom DGFiP-compliant
+  - Rappel légal en pied de page (article A47 A-1 LPF)
+- [x] **Routes + nav** : `/dashboard/comptabilite` protégée staff, entrée "Comptabilité" (icône FileSpreadsheet) ajoutée dans la sidebar section Facturation.
+- [x] **Build TypeScript OK, 187 tests verts (22 fichiers)**.
+

@@ -104,6 +104,9 @@ const BPFDetailPage = lazyNamed(() => import('@/features/bpf/pages/BPFDetailPage
 // Email templates
 const EmailTemplatesPage = lazyNamed(() => import('@/features/email/pages/EmailTemplatesPage'), 'EmailTemplatesPage')
 
+// Comptabilité (FEC)
+const AccountingPage = lazyNamed(() => import('@/features/accounting/pages/AccountingPage'), 'AccountingPage')
+
 // Paramètres
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
@@ -242,6 +245,9 @@ export const router = createBrowserRouter([
       // BPF (Cerfa 10443)
       { path: 'bpf', element: <BPFListPage /> },
       { path: 'bpf/:year', element: <BPFDetailPage /> },
+
+      // Comptabilité (export FEC)
+      { path: 'comptabilite', element: <AccountingPage /> },
 
       // Paramètres
       { path: 'parametres', element: <SettingsPage /> },

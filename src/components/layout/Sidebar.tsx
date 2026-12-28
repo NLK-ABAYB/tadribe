@@ -86,6 +86,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       items: [
         { label: 'Factures', href: '/dashboard/factures', icon: FileText },
         { label: 'Financements', href: '/dashboard/financements', icon: Wallet },
+        { label: 'Comptabilité', href: '/dashboard/comptabilite', icon: FileSpreadsheet },
         { label: 'Conventions', href: '/dashboard/conventions', icon: PenLine },
         { label: 'Certificats', href: '/dashboard/certificats', icon: Award },
       ],
