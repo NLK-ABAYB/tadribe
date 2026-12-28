@@ -500,3 +500,23 @@ tadribe/
 - [x] **Routes + nav** : `/dashboard/comptabilite` protégée staff, entrée "Comptabilité" (icône FileSpreadsheet) ajoutée dans la sidebar section Facturation.
 - [x] **Build TypeScript OK, 187 tests verts (22 fichiers)**.
 
+
+### Phase 20 : Phase 1 roadmap — item 1.5 (partielle, export ICS)
+- [x] **Lib ICS pure** (`src/features/calendar/lib/ical.ts`) :
+  - `buildICalendar(input)` : VCALENDAR complet avec VTIMEZONE Europe/Paris embarquée (règles CET/CEST), un VEVENT par événement
+  - DTSTART/DTEND taggés `TZID=Europe/Paris` — le client résout contre la VTIMEZONE embarquée, pas de dépendance sur la TZ locale du client
+  - Helpers : `icsEscape` (RFC 5545 §3.3.11 : backslash en premier puis `;`, `,`, newlines), `fold` (ligne > 75 octets → découpe avec CRLF + espace de continuation §3.1), `toLocalDateTime`, `toUTCDateTime` (DTSTAMP/LAST-MODIFIED en UTC)
+  - URL visio ajoutée en propriété `URL:` + répliquée dans `DESCRIPTION:`
+  - CRLF partout (fin de fichier incluse), pas de bare LF, PRODID `-//Tadribe//CRM//FR`
+  - `icsFilename(base)` : normalize NFKD + strip non-ASCII (diacritiques → ascii), remplace non-word par `_`, trim, max 80 chars, fallback "calendrier"
+  - **25 tests unitaires** couvrant escape ordre backslash-first, folding non-double-espace, round-trip caractères préservés, TZID tagging, VEVENT counting, escape de `,`/`;` dans SUMMARY+LOCATION, URL in DESCRIPTION, suppression propre des champs vides, CRLF end-to-end, folding d'un SUMMARY long, DTSTAMP UTC, PRODID
+- [x] **SessionDetailPage** : bouton "Télécharger .ics" (icône CalendarPlus) à côté du bouton Émargement
+  - Hydrate `session_slots` via `useSessionSlots(id)`, construit un VEVENT par créneau avec `slot.start_time`/`slot.end_time` (fallback 09:00-17:00)
+  - Fallback : si aucun slot n'existe, un seul VEVENT couvre la session complète start_date → end_date
+  - Location : `'Distanciel'` si `is_remote`, sinon `locations.name` ou `locations.address` (narrowed via typeof string)
+  - URL visio : `remote_url` passé en propriété `URL` + dans la description (uniquement en distanciel)
+  - Description composite : titre formation + nom formateur + code session
+  - UID stable : `slot-${slot.id}@tadribe` ou `session-${id}@tadribe` — re-téléchargement = replace, pas duplicate
+  - Blob `text/calendar;charset=utf-8` + téléchargement avec `icsFilename(session.code ?? formation)`
+- [x] **Build TypeScript OK, 212 tests verts (23 fichiers)**.
+

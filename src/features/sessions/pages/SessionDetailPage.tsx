@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Loader2, MapPin, User, Calendar, Clock, Users, Video, ClipboardCheck, ClipboardList, FileText, Pencil, X } from 'lucide-react'
+import { Loader2, MapPin, User, Calendar, Clock, Users, Video, ClipboardCheck, ClipboardList, FileText, Pencil, X, CalendarPlus } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { useSession, useUpdateSession } from '../hooks/use-sessions'
+import { useSessionSlots } from '@/features/attendance/hooks/use-attendance'
+import { buildICalendar, icsFilename, type ICalEvent } from '@/features/calendar/lib/ical'
 import { SessionForm, type SessionFormData } from '../components/SessionForm'
 import { SESSION_STATUSES } from '@/lib/constants'
 import type { SessionStatus } from '@/lib/types/database'
@@ -29,8 +31,70 @@ const STATUS_COLORS: Record<string, string> = {
 export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: session, isLoading } = useSession(id)
+  const { data: slots } = useSessionSlots(id)
   const updateSession = useUpdateSession()
   const [editing, setEditing] = useState(false)
+
+  function handleDownloadICS() {
+    if (!session) return
+    const formation = session.formations?.title ?? 'Session'
+    const trainer = session.trainers
+      ? ` — ${session.trainers.first_name ?? ''} ${session.trainers.last_name ?? ''}`.trimEnd()
+      : ''
+    const location: string = session.is_remote
+      ? 'Distanciel'
+      : session.locations?.name ?? (typeof session.locations?.address === 'string' ? session.locations.address : '')
+    const description = [
+      formation,
+      session.trainers ? `Formateur : ${session.trainers.first_name} ${session.trainers.last_name}` : null,
+      session.code ? `Session ${session.code}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n')
+
+    let events: ICalEvent[]
+    if (slots && slots.length > 0) {
+      events = slots.map((slot) => {
+        const startDay = slot.slot_date
+        const startTime = (slot.start_time ?? '09:00').slice(0, 5)
+        const endTime = (slot.end_time ?? '17:00').slice(0, 5)
+        return {
+          uid: `slot-${slot.id}@tadribe`,
+          start: `${startDay}T${startTime}:00`,
+          end: `${startDay}T${endTime}:00`,
+          summary: `${formation}${trainer}${slot.topic ? ` — ${slot.topic}` : ''}`,
+          description,
+          location,
+          url: session.is_remote ? session.remote_url ?? null : null,
+          updatedAt: session.updated_at ?? null,
+        }
+      })
+    } else {
+      // Fallback: one event spanning the whole session.
+      events = [
+        {
+          uid: `session-${session.id}@tadribe`,
+          start: `${session.start_date}T09:00:00`,
+          end: `${session.end_date}T17:00:00`,
+          summary: `${formation}${trainer}`,
+          description,
+          location,
+          url: session.is_remote ? session.remote_url ?? null : null,
+          updatedAt: session.updated_at ?? null,
+        },
+      ]
+    }
+
+    const text = buildICalendar({ calendarName: formation, events })
+    const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = icsFilename(session.code ?? formation)
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success('Fichier .ics téléchargé')
+  }
 
   if (isLoading) {
     return (
@@ -127,6 +191,10 @@ export function SessionDetailPage() {
               Émargement
             </Button>
           </Link>
+          <Button variant="outline" size="sm" onClick={handleDownloadICS}>
+            <CalendarPlus className="mr-2 h-4 w-4" />
+            .ics
+          </Button>
         </div>
       </div>
 
