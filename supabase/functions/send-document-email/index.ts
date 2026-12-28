@@ -4,7 +4,7 @@
 // since regenerating react-pdf on Deno adds significant cold-start time.
 //
 // Supports optional `template_id` + `variables` for server-side interpolation,
-// and injects a per-email tracking pixel + rewrites outbound links so the
+// and injects a per-email tracking pixel + routes links through tracking so the
 // email-track function can record opens and clicks.
 //
 // Secrets required: RESEND_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
@@ -61,33 +61,24 @@ function resolvePath(vars: Record<string, unknown>, path: string): unknown {
   }
   return node
 }
+/** Plain text: the whole body is escaped once, in bodyToHtml. */
 function renderTemplate(source: string, vars: Record<string, unknown>): string {
   return source.replace(VAR_RE, (_match, path: string) => {
     const resolved = resolvePath(vars, path)
-    if (resolved == null) return ''
-    if (typeof resolved === 'string') return htmlEscape(resolved)
-    return htmlEscape(String(resolved))
-  })
-}
-/** Same as renderTemplate, but for the subject line (no HTML escaping). */
-function renderSubject(source: string, vars: Record<string, unknown>): string {
-  return source.replace(VAR_RE, (_match, path: string) => {
-    const resolved = resolvePath(vars, path)
-    if (resolved == null) return ''
-    return String(resolved)
+    return resolved == null ? '' : String(resolved)
   })
 }
 
-/**
- * Rewrites `href="http(s)://..."` in the body to go through the tracking
- * endpoint. Non-http schemes (mailto:, tel:, javascript:, data:) are
- * left alone. Returns the rewritten HTML.
- */
-function rewriteLinks(html: string, trackingBase: string, trackingId: string): string {
-  return html.replace(/href="(https?:\/\/[^"]+)"/g, (_match, url: string) => {
-    const wrapped = `${trackingBase}?t=${trackingId}&k=click&u=${encodeURIComponent(url)}`
-    return `href="${wrapped}"`
-  })
+/** Escapes the text and turns its URLs into links that go through the tracking endpoint. */
+function bodyToHtml(text: string, trackingBase: string, trackingId: string): string {
+  return text
+    .split(/(https?:\/\/[^\s<>"]*[^\s<>"'.,;:!?)\]])/)
+    .map((part, i) => {
+      if (i % 2 === 0) return htmlEscape(part).replace(/\n/g, '<br/>')
+      const href = `${trackingBase}?t=${trackingId}&k=click&u=${encodeURIComponent(part)}`
+      return `<a href="${htmlEscape(href)}">${htmlEscape(part)}</a>`
+    })
+    .join('')
 }
 
 serve(async (req) => {
@@ -134,7 +125,7 @@ serve(async (req) => {
   }
 
   let subject = payload.subject
-  let body = payload.body
+  let body = payload.body ?? ''
   let templateIdForLog: string | null = null
 
   // If a template id is provided, load it and interpolate with the variables map.
@@ -149,12 +140,12 @@ serve(async (req) => {
       return json(403, { error: 'template belongs to another organization' })
     }
     const vars = payload.variables ?? {}
-    subject = renderSubject(tpl.subject, vars)
+    subject = renderTemplate(tpl.subject, vars)
     body = renderTemplate(tpl.body, vars)
     templateIdForLog = tpl.id
   }
 
-  if (!subject.trim()) return json(400, { error: 'subject is empty after rendering' })
+  if (!subject?.trim()) return json(400, { error: 'subject is empty after rendering' })
 
   // Insert the email row first so we can pick up its tracking_id for the pixel.
   const { data: emailRow, error: emailInsertErr } = await admin
@@ -178,16 +169,8 @@ serve(async (req) => {
     return json(500, { error: emailInsertErr?.message ?? 'cannot log email' })
   }
 
-  // Rewrite HTML: escape raw text, replace newlines with <br/>, then inject
-  // the tracking pixel at the end. If the body already contained HTML we
-  // still escape it — this is a conservative choice; richer templates can
-  // ship later as an opt-in.
-  const bodyHtml = body
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/\n/g, '<br/>')
-  const linkedHtml = rewriteLinks(bodyHtml, trackingBase, emailRow.tracking_id)
-  const trackingPixel = `<img src="${trackingBase}?t=${emailRow.tracking_id}&k=open" width="1" height="1" alt="" style="display:none" />`
+  const linkedHtml = bodyToHtml(body, trackingBase, emailRow.tracking_id)
+  const trackingPixel = `<img src="${trackingBase}?t=${emailRow.tracking_id}&amp;k=open" width="1" height="1" alt="" style="display:none" />`
   const finalHtml = `<div style="font-family:sans-serif;line-height:1.5">${linkedHtml}${trackingPixel}</div>`
 
   const resendRes = await fetch('https://api.resend.com/emails', {
@@ -233,15 +216,15 @@ serve(async (req) => {
   if (ok) {
     try {
       if (payload.document_type === 'devis') {
-        await admin.from('quotes').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id)
+        await admin.from('quotes').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id).eq('organization_id', caller.organization_id)
       } else if (payload.document_type === 'convention') {
-        await admin.from('conventions').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id)
+        await admin.from('conventions').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id).eq('organization_id', caller.organization_id)
       } else if (payload.document_type === 'facture') {
         await admin.from('invoices').update({ status: 'envoyee' })
-          .eq('id', payload.document_id)
+          .eq('id', payload.document_id).eq('organization_id', caller.organization_id)
           .in('status', ['brouillon', 'emise'])
       } else if (payload.document_type === 'convocation') {
-        await admin.from('enrollments').update({ convocation_date: new Date().toISOString().slice(0, 10) }).eq('id', payload.document_id)
+        await admin.from('enrollments').update({ convocation_date: new Date().toISOString().slice(0, 10) }).eq('id', payload.document_id).eq('organization_id', caller.organization_id)
       }
     } catch {
       // non-fatal

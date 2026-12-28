@@ -33,7 +33,7 @@ serve(async (req) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const siteUrl = Deno.env.get('SITE_URL') ?? Deno.env.get('APP_URL') ?? 'http://localhost:5173'
+  const siteUrl = Deno.env.get('SITE_URL') ?? Deno.env.get('APP_URL') ?? 'https://tadribe.vercel.app'
 
   const authHeader = req.headers.get('authorization') ?? ''
   if (!authHeader.startsWith('Bearer ')) return json(401, { error: 'missing bearer token' })

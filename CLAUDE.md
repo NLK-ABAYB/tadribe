@@ -543,4 +543,4 @@ tadribe/
 - [x] **Avoirs** : montants stockés en positif. Utiliser `amountDue()` et `signed()` (`invoicing/lib/calculations.ts`) pour tout total.
 - [x] **Migration 032** : dans une fonction SECURITY DEFINER, écrire `IF (condition) IS NOT TRUE THEN RAISE`. Avec `<>` ou `NOT`, un visiteur anonyme donne NULL et passe. Ajouter `REVOKE ... FROM PUBLIC, anon` si la fonction n'est pas publique.
 - [x] **Migration 034** : trigger `protect_profile_privileges`. Rôle, organisme et rattachements d'un profil ne sont pas modifiables par son titulaire.
-- Reste à déployer côté Supabase : `invite-user` (corrigée dans le dépôt, à déployer après la mise en ligne de `/reset-password`), `send-document-email` (version du dépôt plus récente), `email-track` et `request-signature` (jamais déployées, donc pas de suivi des ouvertures).
+- Fonctions Supabase déployées depuis le dépôt : `invite-user`, `send-document-email`, `email-track` (`verify_jwt = false`, elles contrôlent elles-mêmes l’accès). `request-signature` n’est pas déployée : elle attend un compte YouSign.

@@ -84,6 +84,15 @@ serve(async (req) => {
     if (!target || !isSafeRedirect(target)) {
       return new Response('unsafe redirect', { status: 400, headers: corsHeaders })
     }
+    // Only follow links that were in the email, so this is not an open redirect
+    const { data: email } = await admin
+      .from('document_emails')
+      .select('body')
+      .eq('tracking_id', tracking)
+      .maybeSingle()
+    if (!email?.body?.includes(target)) {
+      return new Response('unknown link', { status: 400, headers: corsHeaders })
+    }
     await admin.rpc('track_email_click', {
       tracking,
       clicked_url: target,
