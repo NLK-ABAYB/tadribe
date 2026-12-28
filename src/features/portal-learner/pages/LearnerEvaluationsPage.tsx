@@ -1,51 +1,48 @@
 import { useState } from 'react'
-import { Loader2, Star, CheckCircle2 } from 'lucide-react'
+import { CheckCircle2, Loader2, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EVAL_TYPES } from '@/lib/constants'
+import { formatDay, toIsoDay } from '@/lib/dates'
 import { useAuthContext } from '@/features/auth/auth-context'
-import { useMyBeneficiaryProfile, useMyEvaluations } from '../hooks/use-my-enrollments'
+import { SurveyForm } from '@/features/evaluations/components/SurveyForm'
 import { useSubmitResponse } from '@/features/evaluations/hooks/use-evaluations'
-import type { EvalType } from '@/lib/types/database'
+import { parseQuestions, responseRating, type Answers, type Question } from '@/features/evaluations/lib/survey'
+import { useMyBeneficiaryProfile, useMyEvaluations } from '../hooks/use-my-enrollments'
 
 export function LearnerEvaluationsPage() {
   const { user } = useAuthContext()
   const { data: beneficiary, isLoading: benefLoading } = useMyBeneficiaryProfile(user?.id)
   const { data: evaluations, isLoading: evalsLoading } = useMyEvaluations(beneficiary?.id)
   const submitResponse = useSubmitResponse()
-  const [activeEvalId, setActiveEvalId] = useState<string | null>(null)
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const today = toIsoDay(new Date())
 
-  const isLoading = benefLoading || evalsLoading
+  async function handleSubmit(evaluationId: string, questions: Question[], answers: Answers) {
+    if (!beneficiary) return
+    try {
+      await submitResponse.mutateAsync({
+        evaluation_id: evaluationId,
+        beneficiary_id: beneficiary.id,
+        respondent_type: 'beneficiaire',
+        answers,
+        score: responseRating(questions, answers),
+      })
+      toast.success('Merci, vos réponses sont enregistrées')
+      setActiveId(null)
+    } catch {
+      toast.error('Vos réponses n’ont pas été enregistrées. Réessayez dans un instant.')
+    }
+  }
 
-  if (isLoading) {
+  if (benefLoading || evalsLoading) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     )
-  }
-
-  async function handleSubmit(evaluationId: string) {
-    if (!beneficiary) return
-    // Compute a simple average score from numeric answers
-    const numericAnswers = Object.values(answers).map(Number).filter((n) => !isNaN(n))
-    const score = numericAnswers.length > 0
-      ? Math.round((numericAnswers.reduce((s, n) => s + n, 0) / numericAnswers.length) * 10) / 10
-      : undefined
-
-    await submitResponse.mutateAsync({
-      evaluation_id: evaluationId,
-      beneficiary_id: beneficiary.id,
-      respondent_type: 'beneficiaire',
-      answers,
-      score,
-    })
-    toast.success('Évaluation soumise avec succès')
-    setActiveEvalId(null)
-    setAnswers({})
   }
 
   return (
@@ -57,16 +54,15 @@ export function LearnerEvaluationsPage() {
 
       {!evaluations?.length ? (
         <div className="flex flex-col items-center py-12 text-center">
-          <Star className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold">Aucune évaluation</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Les évaluations de vos formations apparaitront ici
-          </p>
+          <Star className="mb-4 h-12 w-12 text-muted-foreground" />
+          <h2 className="text-lg font-semibold">Aucune évaluation</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Les évaluations de vos formations apparaîtront ici</p>
         </div>
       ) : (
         <div className="space-y-4">
           {evaluations.map((evaluation) => {
-            const isActive = activeEvalId === evaluation.id
+            const questions = parseQuestions(evaluation.questions)
+            const expired = evaluation.deadline_date !== null && evaluation.deadline_date < today
             return (
               <Card key={evaluation.id}>
                 <CardHeader className="pb-2">
@@ -74,67 +70,39 @@ export function LearnerEvaluationsPage() {
                     <div>
                       <CardTitle className="text-base">{evaluation.title}</CardTitle>
                       {evaluation.description && (
-                        <p className="text-sm text-muted-foreground mt-1">{evaluation.description}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{evaluation.description}</p>
                       )}
                     </div>
-                    <Badge>{EVAL_TYPES[evaluation.eval_type as EvalType]}</Badge>
+                    <Badge variant="secondary">{EVAL_TYPES[evaluation.eval_type]}</Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  {(() => {
-                    const questionList: Record<string, unknown>[] = Array.isArray(evaluation.questions)
-                      ? (evaluation.questions as Record<string, unknown>[])
-                      : []
-                    return (
-                  <>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                    <span>{questionList.length} question(s)</span>
-                    {evaluation.deadline_date && (
-                      <span>Date limite : {new Date(evaluation.deadline_date).toLocaleDateString('fr-FR')}</span>
-                    )}
-                  </div>
-
-                  {isActive ? (
-                    <div className="space-y-4 border-t pt-4">
-                      {questionList.map((q, i) => {
-                        const questionText = (q.text as string) ?? (q.question as string) ?? `Question ${i + 1}`
-                        const key = `q_${i}`
-                        return (
-                          <div key={i} className="space-y-2">
-                            <label className="text-sm font-medium">
-                              {i + 1}. {questionText}
-                            </label>
-                            <textarea
-                              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
-                              value={answers[key] ?? ''}
-                              onChange={(e) => setAnswers((prev) => ({ ...prev, [key]: e.target.value }))}
-                              placeholder="Votre réponse..."
-                            />
-                          </div>
-                        )
-                      })}
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={() => handleSubmit(evaluation.id)}
-                          disabled={submitResponse.isPending}
-                        >
-                          {submitResponse.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          <CheckCircle2 className="mr-2 h-4 w-4" />
-                          Soumettre
-                        </Button>
-                        <Button variant="outline" onClick={() => { setActiveEvalId(null); setAnswers({}) }}>
-                          Annuler
-                        </Button>
-                      </div>
+                  {evaluation.answered ? (
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-primary" />
+                      Vous avez répondu, merci
+                    </p>
+                  ) : questions.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Ce questionnaire est en préparation</p>
+                  ) : expired ? (
+                    <p className="text-sm text-muted-foreground">Terminé depuis le {formatDay(evaluation.deadline_date)}</p>
+                  ) : activeId === evaluation.id ? (
+                    <div className="border-t pt-4">
+                      <SurveyForm
+                        questions={questions}
+                        onSubmit={(answers) => handleSubmit(evaluation.id, questions, answers)}
+                        onCancel={() => setActiveId(null)}
+                        isSubmitting={submitResponse.isPending}
+                      />
                     </div>
                   ) : (
-                    <Button variant="outline" size="sm" onClick={() => setActiveEvalId(evaluation.id)}>
-                      Répondre
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                      <Button variant="outline" size="sm" onClick={() => setActiveId(evaluation.id)}>
+                        Répondre
+                      </Button>
+                      {evaluation.deadline_date && <span>Avant le {formatDay(evaluation.deadline_date)}</span>}
+                    </div>
                   )}
-                  </>
-                    )
-                  })()}
                 </CardContent>
               </Card>
             )

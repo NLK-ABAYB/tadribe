@@ -204,7 +204,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
                 <option value="">—</option>
-                {locations?.map((l) => (
+                {locations?.filter((l) => l.is_active !== false || l.id === defaultValues?.location_id).map((l) => (
                   <option key={l.id} value={l.id}>{l.name}</option>
                 ))}
               </select>

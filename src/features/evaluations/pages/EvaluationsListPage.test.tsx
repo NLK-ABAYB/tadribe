@@ -12,6 +12,8 @@ vi.mock('../hooks/use-evaluations', () => ({
   useCreateEvaluation: () => useCreateEvaluationMock(),
 }))
 
+vi.mock('@/features/sessions/hooks/use-sessions', () => ({ useSessions: () => ({ data: [] }) }))
+
 vi.mock('@/features/auth/auth-context', () => ({
   useAuthContext: () => ({
     profile: { id: 'prof-1', organization_id: 'org-1' },
@@ -35,6 +37,7 @@ function makeEvaluation(overrides: Partial<EvaluationWithRelations> = {}): Evalu
     formation_id: null,
     questions: [{ id: 'q1', text: 'Note globale' }, { id: 'q2', text: 'Recommanderiez-vous ?' }],
     is_active: true,
+    public_token: 'token-1',
     scheduled_date: '2026-05-15',
     deadline_date: null,
     description: null,
@@ -171,5 +174,22 @@ describe('EvaluationsListPage', () => {
 
     expect(screen.getByText(/aucune évaluation/i)).toBeInTheDocument()
     expect(screen.getByText(/aucun résultat/i)).toBeInTheDocument()
+  })
+
+  it('shows the number of responses and the average out of 5', () => {
+    useEvaluationsMock.mockReturnValue({
+      data: [
+        makeEvaluation({
+          questions: [{ id: 'q1', text: 'Note', type: 'rating', scale: 5 }],
+          evaluation_responses: [{ answers: { q1: 5 } }, { answers: { q1: 4 } }],
+        }),
+      ],
+      isLoading: false,
+    })
+
+    renderPage()
+
+    expect(screen.getByText(/satisfaction moyenne/i)).toHaveTextContent('4,5 / 5')
+    expect(screen.getAllByText(/2 réponses/)).toHaveLength(2)
   })
 })

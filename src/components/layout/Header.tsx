@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import { LogOut, User } from 'lucide-react'
 import { MobileNav } from './MobileNav'
+import { NotificationBell } from './NotificationBell'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -16,7 +18,7 @@ import { signOut } from '@/lib/hooks/use-auth'
 import { USER_ROLES } from '@/lib/constants'
 
 export function Header() {
-  const { profile } = useAuthContext()
+  const { profile, role } = useAuthContext()
 
   const initials = profile
     ? `${profile.first_name[0]}${profile.last_name[0]}`.toUpperCase()
@@ -28,10 +30,12 @@ export function Header() {
     <header className="flex h-16 items-center justify-between bg-background px-4 sm:px-6 lg:px-8">
       <MobileNav />
 
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-2 sm:gap-4">
         <Badge variant="secondary" className="hidden sm:inline-flex">
           {roleName}
         </Badge>
+
+        {role.isStaff && profile?.organization_id && <NotificationBell />}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -52,9 +56,11 @@ export function Header() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="mr-2 h-4 w-4" />
-              Mon profil
+            <DropdownMenuItem asChild>
+              <Link to="/dashboard/profil">
+                <User className="mr-2 h-4 w-4" />
+                Mon profil
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => signOut()}>

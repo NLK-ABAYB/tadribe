@@ -42,3 +42,23 @@ export function formatEuros(value: number): string {
     currency: 'EUR',
   }).format(value)
 }
+
+export interface InvoiceBalance {
+  invoice_type: string | null
+  status: string | null
+  total_ttc: number | null
+  amount_paid: number | null
+}
+
+/** Amount still due by the client. Negative for a credit note, which is stored with positive amounts. */
+export function amountDue(invoice: InvoiceBalance): number {
+  if (invoice.status === 'brouillon' || invoice.status === 'payee') return 0
+  const remaining = (invoice.total_ttc ?? 0) - (invoice.amount_paid ?? 0)
+  if (invoice.invoice_type === 'avoir') return -remaining
+  return invoice.status === 'avoir' ? 0 : remaining
+}
+
+/** Counts credit notes as negative. */
+export function signed(invoice: { invoice_type: string | null }, amount: number | null): number {
+  return invoice.invoice_type === 'avoir' ? -(amount ?? 0) : (amount ?? 0)
+}

@@ -25,6 +25,8 @@ const LandingOrDashboard = lazyNamed(() => import('@/features/landing/components
 const LoginPage = lazyNamed(() => import('@/features/auth/pages/LoginPage'), 'LoginPage')
 const RegisterPage = lazyNamed(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage')
 const ForgotPasswordPage = lazyNamed(() => import('@/features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage')
+const ResetPasswordPage = lazyNamed(() => import('@/features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage')
+const ProfilePage = lazyNamed(() => import('@/features/settings/pages/ProfilePage'), 'ProfilePage')
 
 // Onboarding (authenticated user without an organization yet)
 const OnboardingPage = lazyNamed(() => import('@/features/onboarding/pages/OnboardingPage'), 'OnboardingPage')
@@ -40,6 +42,8 @@ const PipelinePage = lazyNamed(() => import('@/features/commercial/pages/Pipelin
 
 // Sessions
 const SessionsListPage = lazyNamed(() => import('@/features/sessions/pages/SessionsListPage'), 'SessionsListPage')
+const LocationsPage = lazyNamed(() => import('@/features/sessions/pages/LocationsPage'), 'LocationsPage')
+const PlanningPage = lazyNamed(() => import('@/features/calendar/pages/PlanningPage'), 'PlanningPage')
 const SessionDetailPage = lazyNamed(() => import('@/features/sessions/pages/SessionDetailPage'), 'SessionDetailPage')
 
 // Invoicing
@@ -86,7 +90,12 @@ const FundingDetailPage = lazyNamed(() => import('@/features/funding/pages/Fundi
 const EvaluationsListPage = lazyNamed(() => import('@/features/evaluations/pages/EvaluationsListPage'), 'EvaluationsListPage')
 const EvaluationDetailPage = lazyNamed(() => import('@/features/evaluations/pages/EvaluationDetailPage'), 'EvaluationDetailPage')
 
+const PublicSurveyPage = lazyNamed(() => import('@/features/evaluations/pages/PublicSurveyPage'), 'PublicSurveyPage')
+
 // Qualité
+const ComplaintsPage = lazyNamed(() => import('@/features/quality/pages/ComplaintsPage'), 'ComplaintsPage')
+const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/ComplaintDetailPage'), 'ComplaintDetailPage')
+const ImprovementActionsPage = lazyNamed(() => import('@/features/quality/pages/ImprovementActionsPage'), 'ImprovementActionsPage')
 const QualiopiDashboardPage = lazyNamed(() => import('@/features/quality/pages/QualiopiDashboardPage'), 'QualiopiDashboardPage')
 const VeilleReglementairePage = lazyNamed(() => import('@/features/quality/pages/VeilleReglementairePage'), 'VeilleReglementairePage')
 
@@ -151,10 +160,12 @@ export const router = createBrowserRouter([
   { path: '/login', element: publicElement(LoginPage) },
   { path: '/register', element: publicElement(RegisterPage) },
   { path: '/forgot-password', element: publicElement(ForgotPasswordPage) },
+  { path: '/reset-password', element: publicElement(ResetPasswordPage) },
 
   // Public verifier for document seals (no auth required — designed for auditors)
   { path: '/verifier/:token', element: publicElement(VerifySealPage) },
   { path: '/emargement/:token', element: publicElement(SignSlotPage) },
+  { path: '/satisfaction/:token', element: publicElement(PublicSurveyPage) },
 
   // Onboarding (authenticated, but profile.organization_id IS NULL)
   {
@@ -186,6 +197,8 @@ export const router = createBrowserRouter([
       { path: 'pipeline', element: <PipelinePage /> },
 
       // Sessions
+      { path: 'planning', element: <PlanningPage /> },
+      { path: 'lieux', element: <LocationsPage /> },
       { path: 'sessions', element: <SessionsListPage /> },
       { path: 'sessions/:id', element: <SessionDetailPage /> },
 
@@ -235,6 +248,9 @@ export const router = createBrowserRouter([
 
       // Qualité
       { path: 'qualiopi', element: <QualiopiDashboardPage /> },
+      { path: 'reclamations', element: <ComplaintsPage /> },
+      { path: 'reclamations/:id', element: <ComplaintDetailPage /> },
+      { path: 'ameliorations', element: <ImprovementActionsPage /> },
 
       // Veille réglementaire
       { path: 'veille', element: <VeilleReglementairePage /> },
@@ -250,11 +266,11 @@ export const router = createBrowserRouter([
       { path: 'comptabilite', element: <AccountingPage /> },
 
       // Paramètres
+      { path: 'profil', element: <ProfilePage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'parametres/emails', element: <EmailTemplatesPage /> },
 
       // Placeholders for future modules
-      { path: 'lieux', element: <PlaceholderPage title="Lieux" /> },
       { path: 'paiements', element: <PlaceholderPage title="Paiements" /> },
     ],
   },
@@ -283,6 +299,7 @@ export const router = createBrowserRouter([
       { path: 'documents', element: <LearnerDocumentsPage /> },
       { path: 'certificats', element: <LearnerCertificatesPage /> },
       { path: 'evaluations', element: <LearnerEvaluationsPage /> },
+      { path: 'profil', element: <ProfilePage /> },
     ],
   },
 
@@ -309,6 +326,7 @@ export const router = createBrowserRouter([
       { path: 'formations', element: <CompanyFormationsPage /> },
       { path: 'factures', element: <CompanyInvoicesPage /> },
       { path: 'financements', element: <CompanyFundingPage /> },
+      { path: 'profil', element: <ProfilePage /> },
     ],
   },
 

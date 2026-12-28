@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { toIsoDay } from '@/lib/dates'
+import { amountDue, signed } from '@/features/invoicing/lib/calculations'
 
 export interface DashboardAlert {
   label: string
@@ -64,17 +66,25 @@ export function useDashboardStats() {
         trainersRes,
         beneficiariesRes,
         fundingRes,
+        complaintsRes,
+        lateActionsRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
         supabase.from('sessions').select('id').gte('start_date', weekStart).lte('start_date', weekEnd),
         supabase.from('enrollments').select('id, status, session_id'),
-        supabase.from('invoices').select('id, status, total_ttc, amount_paid'),
-        supabase.from('invoices').select('id, amount_paid').gte('payment_date', monthStart).lte('payment_date', monthEnd),
+        supabase.from('invoices').select('id, invoice_type, status, total_ttc, amount_paid'),
+        supabase.from('invoices').select('id, invoice_type, amount_paid').gte('payment_date', monthStart).lte('payment_date', monthEnd),
         supabase.from('formations').select('id, is_active'),
         supabase.from('trainers').select('id'),
         supabase.from('beneficiaries').select('id'),
         supabase.from('funding_dossiers').select('id, status, amount_requested, amount_granted'),
+        supabase.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'ouvert'),
+        supabase
+          .from('improvement_actions')
+          .select('id', { count: 'exact', head: true })
+          .in('status', ['planifie', 'en_cours'])
+          .lt('due_date', toIsoDay(now)),
       ])
 
       const companies = companiesRes.data ?? []
@@ -88,11 +98,10 @@ export function useDashboardStats() {
       const beneficiaries = beneficiariesRes.data ?? []
       const funding = fundingRes.data ?? []
 
-      const unpaidStatuses: string[] = ['emise', 'envoyee', 'en_retard']
-      const unpaidInvoices = invoices.filter((i) => i.status !== null && unpaidStatuses.includes(i.status))
+      const unpaidInvoices = invoices.filter((i) => amountDue(i) > 0)
       const lateInvoices = invoices.filter((i) => i.status === 'en_retard')
 
-      const caMoisEnCours = invoicesMonth.reduce((sum, i) => sum + (i.amount_paid ?? 0), 0)
+      const caMoisEnCours = invoicesMonth.reduce((sum, i) => sum + signed(i, i.amount_paid), 0)
 
       // Build alerts
       const alertes: DashboardAlert[] = []
@@ -100,6 +109,20 @@ export function useDashboardStats() {
         alertes.push({
           label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,
           href: '/dashboard/factures',
+        })
+      }
+      const newComplaints = complaintsRes.count ?? 0
+      if (newComplaints > 0) {
+        alertes.push({
+          label: `${newComplaints} réclamation${newComplaints > 1 ? 's' : ''} à prendre en charge`,
+          href: '/dashboard/reclamations',
+        })
+      }
+      const lateActions = lateActionsRes.count ?? 0
+      if (lateActions > 0) {
+        alertes.push({
+          label: `${lateActions} action${lateActions > 1 ? 's' : ''} d’amélioration en retard`,
+          href: '/dashboard/ameliorations',
         })
       }
       const sessionsEnCours = sessions.filter((s) => s.status === 'en_cours')
@@ -142,8 +165,8 @@ export function useDashboardStats() {
         invoices: {
           total: invoices.length,
           enAttente: unpaidInvoices.length,
-          montantDu: unpaidInvoices.reduce((sum, i) => sum + ((i.total_ttc ?? 0) - (i.amount_paid ?? 0)), 0),
-          montantPaye: invoices.reduce((sum, i) => sum + (i.amount_paid ?? 0), 0),
+          montantDu: Math.max(0, invoices.reduce((sum, i) => sum + amountDue(i), 0)),
+          montantPaye: invoices.reduce((sum, i) => sum + signed(i, i.amount_paid), 0),
           caMoisEnCours,
           facturesEnRetard: lateInvoices.length,
         },

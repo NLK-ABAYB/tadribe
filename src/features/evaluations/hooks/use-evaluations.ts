@@ -1,13 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { Tables, TablesInsert } from '@/types/supabase'
+import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase'
 
 type Evaluation = Tables<'evaluations'>
 type EvaluationResponse = Tables<'evaluation_responses'>
 
 export interface EvaluationWithRelations extends Evaluation {
   sessions: { code: string | null; formations: { title: string } | null } | null
-  _count?: { responses: number }
+  evaluation_responses?: { answers: Json }[]
 }
 
 export function useEvaluations() {
@@ -18,7 +18,8 @@ export function useEvaluations() {
         .from('evaluations')
         .select(`
           *,
-          sessions:session_id (code, formations:formation_id (title))
+          sessions:session_id (code, formations:formation_id (title)),
+          evaluation_responses (answers)
         `)
         .order('created_at', { ascending: false })
       if (error) throw error
@@ -85,6 +86,20 @@ export function useCreateEvaluation() {
   })
 }
 
+export function useUpdateEvaluation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: TablesUpdate<'evaluations'> & { id: string }) => {
+      const { data, error } = await supabase.from('evaluations').update(updates).eq('id', id).select().single()
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['evaluations'] })
+    },
+  })
+}
+
 export function useSubmitResponse() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -99,6 +114,7 @@ export function useSubmitResponse() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['evaluation-responses'] })
+      queryClient.invalidateQueries({ queryKey: ['my-evaluations'] })
     },
   })
 }

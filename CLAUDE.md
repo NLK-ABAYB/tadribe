@@ -534,3 +534,13 @@ tadribe/
 - [x] **Migration 030** : RPC `create_invoice_with_lines(p_invoice, p_lines)` (SECURITY INVOKER), facture + lignes en une transaction, totaux calculés en base. `useCreateInvoice` passe par elle, depuis le formulaire et la conversion de devis.
 - [x] **Migration 031** : le trigger d'audit (024) bloquait toute écriture sur 13 tables. pgcrypto est dans le schéma `extensions` : toute fonction qui utilise `digest()` doit avoir `SET search_path = public, extensions`.
 - Les tests MSW ne voient pas les erreurs SQL : après une migration, tester les écritures sur la base dans un bloc `DO` terminé par `RAISE EXCEPTION` (rien n'est conservé).
+
+### Phase 23 : Fonctions P0 manquantes et sécurité
+- [x] **Registres qualité** : `/dashboard/reclamations` (ind. 31) et `/dashboard/ameliorations` (ind. 32), liés entre eux. Références `REC-AAAA-NNN` / `AME-AAAA-NNN` uniques par organisme. Logique pure dans `src/features/quality/lib/registers.ts`.
+- [x] **Satisfaction (ind. 30)** : migration 033. Questions préremplies par trigger, enquête à chaud créée quand une session passe à `terminee`, page publique anonyme `/satisfaction/:token` (nombre de réponses limité au nombre d'inscrits). Les notes se calculent depuis `answers` (`src/features/evaluations/lib/survey.ts`), toujours ramenées sur 5 ; ne pas se fier à `score`.
+- [x] **Planning** `/dashboard/planning`, **lieux** `/dashboard/lieux`, **historique des échanges** sur la fiche entreprise.
+- [x] **Profil** (CRM et portails), **`/reset-password`**, **cloche** (`NotificationBell`, mêmes alertes que « À traiter » : pas de table ni d'état lu/non lu).
+- [x] **Avoirs** : montants stockés en positif. Utiliser `amountDue()` et `signed()` (`invoicing/lib/calculations.ts`) pour tout total.
+- [x] **Migration 032** : dans une fonction SECURITY DEFINER, écrire `IF (condition) IS NOT TRUE THEN RAISE`. Avec `<>` ou `NOT`, un visiteur anonyme donne NULL et passe. Ajouter `REVOKE ... FROM PUBLIC, anon` si la fonction n'est pas publique.
+- [x] **Migration 034** : trigger `protect_profile_privileges`. Rôle, organisme et rattachements d'un profil ne sont pas modifiables par son titulaire.
+- Reste à déployer côté Supabase : `invite-user` (corrigée dans le dépôt, à déployer après la mise en ligne de `/reset-password`), `send-document-email` (version du dépôt plus récente), `email-track` et `request-signature` (jamais déployées, donc pas de suivi des ouvertures).

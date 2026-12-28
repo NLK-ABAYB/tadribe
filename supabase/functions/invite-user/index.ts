@@ -70,6 +70,11 @@ serve(async (req) => {
     return json(400, { error: 'email, role and target_id are required' })
   }
 
+  // Staff accounts are never created here: any staff member can call this function
+  if (!['apprenant', 'apprenti', 'entreprise'].includes(body.role)) {
+    return json(400, { error: 'role must be apprenant, apprenti or entreprise' })
+  }
+
   // Map role → table/column for linking
   const isBeneficiary = body.role === 'apprenant' || body.role === 'apprenti'
   const tableName = isBeneficiary ? 'beneficiaries' : 'contacts'
@@ -97,10 +102,24 @@ serve(async (req) => {
 
   if (existingUser) {
     userId = existingUser.id
+    // The upsert below would move this account: only allow it for a portal
+    // user of this organization, or an account that has none yet.
+    const { data: existingProfile, error: existingErr } = await admin
+      .from('profiles')
+      .select('organization_id, role')
+      .eq('id', userId)
+      .maybeSingle()
+    if (existingErr) return json(500, { error: 'could not check the existing account' })
+    const isPortalUser =
+      existingProfile?.organization_id === callerProfile.organization_id &&
+      ['apprenant', 'apprenti', 'entreprise'].includes(existingProfile.role)
+    if (existingProfile?.organization_id && !isPortalUser) {
+      return json(409, { error: 'Cette adresse email est déjà utilisée par un autre compte' })
+    }
     alreadyInvited = true
   } else {
     const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(body.email, {
-      redirectTo: `${siteUrl}/onboarding`,
+      redirectTo: `${siteUrl}/reset-password`,
       data: {
         first_name: body.first_name ?? target.first_name,
         last_name: body.last_name ?? target.last_name,

@@ -2,6 +2,7 @@ import { Loader2, FileText } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INVOICE_STATUSES } from '@/lib/constants'
+import { amountDue, signed } from '@/features/invoicing/lib/calculations'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { useMyCompany, useCompanyInvoices } from '../hooks/use-company-portal'
 
@@ -23,11 +24,9 @@ export function CompanyInvoicesPage() {
 
   const isLoading = companyLoading || invoicesLoading
 
-  const totalHT = invoices?.reduce((sum, i) => sum + (i.total_ht ?? 0), 0) ?? 0
-  const totalPaid = invoices?.reduce((sum, i) => sum + (i.amount_paid ?? 0), 0) ?? 0
-  const totalDue = invoices
-    ?.filter((i) => i.status !== 'payee' && i.status !== 'avoir' && i.status !== 'brouillon')
-    .reduce((sum, i) => sum + ((i.total_ttc ?? 0) - (i.amount_paid ?? 0)), 0) ?? 0
+  const totalHT = invoices?.reduce((sum, i) => sum + (i.status === 'brouillon' ? 0 : signed(i, i.total_ht)), 0) ?? 0
+  const totalPaid = invoices?.reduce((sum, i) => sum + signed(i, i.amount_paid), 0) ?? 0
+  const totalDue = Math.max(0, invoices?.reduce((sum, i) => sum + amountDue(i), 0) ?? 0)
 
   if (isLoading) {
     return (

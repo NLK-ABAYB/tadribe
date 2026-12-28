@@ -1,16 +1,25 @@
 import { useParams, Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EVAL_TYPES } from '@/lib/constants'
-import { useEvaluation, useEvaluationResponses } from '../hooks/use-evaluations'
+import type { Json } from '@/types/supabase'
+import { LinkQRCode } from '@/components/shared/LinkQRCode'
+import { QuestionEditor } from '../components/QuestionEditor'
+import { QuestionResults } from '../components/QuestionResults'
+import { useEvaluation, useEvaluationResponses, useUpdateEvaluation } from '../hooks/use-evaluations'
+import { formatRating, parseQuestions, responseRating, surveySummary } from '../lib/survey'
+
+const formatNullable = (rating: number | null) => (rating === null ? '—' : formatRating(rating))
 
 export function EvaluationDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: evaluation, isLoading } = useEvaluation(id)
   const { data: responses } = useEvaluationResponses(id)
+  const updateEvaluation = useUpdateEvaluation()
 
   if (isLoading) {
     return (
@@ -28,20 +37,27 @@ export function EvaluationDetailPage() {
     )
   }
 
-  const avgScore = responses?.length
-    ? responses.reduce((sum, r) => sum + (r.score ?? 0), 0) / responses.length
-    : null
+  const questions = parseQuestions(evaluation.questions)
+  const { average } = surveySummary([{ questions: evaluation.questions, evaluation_responses: responses }])
+  const hasResponses = (responses?.length ?? 0) > 0
+  const isSatisfaction = evaluation.eval_type.startsWith('satisfaction')
+  const surveyUrl = `${window.location.origin}/satisfaction/${evaluation.public_token}`
 
-  const questions = Array.isArray(evaluation.questions)
-    ? (evaluation.questions as Record<string, unknown>[])
-    : []
+  async function save(updates: Parameters<typeof updateEvaluation.mutateAsync>[0], message: string) {
+    try {
+      await updateEvaluation.mutateAsync(updates)
+      toast.success(message)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'La modification n’a pas été enregistrée')
+    }
+  }
 
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Évaluations', href: '/dashboard/evaluations' }, { label: evaluation.title }]} />
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">{evaluation.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{evaluation.title}</h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge>{EVAL_TYPES[evaluation.eval_type]}</Badge>
             {evaluation.sessions?.formations?.title && (
@@ -50,7 +66,44 @@ export function EvaluationDetailPage() {
             {!evaluation.is_active && <Badge variant="outline">Inactif</Badge>}
           </div>
         </div>
+        <Button
+          variant="outline"
+          disabled={updateEvaluation.isPending}
+          onClick={() =>
+            save(
+              { id: evaluation.id, is_active: !evaluation.is_active },
+              evaluation.is_active ? 'Questionnaire fermé' : 'Questionnaire ouvert',
+            )
+          }
+        >
+          {evaluation.is_active ? 'Fermer le questionnaire' : 'Rouvrir le questionnaire'}
+        </Button>
       </div>
+
+      {isSatisfaction && evaluation.is_active && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Recueillir les avis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!evaluation.session_id ? (
+              <p className="text-sm text-muted-foreground">
+                Ce questionnaire n’est lié à aucune session. Créez-en un depuis une session pour obtenir un lien à partager.
+              </p>
+            ) : questions.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Ajoutez des questions pour obtenir le lien à partager.</p>
+            ) : (
+              <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                <LinkQRCode url={surveyUrl} size={150} filename="satisfaction.png" />
+                <p className="max-w-prose text-sm text-muted-foreground">
+                  Projetez ce QR code en fin de formation ou envoyez le lien aux participants. Les réponses sont anonymes
+                  et ne demandent pas de compte.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats */}
       <div className="grid gap-4 md:grid-cols-3">
@@ -62,8 +115,8 @@ export function EvaluationDetailPage() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-xs font-medium text-muted-foreground uppercase">Score moyen</p>
-            <p className="text-2xl font-bold">{avgScore != null ? `${avgScore.toFixed(1)}/10` : '—'}</p>
+            <p className="text-xs font-medium text-muted-foreground uppercase">Note moyenne</p>
+            <p className="text-2xl font-bold">{average !== null ? formatRating(average) : '—'}</p>
           </CardContent>
         </Card>
         <Card>
@@ -103,17 +156,20 @@ export function EvaluationDetailPage() {
         {/* Questions */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Questions</CardTitle>
+            <CardTitle className="text-base">{hasResponses ? 'Résultats par question' : 'Questions'}</CardTitle>
           </CardHeader>
           <CardContent>
-            {questions.length ? (
-              <ol className="list-decimal list-inside space-y-2 text-sm">
-                {questions.map((q, i) => (
-                  <li key={i}>{(q.text as string) ?? (q.question as string) ?? JSON.stringify(q)}</li>
-                ))}
-              </ol>
+            {responses === undefined ? null : hasResponses ? (
+              <QuestionResults questions={questions} answers={responses.map((r) => r.answers)} />
             ) : (
-              <p className="text-sm text-muted-foreground">Aucune question définie</p>
+              <QuestionEditor
+                key={evaluation.id}
+                questions={questions}
+                isSaving={updateEvaluation.isPending}
+                onSave={(list) =>
+                  save({ id: evaluation.id, questions: list as unknown as NonNullable<Json> }, 'Questions enregistrées')
+                }
+              />
             )}
           </CardContent>
         </Card>
@@ -149,8 +205,8 @@ export function EvaluationDetailPage() {
                       <td className="px-4 py-2 text-sm text-muted-foreground">
                         {r.respondent_type ?? '—'}
                       </td>
-                      <td className="px-4 py-2 text-sm font-medium">
-                        {r.score != null ? `${r.score}/10` : '—'}
+                      <td className="whitespace-nowrap px-4 py-2 text-sm font-medium">
+                        {formatNullable(responseRating(questions, r.answers))}
                       </td>
                       <td className="px-4 py-2 text-sm text-muted-foreground">
                         {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString('fr-FR') : '—'}

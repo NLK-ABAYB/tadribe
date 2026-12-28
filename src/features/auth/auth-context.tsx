@@ -11,21 +11,22 @@ interface AuthContextValue {
   session: Session | null
   organization: Organization | null
   loading: boolean
+  refreshProfile: () => Promise<void>
   role: ReturnType<typeof useRole>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, profile, session, loading: authLoading } = useAuth()
+  const { user, profile, session, loading: authLoading, refreshProfile } = useAuth()
   const role = useRole(profile)
   const { organization, loading: orgLoading } = useOrganization(profile?.organization_id)
 
   const loading = authLoading || orgLoading
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, profile, session, organization, loading, role }),
-    [user, profile, session, organization, loading, role],
+    () => ({ user, profile, session, organization, loading, role, refreshProfile }),
+    [user, profile, session, organization, loading, role, refreshProfile],
   )
 
   return (

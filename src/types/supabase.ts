@@ -1467,6 +1467,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           organization_id: string
+          public_token: string
           questions: NonNullable<Json>
           scheduled_date: string | null
           session_id: string | null
@@ -1483,6 +1484,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           organization_id: string
+          public_token?: string
           questions?: NonNullable<Json>
           scheduled_date?: string | null
           session_id?: string | null
@@ -1498,6 +1500,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           organization_id?: string
+          public_token?: string
           questions?: NonNullable<Json>
           scheduled_date?: string | null
           session_id?: string | null
@@ -3787,6 +3790,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      get_public_survey: { Args: { token: string }; Returns: Json }
       get_slot_signing_info: { Args: { token: string }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -3795,6 +3799,10 @@ export type Database = {
         Returns: string[]
       }
       organization_id: { Args: Record<PropertyKey, never>; Returns: string }
+      submit_public_survey: {
+        Args: { answers: Json; token: string }
+        Returns: undefined
+      }
       track_email_click: {
         Args: {
           clicked_url: string

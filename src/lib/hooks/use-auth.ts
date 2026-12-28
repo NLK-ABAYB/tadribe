@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { User, Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Profile } from '@/lib/types/database'
@@ -71,7 +71,14 @@ export function useAuth() {
     }
   }, [])
 
-  return state
+  const userId = state.user?.id
+  const refreshProfile = useCallback(async () => {
+    if (!userId) return
+    const profile = await fetchProfile(userId)
+    if (profile) setState((prev) => (prev.user?.id === userId ? { ...prev, profile } : prev))
+  }, [userId])
+
+  return { ...state, refreshProfile }
 }
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
@@ -118,5 +125,10 @@ export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${window.location.origin}/reset-password`,
   })
+  if (error) throw error
+}
+
+export async function updatePassword(password: string) {
+  const { error } = await supabase.auth.updateUser({ password })
   if (error) throw error
 }

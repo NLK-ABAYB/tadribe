@@ -3,6 +3,7 @@ import { Loader2, Users, BookOpen, FileText, Wallet, Clock, CheckCircle2 } from 
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES, INVOICE_STATUSES } from '@/lib/constants'
+import { amountDue } from '@/features/invoicing/lib/calculations'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { useMyCompany, useCompanyBeneficiaries, useCompanyEnrollments, useCompanyInvoices } from '../hooks/use-company-portal'
 
@@ -31,8 +32,8 @@ export function CompanyDashboardPage() {
 
   const activeEnrollments = enrollments?.filter((e) => e.status === 'en_formation' || e.status === 'confirme') ?? []
   const completedEnrollments = enrollments?.filter((e) => e.status === 'termine') ?? []
-  const unpaidInvoices = invoices?.filter((i) => i.status === 'envoyee' || i.status === 'emise' || i.status === 'en_retard') ?? []
-  const totalOwed = unpaidInvoices.reduce((sum, i) => sum + ((i.total_ttc ?? 0) - (i.amount_paid ?? 0)), 0)
+  const unpaidInvoices = invoices?.filter((i) => amountDue(i) > 0) ?? []
+  const totalOwed = Math.max(0, invoices?.reduce((sum, i) => sum + amountDue(i), 0) ?? 0)
 
   return (
     <div className="space-y-6">

@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Star, Search, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
 import { EVAL_TYPES } from '@/lib/constants'
-import { useEvaluations, useCreateEvaluation } from '../hooks/use-evaluations'
+import { useEvaluations, useCreateEvaluation, type EvaluationWithRelations } from '../hooks/use-evaluations'
 import { useAuthContext } from '@/features/auth/auth-context'
-import type { EvalType } from '@/lib/types/database'
+import { EvaluationForm, type EvaluationFormData } from '../components/EvaluationForm'
+import { formatRating, surveySummary } from '../lib/survey'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 
 const TYPE_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warning' | 'outline'> = {
@@ -28,13 +28,10 @@ export function EvaluationsListPage() {
   const { profile } = useAuthContext()
   const { data: evaluations, isLoading } = useEvaluations()
   const createEvaluation = useCreateEvaluation()
+  const navigate = useNavigate()
   const [showForm, setShowForm] = useState(false)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('')
-
-  // Inline creation form state
-  const [newTitle, setNewTitle] = useState('')
-  const [newType, setNewType] = useState<EvalType>('satisfaction_chaud')
 
   const filtered = evaluations?.filter((e) => {
     const term = search.toLowerCase()
@@ -45,18 +42,21 @@ export function EvaluationsListPage() {
     return matchesSearch && matchesType
   })
 
-  async function handleCreate() {
-    if (!profile?.organization_id || !newTitle) return
+  const measured = evaluations?.filter((e) => e.eval_type.startsWith('satisfaction')) ?? []
+  const overall = surveySummary(measured)
+
+  async function handleCreate(data: EvaluationFormData) {
+    if (!profile?.organization_id) return
     try {
-      await createEvaluation.mutateAsync({
+      const evaluation = await createEvaluation.mutateAsync({
         organization_id: profile.organization_id,
-        title: newTitle,
-        eval_type: newType,
+        title: data.title,
+        eval_type: data.eval_type,
+        session_id: data.session_id || null,
         questions: [],
       })
       toast.success('Évaluation créée')
-      setNewTitle('')
-      setShowForm(false)
+      navigate(`/dashboard/evaluations/${evaluation.id}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Une erreur est survenue')
     }
@@ -84,35 +84,20 @@ export function EvaluationsListPage() {
             <CardTitle>Nouvelle évaluation</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label>Titre *</Label>
-                <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Satisfaction session X" />
-              </div>
-              <div className="space-y-2">
-                <Label>Type</Label>
-                <select
-                  className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
-                  value={newType}
-                  onChange={(e) => setNewType(e.target.value as EvalType)}
-                >
-                  {Object.entries(EVAL_TYPES).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-end">
-                <Button onClick={handleCreate} disabled={!newTitle || createEvaluation.isPending}>
-                  {createEvaluation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Créer
-                </Button>
-              </div>
-            </div>
+            <EvaluationForm onSubmit={handleCreate} isSubmitting={createEvaluation.isPending} />
           </CardContent>
         </Card>
       )}
 
-      <div className="flex gap-4">
+      {overall.average !== null && (
+        <p className="text-sm text-muted-foreground">
+          Satisfaction moyenne :{' '}
+          <strong className="text-lg font-semibold text-foreground">{formatRating(overall.average)}</strong>, sur{' '}
+          {overall.responses} réponse{overall.responses > 1 ? 's' : ''}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-4 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
@@ -171,6 +156,7 @@ export function EvaluationsListPage() {
                       <p>Prévue : {new Date(evaluation.scheduled_date).toLocaleDateString('fr-FR')}</p>
                     )}
                     <p>{Array.isArray(evaluation.questions) ? evaluation.questions.length : 0} question(s)</p>
+                    <ResponseLine evaluation={evaluation} />
                   </div>
                   {!evaluation.is_active && <Badge variant="outline" className="mt-2">Inactif</Badge>}
                 </CardContent>
@@ -180,5 +166,16 @@ export function EvaluationsListPage() {
         </div>
       )}
     </div>
+  )
+}
+
+function ResponseLine({ evaluation }: { evaluation: EvaluationWithRelations }) {
+  const { average, responses } = surveySummary([evaluation])
+  if (responses === 0) return <p>Aucune réponse</p>
+  return (
+    <p>
+      {responses} réponse{responses > 1 ? 's' : ''}
+      {average !== null && <span className="font-medium text-foreground">, {formatRating(average)}</span>}
+    </p>
   )
 }

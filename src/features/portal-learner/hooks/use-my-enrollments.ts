@@ -160,7 +160,15 @@ export function useMyEvaluations(beneficiaryId: string | undefined) {
         .eq('is_active', true)
         .order('scheduled_date', { ascending: false })
       if (error) throw error
-      return data as Tables<'evaluations'>[]
+
+      const { data: responses, error: responsesError } = await supabase
+        .from('evaluation_responses')
+        .select('evaluation_id')
+        .eq('beneficiary_id', beneficiaryId!)
+      if (responsesError) throw responsesError
+      const answered = new Set(responses.map((r) => r.evaluation_id))
+
+      return data.map((evaluation) => ({ ...evaluation, answered: answered.has(evaluation.id) }))
     },
     enabled: !!beneficiaryId,
   })

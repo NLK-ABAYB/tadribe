@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeInvoiceTotals, formatEuros } from './calculations'
+import { amountDue, signed, computeInvoiceTotals, formatEuros } from './calculations'
 
 describe('computeInvoiceTotals', () => {
   it('returns zero totals for an empty list', () => {
@@ -123,5 +123,22 @@ describe('formatEuros', () => {
   it('formats zero', () => {
     const result = formatEuros(0).replace(/\s/g, ' ')
     expect(result).toContain('0,00')
+  })
+})
+
+describe('amountDue', () => {
+  const invoice = { invoice_type: 'facture', status: 'envoyee', total_ttc: 1200, amount_paid: 200 }
+
+  it('counts what is left to pay, partial payments included', () => {
+    expect(amountDue(invoice)).toBe(1000)
+    expect(amountDue({ ...invoice, status: 'payee_partiellement' })).toBe(1000)
+  })
+  it('ignores drafts and settled invoices', () => {
+    expect(amountDue({ ...invoice, status: 'brouillon' })).toBe(0)
+    expect(amountDue({ ...invoice, status: 'payee' })).toBe(0)
+  })
+  it('deducts a credit note', () => {
+    expect(amountDue({ ...invoice, invoice_type: 'avoir', amount_paid: 0 })).toBe(-1200)
+    expect(signed({ invoice_type: 'avoir' }, 50)).toBe(-50)
   })
 })

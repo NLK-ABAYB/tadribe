@@ -102,9 +102,11 @@ export function PortalLayout({ title, navItems }: PortalLayoutProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    Mon profil
+                  <DropdownMenuItem asChild>
+                    <Link to={`${navItems[0].href}/profil`}>
+                      <User className="mr-2 h-4 w-4" />
+                      Mon profil
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => signOut()}>

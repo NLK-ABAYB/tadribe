@@ -130,3 +130,55 @@ export const QUALIFICATION_LEVELS = {
   '7': 'Niveau 7 - Master',
   '8': 'Niveau 8 - Doctorat',
 } as const
+
+export const COMPLAINT_STATUSES = {
+  ouvert: 'Ouverte',
+  en_cours: 'En cours',
+  resolu: 'Résolue',
+  clos: 'Close',
+} as const
+
+export const COMPLAINT_SEVERITIES = {
+  faible: 'Faible',
+  moyenne: 'Moyenne',
+  haute: 'Haute',
+  critique: 'Critique',
+} as const
+
+export const COMPLAINANT_TYPES = {
+  beneficiaire: 'Bénéficiaire',
+  entreprise: 'Entreprise',
+  financeur: 'Financeur',
+  formateur: 'Formateur',
+  autre: 'Autre',
+} as const
+
+export const COMPLAINT_CATEGORIES = {
+  pedagogie: 'Pédagogie',
+  organisation: 'Organisation',
+  administratif: 'Administratif et facturation',
+  materiel: 'Locaux et matériel',
+  accessibilite: 'Accessibilité',
+  autre: 'Autre',
+} as const
+
+export const IMPROVEMENT_STATUSES = {
+  planifie: 'Planifiée',
+  en_cours: 'En cours',
+  realise: 'Réalisée',
+  abandonne: 'Abandonnée',
+} as const
+
+export const IMPROVEMENT_PRIORITIES = {
+  basse: 'Basse',
+  normale: 'Normale',
+  haute: 'Haute',
+  urgente: 'Urgente',
+} as const
+
+export const INTERACTION_TYPES = {
+  appel: 'Appel',
+  email: 'Email',
+  rdv: 'Rendez-vous',
+  note: 'Note',
+} as const

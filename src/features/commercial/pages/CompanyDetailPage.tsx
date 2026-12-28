@@ -12,6 +12,7 @@ import { useContacts, useCreateContact } from '../hooks/use-contacts'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CompanyForm } from '../components/CompanyForm'
 import { ContactForm } from '../components/ContactForm'
+import { InteractionsCard } from '../components/InteractionsCard'
 import { useInviteUser } from '@/features/shared/hooks/use-invite-user'
 
 export function CompanyDetailPage() {
@@ -229,6 +230,8 @@ export function CompanyDetailPage() {
             </CardContent>
           </Card>
         </div>
+
+        <InteractionsCard companyId={company.id} contacts={contacts ?? []} />
 
         <Card>
           <CardHeader>
