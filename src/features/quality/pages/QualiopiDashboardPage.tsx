@@ -1,127 +1,158 @@
-import { Loader2, Shield, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { useMemo, useState } from 'react'
+import { pdf } from '@react-pdf/renderer'
+import {
+  Loader2,
+  Shield,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Download,
+  Target,
+  TrendingUp,
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { useFormations } from '@/features/catalogue/hooks/use-formations'
 import { useTrainers } from '@/features/trainers/hooks/use-trainers'
 import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
 import { useEvaluations } from '@/features/evaluations/hooks/use-evaluations'
-import { Breadcrumb } from '@/components/layout/Breadcrumb'
+import { useAuthContext } from '@/features/auth/auth-context'
+import { useOrganizationSettings } from '@/features/settings/hooks/use-settings'
+import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
+import { useQualiopiMetrics } from '../hooks/use-qualiopi-metrics'
+import {
+  computeIndicators,
+  groupByCriterion,
+  globalScore,
+  simulateToTarget,
+  type IndicatorStatus,
+} from '../lib/scoring'
+import { AuditReportPDF } from '../templates/AuditReportPDF'
 
-interface Indicator {
-  id: number
-  title: string
-  criterion: number
-  status: 'conforme' | 'partiel' | 'non_conforme'
-  evidence: string
-  details: string
+const STATUS_CONFIG: Record<
+  IndicatorStatus,
+  { icon: typeof CheckCircle2; color: string; bg: string; badge: 'success' | 'warning' | 'destructive'; label: string }
+> = {
+  conforme: { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-50', badge: 'success', label: 'Conforme' },
+  partiel: { icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-50', badge: 'warning', label: 'Partiel' },
+  non_conforme: { icon: XCircle, color: 'text-red-600', bg: 'bg-red-50', badge: 'destructive', label: 'Non conforme' },
+}
+
+function scoreColor(score: number) {
+  if (score >= 80) return 'text-green-600'
+  if (score >= 40) return 'text-orange-600'
+  return 'text-red-600'
+}
+
+function scoreRingColor(score: number) {
+  if (score >= 80) return 'stroke-green-600'
+  if (score >= 40) return 'stroke-orange-600'
+  return 'stroke-red-600'
+}
+
+function ScoreRing({ value }: { value: number }) {
+  const radius = 54
+  const circumference = 2 * Math.PI * radius
+  const offset = circumference * (1 - value / 100)
+  return (
+    <div className="relative inline-flex items-center justify-center">
+      <svg width={130} height={130} viewBox="0 0 130 130" className="-rotate-90">
+        <circle cx="65" cy="65" r={radius} className="stroke-muted fill-none" strokeWidth="10" />
+        <circle
+          cx="65"
+          cy="65"
+          r={radius}
+          className={`${scoreRingColor(value)} fill-none transition-all`}
+          strokeWidth="10"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+        />
+      </svg>
+      <div className={`absolute inset-0 flex items-center justify-center text-3xl font-bold ${scoreColor(value)}`}>
+        {value}%
+      </div>
+    </div>
+  )
 }
 
 export function QualiopiDashboardPage() {
+  const { profile } = useAuthContext()
+  const orgId = profile?.organization_id ?? null
+
   const { data: formations, isLoading: formationsLoading } = useFormations()
   const { data: trainers } = useTrainers()
   const { data: enrollments } = useEnrollments()
   const { data: evaluations } = useEvaluations()
+  const { data: metrics } = useQualiopiMetrics(orgId)
+  const { data: organization } = useOrganizationSettings(orgId)
 
-  const isLoading = formationsLoading
+  const [generating, setGenerating] = useState(false)
+  const [targetScore, setTargetScore] = useState(95)
 
-  // Compute conformity based on existing data
-  function computeIndicators(): Indicator[] {
-    const formationsWithObjectives = formations?.filter((f) => (f.objectives?.length ?? 0) > 0).length ?? 0
-    const formationsWithResults = formations?.filter((f) => f.satisfaction_rate != null).length ?? 0
-    const totalFormations = formations?.length ?? 0
-    const trainersWithCompetencies = trainers?.filter((t) => (t.specialties?.length ?? 0) > 0).length ?? 0
-    const enrollmentsWithPositioning = enrollments?.filter((e) => e.positioning_done).length ?? 0
-    const enrollmentsWithDocs = enrollments?.filter((e) => e.convocation_sent && e.welcome_booklet_sent).length ?? 0
-    const totalEnrollments = enrollments?.length ?? 0
-    const totalEvaluations = evaluations?.length ?? 0
-    const satisfactionEvals = evaluations?.filter((e) => e.eval_type === 'satisfaction_chaud' || e.eval_type === 'satisfaction_froid').length ?? 0
+  const indicators = useMemo(() => {
+    if (!formations || !trainers || !enrollments || !evaluations || !metrics) return []
+    return computeIndicators({
+      formations,
+      trainers,
+      enrollments,
+      evaluations,
+      ...metrics,
+    })
+  }, [formations, trainers, enrollments, evaluations, metrics])
 
-    const pct = (n: number, total: number) => total > 0 ? Math.round((n / total) * 100) : 0
-    const status = (p: number): 'conforme' | 'partiel' | 'non_conforme' =>
-      p >= 80 ? 'conforme' : p >= 40 ? 'partiel' : 'non_conforme'
+  const criteria = useMemo(() => groupByCriterion(indicators), [indicators])
+  const score = useMemo(() => globalScore(indicators), [indicators])
+  const simulation = useMemo(() => simulateToTarget(indicators, targetScore), [indicators, targetScore])
 
-    return [
-      {
-        id: 1, criterion: 1,
-        title: 'Conditions d\'information du public',
-        status: status(pct(formationsWithObjectives, totalFormations)),
-        evidence: `${formationsWithObjectives}/${totalFormations} formations avec objectifs`,
-        details: 'Objectifs, prérequis, durée, modalités, tarifs publiés',
-      },
-      {
-        id: 2, criterion: 1,
-        title: 'Indicateurs de résultats',
-        status: status(pct(formationsWithResults, totalFormations)),
-        evidence: `${formationsWithResults}/${totalFormations} formations avec taux`,
-        details: 'Taux de satisfaction, réussite, insertion publiés',
-      },
-      {
-        id: 6, criterion: 2,
-        title: 'Conception des formations',
-        status: totalFormations > 0 ? 'conforme' : 'non_conforme',
-        evidence: `${totalFormations} formations cataloguées`,
-        details: 'Programme, scénario pédagogique, méthodes',
-      },
-      {
-        id: 8, criterion: 3,
-        title: 'Positionnement des bénéficiaires',
-        status: status(pct(enrollmentsWithPositioning, totalEnrollments)),
-        evidence: `${enrollmentsWithPositioning}/${totalEnrollments} positionnements réalisés`,
-        details: 'Évaluation des acquis à l\'entrée en formation',
-      },
-      {
-        id: 9, criterion: 3,
-        title: 'Documents remis aux bénéficiaires',
-        status: status(pct(enrollmentsWithDocs, totalEnrollments)),
-        evidence: `${enrollmentsWithDocs}/${totalEnrollments} dossiers complets`,
-        details: 'Convocation, livret d\'accueil, règlement intérieur',
-      },
-      {
-        id: 12, criterion: 4,
-        title: 'Émargement et assiduité',
-        status: 'partiel',
-        evidence: 'Module émargement disponible',
-        details: 'Feuilles de présence signées, suivi absences',
-      },
-      {
-        id: 21, criterion: 5,
-        title: 'Compétences des formateurs',
-        status: status(pct(trainersWithCompetencies, trainers?.length ?? 0)),
-        evidence: `${trainersWithCompetencies}/${trainers?.length ?? 0} formateurs qualifiés`,
-        details: 'CV, qualifications, maintien des compétences',
-      },
-      {
-        id: 26, criterion: 6,
-        title: 'Accessibilité handicap',
-        status: 'partiel',
-        evidence: 'Champs handicap dans bénéficiaires',
-        details: 'Référent handicap, aménagements, partenariats',
-      },
-      {
-        id: 30, criterion: 7,
-        title: 'Mesure de satisfaction',
-        status: status(pct(satisfactionEvals, totalEvaluations)),
-        evidence: `${satisfactionEvals}/${totalEvaluations} évaluations de satisfaction`,
-        details: 'Enquêtes à chaud et à froid, analyse des résultats',
-      },
-      {
-        id: 31, criterion: 7,
-        title: 'Traitement des réclamations',
-        status: 'partiel',
-        evidence: 'Module réclamations à configurer',
-        details: 'Recueil, traitement, mesures correctives',
-      },
-      {
-        id: 32, criterion: 7,
-        title: 'Amélioration continue',
-        status: 'partiel',
-        evidence: 'Module amélioration à configurer',
-        details: 'Actions correctives, audits internes, revue qualité',
-      },
-    ]
+  const topActions = useMemo(() => {
+    return [...indicators]
+      .filter((i) => i.score < 80)
+      .sort((a, b) => (100 - b.score) * b.weight - (100 - a.score) * a.weight)
+      .slice(0, 5)
+  }, [indicators])
+
+  const conformeCount = indicators.filter((i) => i.status === 'conforme').length
+  const partielCount = indicators.filter((i) => i.status === 'partiel').length
+  const nonConformeCount = indicators.filter((i) => i.status === 'non_conforme').length
+
+  async function handleExportPDF() {
+    if (!organization) return
+    setGenerating(true)
+    try {
+      const orgInfo = toPDFOrgInfo(organization)
+      const settings = readOrgSettings(organization.settings)
+      const blob = await pdf(
+        <AuditReportPDF
+          data={{
+            organization: orgInfo,
+            generatedAt: new Date().toISOString(),
+            globalScore: score,
+            criteria,
+            topActions,
+            legalMentions: settings.legal_mentions ?? null,
+          }}
+        />,
+      ).toBlob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `audit-interne-qualiopi-${new Date().toISOString().slice(0, 10)}.pdf`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Rapport d\'audit généré')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erreur')
+    } finally {
+      setGenerating(false)
+    }
   }
 
-  if (isLoading) {
+  if (formationsLoading || !metrics) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -129,32 +160,45 @@ export function QualiopiDashboardPage() {
     )
   }
 
-  const indicators = computeIndicators()
-  const conformeCount = indicators.filter((i) => i.status === 'conforme').length
-  const partielCount = indicators.filter((i) => i.status === 'partiel').length
-  const nonConformeCount = indicators.filter((i) => i.status === 'non_conforme').length
-
-  const STATUS_CONFIG = {
-    conforme: { icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-50', badge: 'success' as const, label: 'Conforme' },
-    partiel: { icon: AlertTriangle, color: 'text-orange-600', bg: 'bg-orange-50', badge: 'warning' as const, label: 'Partiel' },
-    non_conforme: { icon: XCircle, color: 'text-red-600', bg: 'bg-red-50', badge: 'destructive' as const, label: 'Non conforme' },
-  }
+  const verdict =
+    score >= 80 ? 'Prêt pour l\'audit' : score >= 60 ? 'Audit possible avec réserves' : 'Audit non recommandé'
 
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Qualiopi' }]} />
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-          <Shield className="h-8 w-8" />
-          Tableau de bord Qualiopi
-        </h1>
-        <p className="text-muted-foreground">
-          Conformité au Référentiel National Qualité (7 critères, 32 indicateurs)
-        </p>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+            <Shield className="h-8 w-8" />
+            Prêt pour l'audit Qualiopi
+          </h1>
+          <p className="text-muted-foreground">
+            Conformité au Référentiel National Qualité (7 critères, 32 indicateurs couverts : 11)
+          </p>
+        </div>
+        <Button onClick={handleExportPDF} disabled={generating || !organization}>
+          {generating ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4 mr-2" />
+          )}
+          Exporter le rapport d'audit
+        </Button>
       </div>
 
-      {/* Overview */}
-      <div className="grid gap-4 md:grid-cols-3">
+      {/* Global score + status overview */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="md:col-span-2 flex items-center justify-between p-6">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Score global</p>
+            <p className={`text-4xl font-bold mt-1 ${scoreColor(score)}`}>{verdict}</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              Calculé en temps réel depuis les données CRM (pondération par indicateur).
+            </p>
+          </div>
+          <ScoreRing value={score} />
+        </Card>
         <Card className="border-green-200">
           <CardContent className="pt-6 flex items-center gap-4">
             <CheckCircle2 className="h-10 w-10 text-green-600" />
@@ -164,51 +208,145 @@ export function QualiopiDashboardPage() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-orange-200">
-          <CardContent className="pt-6 flex items-center gap-4">
-            <AlertTriangle className="h-10 w-10 text-orange-600" />
-            <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase">Partiel</p>
-              <p className="text-3xl font-bold text-orange-600">{partielCount}</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="border-red-200">
-          <CardContent className="pt-6 flex items-center gap-4">
-            <XCircle className="h-10 w-10 text-red-600" />
-            <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase">Non conforme</p>
-              <p className="text-3xl font-bold text-red-600">{nonConformeCount}</p>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card className="border-orange-200">
+            <CardContent className="pt-4 pb-4 flex items-center gap-3">
+              <AlertTriangle className="h-6 w-6 text-orange-600" />
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Partiel</p>
+                <p className="text-xl font-bold text-orange-600">{partielCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-red-200">
+            <CardContent className="pt-4 pb-4 flex items-center gap-3">
+              <XCircle className="h-6 w-6 text-red-600" />
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Non conforme</p>
+                <p className="text-xl font-bold text-red-600">{nonConformeCount}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      {/* Indicators list */}
-      <div className="space-y-3">
-        {indicators.map((indicator) => {
-          const config = STATUS_CONFIG[indicator.status]
-          const Icon = config.icon
-          return (
-            <Card key={indicator.id} className={config.bg}>
-              <CardContent className="pt-4 pb-4">
-                <div className="flex items-start gap-4">
-                  <Icon className={`h-6 w-6 mt-0.5 shrink-0 ${config.color}`} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-muted-foreground">Ind. {indicator.id}</span>
-                      <span className="text-sm font-semibold">{indicator.title}</span>
-                      <Badge variant={config.badge}>{config.label}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">{indicator.details}</p>
-                    <p className="text-xs font-mono mt-1">{indicator.evidence}</p>
+      {/* Simulator */}
+      {simulation.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <TrendingUp className="h-5 w-5" />
+              Simulateur : atteindre {targetScore}% de conformité
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-4 flex items-center gap-3 text-sm">
+              <label htmlFor="target" className="text-muted-foreground">
+                Objectif :
+              </label>
+              <input
+                id="target"
+                type="range"
+                min={50}
+                max={100}
+                step={5}
+                value={targetScore}
+                onChange={(e) => setTargetScore(Number(e.target.value))}
+                className="flex-1"
+              />
+              <span className="font-mono w-10 text-right">{targetScore}%</span>
+            </div>
+            <p className="text-sm text-muted-foreground mb-3">
+              Pour passer de <span className="font-semibold">{score}%</span> à{' '}
+              <span className="font-semibold">{targetScore}%</span>, actionnez ces indicateurs :
+            </p>
+            <ol className="space-y-2">
+              {simulation.map((step, idx) => (
+                <li key={step.indicator.id} className="flex items-start gap-3 text-sm">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-semibold text-xs">
+                    {idx + 1}
+                  </span>
+                  <div className="flex-1">
+                    <span className="font-medium">
+                      Ind. {step.indicator.id} — {step.indicator.title}
+                    </span>
+                    <span className="text-muted-foreground"> ({step.indicator.score}% → 100%)</span>
+                    <span className="ml-2 text-green-700 font-mono text-xs">
+                      +{step.gainPoints}pt → {step.cumulative}%
+                    </span>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* By criterion */}
+      <div className="space-y-4">
+        {criteria.map((crit) => (
+          <Card key={crit.criterion}>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base">
+                  Critère {crit.criterion} — {crit.title}
+                </CardTitle>
+                <span className={`font-bold ${scoreColor(crit.score)}`}>{crit.score}%</span>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="space-y-2">
+                {crit.indicators.map((ind) => {
+                  const config = STATUS_CONFIG[ind.status]
+                  const Icon = config.icon
+                  return (
+                    <div key={ind.id} className={`flex items-start gap-3 rounded-md p-3 ${config.bg}`}>
+                      <Icon className={`h-5 w-5 mt-0.5 shrink-0 ${config.color}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-bold text-muted-foreground">Ind. {ind.id}</span>
+                          <span className="text-sm font-semibold">{ind.title}</span>
+                          <Badge variant={config.badge}>{config.label}</Badge>
+                          <span className={`ml-auto text-sm font-mono ${scoreColor(ind.score)}`}>{ind.score}%</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">{ind.details}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{ind.evidence}</p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {topActions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Target className="h-5 w-5" />
+              Plan d'action prioritaire
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-3">
+              {topActions.map((ind) => (
+                <li key={ind.id} className="border-l-2 border-primary/30 pl-3">
+                  <p className="text-sm font-semibold">
+                    Ind. {ind.id} — {ind.title} ({ind.score}%)
+                  </p>
+                  <ul className="mt-1 ml-4 list-disc text-sm text-muted-foreground space-y-0.5">
+                    {ind.actions.map((a, i) => (
+                      <li key={i}>{a}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }

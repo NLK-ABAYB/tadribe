@@ -94,6 +94,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       items: [
         { label: 'Évaluations', href: '/dashboard/evaluations', icon: Star },
         { label: 'Qualiopi', href: '/dashboard/qualiopi', icon: Shield },
+        { label: 'BPF', href: '/dashboard/bpf', icon: FileSpreadsheet },
         { label: 'Veille', href: '/dashboard/veille', icon: Eye },
         { label: 'Audit trail', href: '/dashboard/audit', icon: ShieldCheck },
       ],

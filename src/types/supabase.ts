@@ -322,6 +322,67 @@ export type Database = {
           },
         ]
       }
+      bpf_declarations: {
+        Row: {
+          aggregates: Json | null
+          created_at: string | null
+          created_by: string | null
+          generated_at: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          pdf_hash: string | null
+          status: Database["public"]["Enums"]["bpf_status"]
+          submitted_at: string | null
+          updated_at: string | null
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          aggregates?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          generated_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          pdf_hash?: string | null
+          status?: Database["public"]["Enums"]["bpf_status"]
+          submitted_at?: string | null
+          updated_at?: string | null
+          year: number
+        }
+        Update: {
+          aggregates?: Json | null
+          created_at?: string | null
+          created_by?: string | null
+          generated_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          pdf_hash?: string | null
+          status?: Database["public"]["Enums"]["bpf_status"]
+          submitted_at?: string | null
+          updated_at?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bpf_declarations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bpf_declarations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificates: {
         Row: {
           blocks_obtained: Json | null
@@ -3486,6 +3547,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      compute_bpf_aggregates: {
+        Args: { bpf_year: number; org: string }
+        Returns: Json
+      }
       entreprise_company_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -3533,6 +3598,7 @@ export type Database = {
     }
     Enums: {
       action_category: "af" | "bc" | "vae" | "cfa"
+      bpf_status: "pending" | "draft" | "submitted" | "archived"
       complaint_severity: "faible" | "moyenne" | "haute" | "critique"
       complaint_status: "ouvert" | "en_cours" | "resolu" | "clos"
       convention_status: "draft" | "sent" | "signed" | "cancelled"
@@ -3544,6 +3610,7 @@ export type Database = {
         | "certificate"
         | "attendance_sheet"
         | "convocation"
+        | "bpf"
       document_type:
         | "convention"
         | "contrat_formation"
@@ -3775,6 +3842,7 @@ export const Constants = {
   public: {
     Enums: {
       action_category: ["af", "bc", "vae", "cfa"],
+      bpf_status: ["pending", "draft", "submitted", "archived"],
       complaint_severity: ["faible", "moyenne", "haute", "critique"],
       complaint_status: ["ouvert", "en_cours", "resolu", "clos"],
       convention_status: ["draft", "sent", "signed", "cancelled"],
@@ -3786,6 +3854,7 @@ export const Constants = {
         "certificate",
         "attendance_sheet",
         "convocation",
+        "bpf",
       ],
       document_type: [
         "convention",

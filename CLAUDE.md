@@ -387,3 +387,23 @@ tadribe/
         ├── portal-company/  # Portail entreprise (/espace-entreprise) : collaborateurs, factures
         └── settings/        # Paramètres (organisation, équipe, référents Qualiopi)
 ```
+
+### Phase 16 : Phase 1 roadmap — item 1.6 (Dashboard "Prêt pour l'audit" + BPF auto)
+- [x] **Migration 026_bpf_declarations.sql** : enum `bpf_status` (pending / draft / submitted / archived), table `public.bpf_declarations` (one row per org,year ; UNIQUE sur `(organization_id, year)`), RPC `public.compute_bpf_aggregates(org, year)` SECURITY DEFINER + STABLE qui agrège en live le CA (invoices.issue_date dans l'année + invoice_type='facture'), stagiaires distincts, heures-stagiaires, apprentis, PSH, sessions, ventilation par `formations.category` (af/bc/vae/cfa). RLS : SELECT admin_of + gestionnaire, écritures admin_of uniquement. Appliquée sur le projet distant via MCP.
+- [x] **Migration 027_bpf_seal_type.sql** : `ALTER TYPE document_seal_type ADD VALUE 'bpf'` pour que les Cerfa générés passent dans le même pipeline `document_seals` + `verify_document_seal` que les autres PDFs. Appliquée sur le projet distant.
+- [x] **Types régénérés** : `src/types/supabase.ts` inclut `bpf_declarations`, enum `bpf_status`, enum `document_seal_type` étendu avec 'bpf', RPC `compute_bpf_aggregates`.
+- [x] **Module BPF** (`src/features/bpf/`) :
+  - `hooks/use-bpf-declarations.ts` : `useBpfDeclarations`, `useBpfDeclaration(year)`, `useBpfAggregates(orgId, year)` (RPC live), `useUpsertBpfDeclaration`, `useUpdateBpfDeclaration`. Type `BpfAggregates` fidèle au retour RPC.
+  - `pages/BPFListPage.tsx` : table des années, badge de statut (à préparer / en cours / déclaré / archivé), CTA "Nouveau BPF {année-1}" (l'année de la déclaration due avant le 31 mai), rappel légal L.6352-11. Accès admin + gestionnaire uniquement.
+  - `pages/BPFDetailPage.tsx` : KPIs agrégés (CA HT, stagiaires, heures-stagiaires, sessions, apprentis, PSH, factures), ventilation par type d'action, bilan financier, notes internes éditables. Bouton "Recalculer" + "Générer le Cerfa" (sceau SHA-256 fire-and-forget) + "Marquer déclaré".
+  - `templates/BPFCerfaPDF.tsx` : template Cerfa 10443 simplifié (sections A identification, F pédagogique + financier, ventilation par type, disclaimer DGEFP).
+- [x] **Composant `Textarea`** ajouté à `src/components/ui/` (shadcn-style) — manquait dans la base.
+- [x] **Enrichissement QualiopiDashboardPage** :
+  - `lib/scoring.ts` : pure functions testables — `computeIndicators`, `groupByCriterion`, `globalScore` (moyenne pondérée), `simulateToTarget` (classe les indicateurs par gain de points pondéré pour atteindre la cible). 11 indicateurs couvrant les 7 critères RNQ avec `weight` (2-3 pour ind.1/2/8/9/12/21, 1 pour ind.6/31/32) et une liste `actions[]` d'actions concrètes à mener.
+  - `hooks/use-qualiopi-metrics.ts` : 7 compteurs parallèles (attendances, PSH, consentements, réclamations, actions d'amélioration) via `select(count: exact, head: true)`.
+  - `templates/AuditReportPDF.tsx` : rapport d'audit interne, score global, breakdown par critère, plan d'action prioritaire (top 5 par gain pondéré), disclaimer COFRAC.
+  - Page refondue : anneau SVG du score global, verdict "Prêt pour l'audit" / "Audit possible avec réserves" / "Audit non recommandé", tuiles conforme/partiel/non-conforme, simulateur avec slider 50-100%, groupement par critère avec score par critère, plan d'action en bas, bouton "Exporter le rapport d'audit" (PDF `AuditReportPDF`).
+- [x] **Routes** : `/dashboard/bpf` (list) et `/dashboard/bpf/:year` (detail) protégées admin + gestionnaire. Entrée "BPF" ajoutée dans la sidebar section Qualité.
+- [x] **Tests** : 13 nouveaux tests sur `scoring.ts` (statusOf, computeIndicators, groupByCriterion, globalScore, simulateToTarget) — propriétés : nombre d'indicateurs/critères, poids relatifs, invariants de croissance du simulateur, règles de qualification des formations complètes.
+- [x] **Résultat : 140 tests verts (19 fichiers)**, build TypeScript OK.
+

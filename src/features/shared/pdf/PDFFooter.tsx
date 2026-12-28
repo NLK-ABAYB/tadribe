@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
   pageNumber: { marginTop: 4, textAlign: 'center', color: '#999' },
 })
 
-export type PDFDocType = 'devis' | 'convention' | 'facture' | 'certificat' | 'convocation' | 'emargement'
+export type PDFDocType = 'devis' | 'convention' | 'facture' | 'certificat' | 'convocation' | 'emargement' | 'bpf' | 'audit'
 
 const DEFAULT_MENTIONS: Record<PDFDocType, string> = {
   devis: "Devis valable 30 jours à compter de sa date d'émission. Toute acceptation doit être notifiée par retour signé.",
@@ -28,6 +28,8 @@ const DEFAULT_MENTIONS: Record<PDFDocType, string> = {
   certificat: 'Certificat délivré en application de l\'article L.6353-1 du Code du travail.',
   convocation: 'Document à présenter le premier jour de la formation. Toute absence doit être signalée à l\'avance.',
   emargement: 'Indicateur 12 Qualiopi : preuve d\'émargement et d\'assiduité.',
+  bpf: 'Bilan Pédagogique et Financier — Cerfa 10443 — déclaration annuelle DGEFP (art. L.6352-11 du Code du travail).',
+  audit: 'Rapport d\'audit interne Qualiopi. Document préparatoire, basé sur un instantané des données CRM.',
 }
 
 interface PDFFooterProps {

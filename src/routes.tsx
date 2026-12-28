@@ -94,6 +94,10 @@ const VeilleReglementairePage = lazyNamed(() => import('@/features/quality/pages
 const AuditLogPage = lazyNamed(() => import('@/features/audit/pages/AuditLogPage'), 'AuditLogPage')
 const VerifySealPage = lazyNamed(() => import('@/features/audit/pages/VerifySealPage'), 'VerifySealPage')
 
+// BPF
+const BPFListPage = lazyNamed(() => import('@/features/bpf/pages/BPFListPage'), 'BPFListPage')
+const BPFDetailPage = lazyNamed(() => import('@/features/bpf/pages/BPFDetailPage'), 'BPFDetailPage')
+
 // Paramètres
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
@@ -227,6 +231,10 @@ export const router = createBrowserRouter([
 
       // Audit trail (admin + gestionnaire uniquement)
       { path: 'audit', element: <AuditLogPage /> },
+
+      // BPF (Cerfa 10443)
+      { path: 'bpf', element: <BPFListPage /> },
+      { path: 'bpf/:year', element: <BPFDetailPage /> },
 
       // Paramètres
       { path: 'parametres', element: <SettingsPage /> },
