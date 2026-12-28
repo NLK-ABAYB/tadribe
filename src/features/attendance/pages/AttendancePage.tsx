@@ -166,14 +166,14 @@ export function AttendancePage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Sessions', href: '/dashboard/sessions' }, { label: 'Émargement' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Émargement</h1>
           <p className="text-sm text-muted-foreground">
             {session.formations?.title} — {session.code ?? ''}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={handleDownloadPDF}>
             <FileDown className="mr-2 h-4 w-4" />
             PDF Émargement
@@ -207,7 +207,7 @@ export function AttendancePage() {
               <div className="space-y-2">
                 <Label>Période</Label>
                 <select
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                   value={slotPeriod}
                   onChange={(e) => setSlotPeriod(e.target.value as 'matin' | 'apres_midi' | 'journee')}
                 >
@@ -261,7 +261,7 @@ export function AttendancePage() {
                   {' — '}
                   {slot.start_time?.slice(0, 5)} à {slot.end_time?.slice(0, 5)}
                 </CardTitle>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {slot.period && <Badge variant="secondary">{slot.period === 'matin' ? 'Matin' : slot.period === 'apres_midi' ? 'Après-midi' : 'Journée'}</Badge>}
                   {slot.topic && <Badge variant="outline">{slot.topic}</Badge>}
                 </div>

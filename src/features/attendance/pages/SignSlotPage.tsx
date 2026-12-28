@@ -118,7 +118,7 @@ export function SignSlotPage() {
           <CardContent>
             <div className="space-y-4">
               <SignatureCanvas onSave={handleSign} />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => setPicked(null)} disabled={claim.isPending}>
                   <ChevronLeft className="h-4 w-4 mr-2" />
                   Retour

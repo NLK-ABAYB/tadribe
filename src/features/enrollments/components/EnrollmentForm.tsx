@@ -58,7 +58,7 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
           <Label htmlFor="session_id">Session *</Label>
           <select
             id="session_id"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('session_id')}
           >
             <option value="">-- Choisir une session --</option>
@@ -75,7 +75,7 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
           <Label htmlFor="beneficiary_id">Bénéficiaire *</Label>
           <select
             id="beneficiary_id"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('beneficiary_id')}
           >
             <option value="">-- Choisir un bénéficiaire --</option>
@@ -95,7 +95,7 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
           <Label htmlFor="status">Statut</Label>
           <select
             id="status"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('status')}
           >
             {Object.entries(INSCRIPTION_STATUSES).map(([key, label]) => (
@@ -114,7 +114,7 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
           <Label htmlFor="contract_type">Type de contrat</Label>
           <select
             id="contract_type"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('contract_type')}
           >
             <option value="">-- Choisir --</option>
@@ -130,7 +130,7 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
         <Label htmlFor="notes">Notes</Label>
         <textarea
           id="notes"
-          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           {...register('notes')}
         />
       </div>

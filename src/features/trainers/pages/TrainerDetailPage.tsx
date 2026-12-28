@@ -47,7 +47,7 @@ export function TrainerDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Formateurs', href: '/dashboard/formateurs' }, { label: trainer.first_name + ' ' + trainer.last_name }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
@@ -115,7 +115,7 @@ export function TrainerDetailPage() {
               <CardTitle className="text-base">Tarification</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Taux horaire</p>
                   <p className="text-lg font-semibold">

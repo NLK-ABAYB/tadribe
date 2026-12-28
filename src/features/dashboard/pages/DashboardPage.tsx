@@ -1,285 +1,280 @@
 import { Navigate, Link } from 'react-router-dom'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ArrowRight, CalendarDays, Check, MapPin, Video } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { PeopleGroup } from '@/components/brand/People'
+import { cn } from '@/lib/utils'
+import { SESSION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
-import { useDashboardStats } from '../hooks/use-dashboard-stats'
-import {
-  Building2,
-  CalendarDays,
-  GraduationCap,
-  FileText,
-  BookOpen,
-  UserCheck,
-  Wallet,
-  TrendingUp,
-  AlertTriangle,
-  Clock,
-} from 'lucide-react'
+import { useSessions } from '@/features/sessions/hooks/use-sessions'
+import { useDashboardStats, type DashboardAlert, type DashboardStats } from '../hooks/use-dashboard-stats'
+import { selectUpcomingSessions } from '../lib/upcoming-sessions'
 
 function formatEuros(value: number): string {
-  return value.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €'
+  return value.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+}
+
+function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${count > 1 ? pluralForm : singular}`
+}
+
+function formatToday(): string {
+  const label = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
 export function DashboardPage() {
-  const { profile, organization, role } = useAuthContext()
+  const { profile, role } = useAuthContext()
   const { data: stats, isLoading } = useDashboardStats()
 
-  // Redirect portal users to their dedicated space
   if (role.isApprenant) return <Navigate to="/mon-espace" replace />
   if (role.isEntreprise) return <Navigate to="/espace-entreprise" replace />
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Bonjour, {profile?.first_name}
-        </h1>
-        <p className="text-muted-foreground">
-          {organization?.name} — Tableau de bord
-        </p>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="relative flex items-center md:min-h-36 overflow-hidden rounded-2xl bg-primary px-6 py-6 text-primary-foreground sm:px-8">
+        <div className="relative z-10">
+          <h1 className="text-3xl font-semibold tracking-tight">Bonjour {profile?.first_name}</h1>
+          <p className="mt-1 text-primary-foreground/80">{formatToday()}</p>
+        </div>
+        <PeopleGroup className="absolute -bottom-6 right-4 hidden h-40 md:block" />
       </div>
 
-      {isLoading && (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      )}
+      {isLoading && <DashboardSkeleton />}
 
-      {role.isStaff && stats && (
+      {stats && (
         <>
-          {/* Alerts */}
-          {stats.alertes.length > 0 && (
-            <Card className="border-orange-200 bg-orange-50">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2 text-orange-800">
-                  <AlertTriangle className="h-4 w-4" />
-                  Alertes ({stats.alertes.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-1">
-                  {stats.alertes.map((alerte, i) => (
-                    <li key={i} className="text-sm text-orange-700 flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-orange-500 shrink-0" />
-                      {alerte}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+          <div className="grid items-start gap-6 lg:grid-cols-3">
+            <UpcomingSessions className={role.isStaff ? 'lg:col-span-2' : 'lg:col-span-3'} />
+            {role.isStaff && <TodoList alerts={stats.alertes} />}
+          </div>
+          {role.isStaff && (
+            <>
+              <MoneyRow stats={stats} />
+              <ActivityStrip stats={stats} />
+            </>
           )}
-
-          {/* Primary KPIs */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              title="CA mois en cours"
-              value={formatEuros(stats.invoices.caMoisEnCours)}
-              description={`${formatEuros(stats.invoices.montantPaye)} total encaissé`}
-              icon={TrendingUp}
-              href="/dashboard/factures"
-            />
-            <StatCard
-              title="Sessions cette semaine"
-              value={String(stats.sessions.cetteSemaine)}
-              description={`${stats.sessions.enCours} en cours`}
-              icon={CalendarDays}
-              href="/dashboard/sessions"
-            />
-            <StatCard
-              title="Factures impayées"
-              value={stats.invoices.enAttente > 0 ? formatEuros(stats.invoices.montantDu) : '0 €'}
-              description={`${stats.invoices.enAttente} facture(s)${stats.invoices.facturesEnRetard > 0 ? ` · ${stats.invoices.facturesEnRetard} en retard` : ''}`}
-              icon={FileText}
-              href="/dashboard/factures"
-              alert={stats.invoices.facturesEnRetard > 0}
-            />
-            <StatCard
-              title="Apprenants en formation"
-              value={String(stats.enrollments.enFormation)}
-              description={`${stats.enrollments.termines} terminés`}
-              icon={GraduationCap}
-              href="/dashboard/beneficiaires"
-            />
-          </div>
-
-          {/* Secondary KPIs */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              title="Entreprises"
-              value={String(stats.companies.active)}
-              description={`${stats.companies.total} au total`}
-              icon={Building2}
-              href="/dashboard/entreprises"
-            />
-            <StatCard
-              title="Formations"
-              value={String(stats.formations.active)}
-              description={`${stats.formations.total} au catalogue`}
-              icon={BookOpen}
-              href="/dashboard/formations"
-            />
-            <StatCard
-              title="Formateurs"
-              value={String(stats.trainers.total)}
-              description="Inscrits"
-              icon={UserCheck}
-              href="/dashboard/formateurs"
-            />
-            <StatCard
-              title="Financements"
-              value={stats.funding.totalGranted > 0 ? formatEuros(stats.funding.totalGranted) : '0 €'}
-              description={`${stats.funding.enInstruction} en instruction`}
-              icon={Wallet}
-              href="/dashboard/financements"
-            />
-          </div>
-
-          {/* Quick summary */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
-                  Sessions
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <SummaryRow label="En cours" value={stats.sessions.enCours} color="text-green-600" />
-                  <SummaryRow label="Planifiées / Confirmées" value={stats.sessions.planifiees} color="text-blue-600" />
-                  <SummaryRow label="Cette semaine" value={stats.sessions.cetteSemaine} color="text-primary" />
-                  <SummaryRow label="Terminées" value={stats.sessions.terminees} color="text-muted-foreground" />
-                  <SummaryRow label="Total" value={stats.sessions.total} color="text-foreground" />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
-                  Inscriptions
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <SummaryRow label="En formation / Confirmés" value={stats.enrollments.enFormation} color="text-green-600" />
-                  <SummaryRow label="Terminés" value={stats.enrollments.termines} color="text-blue-600" />
-                  <SummaryRow label="Total bénéficiaires" value={stats.beneficiaries.total} color="text-muted-foreground" />
-                  <SummaryRow label="Total inscriptions" value={stats.enrollments.total} color="text-foreground" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Revenue & funding summary */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  Facturation
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <SummaryRowEuros label="CA mois en cours" value={stats.invoices.caMoisEnCours} color="text-green-600" />
-                  <SummaryRowEuros label="Total encaissé" value={stats.invoices.montantPaye} color="text-blue-600" />
-                  <SummaryRowEuros label="Montant dû" value={stats.invoices.montantDu} color="text-orange-600" />
-                  <SummaryRow label="Factures en retard" value={stats.invoices.facturesEnRetard} color={stats.invoices.facturesEnRetard > 0 ? 'text-red-600' : 'text-muted-foreground'} />
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
-                  Financements
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <SummaryRowEuros label="Total demandé" value={stats.funding.totalRequested} color="text-foreground" />
-                  <SummaryRowEuros label="Total accordé" value={stats.funding.totalGranted} color="text-green-600" />
-                  <SummaryRow label="En instruction" value={stats.funding.enInstruction} color="text-blue-600" />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
         </>
       )}
-
-      {role.isFormateur && stats && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <StatCard
-            title="Sessions"
-            value={String(stats.sessions.enCours)}
-            description="En cours"
-            icon={CalendarDays}
-            href="/dashboard/sessions"
-          />
-          <StatCard
-            title="Apprenants"
-            value={String(stats.enrollments.enFormation)}
-            description="En formation"
-            icon={GraduationCap}
-            href="/dashboard/beneficiaires"
-          />
-        </div>
-      )}
     </div>
   )
 }
 
-function StatCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  href,
-  alert,
-}: {
-  title: string
-  value: string
-  description: string
-  icon: React.ComponentType<{ className?: string }>
-  href?: string
-  alert?: boolean
-}) {
-  const content = (
-    <Card className={`${href ? 'hover:border-primary/50 transition-colors cursor-pointer' : ''} ${alert ? 'border-orange-300' : ''}`}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className={`h-4 w-4 ${alert ? 'text-orange-500' : 'text-muted-foreground'}`} />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          {alert && <Badge variant="destructive" className="text-[10px] px-1 py-0">Retard</Badge>}
-          {description}
+function UpcomingSessions({ className }: { className?: string }) {
+  const { data: sessions, isLoading, isError } = useSessions()
+  const upcoming = selectUpcomingSessions(sessions ?? [])
+
+  return (
+    <Card className={className}>
+      <div className="flex items-center justify-between px-6 pt-5">
+        <h2 className="text-lg font-semibold">Prochaines sessions</h2>
+        <Link to="/dashboard/sessions" className="text-sm font-semibold text-primary hover:underline">
+          Tout voir
+        </Link>
+      </div>
+
+      {isLoading ? (
+        <div className="m-6 h-32 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+      ) : isError ? (
+        <p className="px-6 py-8 text-sm text-destructive">
+          Impossible de charger les sessions. Rechargez la page pour réessayer.
         </p>
-      </CardContent>
+      ) : upcoming.length === 0 ? (
+        <div className="flex flex-col items-start gap-4 px-6 pb-6 pt-3">
+          <p className="text-muted-foreground">Aucune session à venir. Planifiez la prochaine pour la voir ici.</p>
+          <Button asChild variant="outline">
+            <Link to="/dashboard/sessions">
+              <CalendarDays className="mr-2 h-4 w-4" />
+              Planifier une session
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <ul className="p-3">
+          {upcoming.map((session) => {
+            const start = new Date(session.start_date)
+            const PlaceIcon = session.is_remote ? Video : MapPin
+            const place = session.is_remote ? 'Distanciel' : session.locations?.name ?? 'Lieu à définir'
+            return (
+              <li key={session.id}>
+                <Link
+                  to={`/dashboard/sessions/${session.id}`}
+                  className="flex items-center gap-4 rounded-lg p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-apricot-soft text-apricot-ink">
+                    <span className="font-display text-lg font-semibold leading-none">{start.getDate()}</span>
+                    <span className="mt-0.5 text-xs leading-none">
+                      {start.toLocaleDateString('fr-FR', { month: 'short' })}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{session.formations?.title ?? 'Session'}</p>
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                      <PlaceIcon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {place}
+                        {session.trainers && `, avec ${session.trainers.first_name} ${session.trainers.last_name}`}
+                      </span>
+                    </p>
+                  </div>
+                  {session.status && (
+                    <Badge variant={session.status === 'en_cours' ? 'success' : 'secondary'} className="hidden sm:inline-flex">
+                      {SESSION_STATUSES[session.status]}
+                    </Badge>
+                  )}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </Card>
   )
-
-  if (href) return <Link to={href}>{content}</Link>
-  return content
 }
 
-function SummaryRow({ label, value, color }: { label: string; value: number; color: string }) {
+function TodoList({ alerts }: { alerts: DashboardAlert[] }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={`text-sm font-semibold ${color}`}>{value}</span>
+    <Card>
+      <h2 className="px-6 pt-5 text-lg font-semibold">À traiter</h2>
+      {alerts.length === 0 ? (
+        <p className="flex items-center gap-2 px-6 pb-6 pt-3 text-muted-foreground">
+          <Check className="h-4 w-4 shrink-0 text-primary" />
+          Rien en attente.
+        </p>
+      ) : (
+        <ul className="p-3">
+          {alerts.map((alert) => (
+            <li key={alert.label}>
+              <Link
+                to={alert.href}
+                className="flex items-center gap-3 rounded-lg p-3 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-apricot" />
+                <span className="flex-1">{alert.label}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
+function MoneyRow({ stats }: { stats: DashboardStats }) {
+  const { invoices, funding } = stats
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <MoneyCard
+        title="Facturation"
+        href="/dashboard/factures"
+        amount={invoices.caMoisEnCours}
+        caption="encaissés ce mois-ci"
+        done={{ label: 'Encaissé au total', value: invoices.montantPaye }}
+        remaining={{ label: 'Reste dû', value: invoices.montantDu }}
+        barTotal={invoices.montantPaye + invoices.montantDu}
+        note={
+          invoices.facturesEnRetard > 0
+            ? `${plural(invoices.facturesEnRetard, 'facture')} en retard`
+            : `${plural(invoices.enAttente, 'facture')} en attente de règlement`
+        }
+      />
+      <MoneyCard
+        title="Financements"
+        href="/dashboard/financements"
+        amount={funding.totalGranted}
+        caption="accordés par les financeurs"
+        done={{ label: 'Accordé', value: funding.totalGranted }}
+        remaining={{ label: 'Demandé, pas encore accordé', value: Math.max(funding.totalRequested - funding.totalGranted, 0) }}
+        barTotal={Math.max(funding.totalRequested, funding.totalGranted)}
+        note={`${plural(funding.enInstruction, 'dossier')} en attente de réponse`}
+      />
     </div>
   )
 }
 
-function SummaryRowEuros({ label, value, color }: { label: string; value: number; color: string }) {
+interface MoneyCardProps {
+  title: string
+  href: string
+  amount: number
+  caption: string
+  done: { label: string; value: number }
+  remaining: { label: string; value: number }
+  barTotal: number
+  note: string
+}
+
+function MoneyCard({ title, href, amount, caption, done, remaining, barTotal, note }: MoneyCardProps) {
+  const percent = barTotal > 0 ? Math.round((done.value / barTotal) * 100) : 0
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={`text-sm font-semibold ${color}`}>{formatEuros(value)}</span>
+    <Card className="p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <Link to={href} className="text-sm font-semibold text-primary hover:underline">
+          Voir le détail
+        </Link>
+      </div>
+      <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+        <span className="font-display text-4xl font-semibold tabular-nums tracking-tight">{formatEuros(amount)}</span>
+        <span className="text-muted-foreground">{caption}</span>
+      </p>
+      <div className={cn('mt-5 h-2.5 overflow-hidden rounded-full', barTotal > 0 ? 'bg-apricot' : 'bg-muted')}>
+        <div className="h-full bg-primary" style={{ width: `${percent}%` }} />
+      </div>
+      <dl className="mt-3 flex justify-between gap-4 text-sm">
+        <div>
+          <dt className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-primary" />
+            {done.label}
+          </dt>
+          <dd className="font-semibold tabular-nums">{formatEuros(done.value)}</dd>
+        </div>
+        <div className="text-right">
+          <dt className="flex items-center justify-end gap-1.5 text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-apricot" />
+            {remaining.label}
+          </dt>
+          <dd className="font-semibold tabular-nums">{formatEuros(remaining.value)}</dd>
+        </div>
+      </dl>
+      <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">{note}</p>
+    </Card>
+  )
+}
+
+function ActivityStrip({ stats }: { stats: DashboardStats }) {
+  const items = [
+    { label: 'Apprenants en formation', value: stats.enrollments.enFormation, href: '/dashboard/inscriptions' },
+    { label: 'Sessions en cours', value: stats.sessions.enCours, href: '/dashboard/sessions' },
+    { label: 'Formations actives', value: stats.formations.active, href: '/dashboard/formations' },
+    { label: 'Formateurs', value: stats.trainers.total, href: '/dashboard/formateurs' },
+    { label: 'Entreprises clientes', value: stats.companies.active, href: '/dashboard/entreprises' },
+  ]
+  return (
+    <section aria-labelledby="activity-title">
+      <h2 id="activity-title" className="mb-3 text-lg font-semibold">Votre organisme</h2>
+      <Card className="grid grid-cols-2 gap-1 p-3 sm:grid-cols-3 lg:grid-cols-5">
+        {items.map((item) => (
+          <Link
+            key={item.label}
+            to={item.href}
+            className="rounded-lg p-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="block font-display text-2xl font-semibold tabular-nums">{item.value}</span>
+            <span className="text-sm text-muted-foreground">{item.label}</span>
+          </Link>
+        ))}
+      </Card>
+    </section>
+  )
+}
+
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Chargement du tableau de bord" className="grid animate-pulse gap-6 motion-reduce:animate-none lg:grid-cols-3">
+      <div className="h-64 rounded-lg bg-muted lg:col-span-2" />
+      <div className="h-64 rounded-lg bg-muted" />
     </div>
   )
 }

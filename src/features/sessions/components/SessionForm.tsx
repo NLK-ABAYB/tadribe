@@ -112,7 +112,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         <Input id="session-code" placeholder="ex: SES-2026-001" {...register('code')} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="session-start">Date de début *</Label>
           <Input id="session-start" type="date" {...register('start_date')} />
@@ -125,7 +125,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="session-trainer">Formateur</Label>
           <Controller
@@ -134,7 +134,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             render={({ field }) => (
               <select
                 id="session-trainer"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
@@ -154,7 +154,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             render={({ field }) => (
               <select
                 id="session-coordinator"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
@@ -199,7 +199,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             render={({ field }) => (
               <select
                 id="session-location"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
@@ -212,7 +212,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
           />
           {showNewLocation && (
             <div className="mt-2 p-3 rounded-md border bg-muted/30 space-y-2">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <Input placeholder="Nom du lieu *" value={newLocName} onChange={(e) => setNewLocName(e.target.value)} />
                 <Input placeholder="Capacité" type="number" value={newLocCapacity} onChange={(e) => setNewLocCapacity(e.target.value)} />
                 <Input placeholder="Rue" value={newLocStreet} onChange={(e) => setNewLocStreet(e.target.value)} className="col-span-2" />
@@ -233,7 +233,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="session-min">Participants min</Label>
           <Input id="session-min" type="number" min={0} {...register('min_participants')} />
@@ -248,7 +248,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         <Label htmlFor="session-notes">Notes</Label>
         <textarea
           id="session-notes"
-          className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('notes')}
         />
       </div>

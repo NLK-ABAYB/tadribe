@@ -37,7 +37,7 @@ export function CompanyDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">{company.name}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{company.name}</h1>
         <p className="text-muted-foreground">Espace entreprise — suivi des formations de vos collaborateurs</p>
       </div>
 
@@ -130,7 +130,7 @@ export function CompanyDashboardPage() {
       {enrollments && enrollments.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Formations récentes</h2>
-          <div className="rounded-md border">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">
@@ -173,7 +173,7 @@ export function CompanyDashboardPage() {
       {unpaidInvoices.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Factures en attente</h2>
-          <div className="rounded-md border">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">

@@ -12,10 +12,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
+import { BrandMark } from '@/components/brand/BrandMark'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { signOut } from '@/lib/hooks/use-auth'
 import { USER_ROLES } from '@/lib/constants'
+import { findActiveHref } from './active-nav'
 
 interface PortalNavItem {
   label: string
@@ -26,12 +28,12 @@ interface PortalNavItem {
 interface PortalLayoutProps {
   title: string
   navItems: PortalNavItem[]
-  accentColor?: string
 }
 
-export function PortalLayout({ title, navItems, accentColor = 'bg-primary' }: PortalLayoutProps) {
+export function PortalLayout({ title, navItems }: PortalLayoutProps) {
   const location = useLocation()
   const { profile, organization } = useAuthContext()
+  const activeHref = findActiveHref(location.pathname, navItems.map((item) => item.href))
 
   const initials = profile
     ? `${profile.first_name[0]}${profile.last_name[0]}`.toUpperCase()
@@ -47,9 +49,7 @@ export function PortalLayout({ title, navItems, accentColor = 'bg-primary' }: Po
           <div className="flex h-16 items-center justify-between">
             {/* Logo / title */}
             <div className="flex items-center gap-3">
-              <div className={cn('flex h-8 w-8 items-center justify-center rounded-lg text-white text-sm font-bold', accentColor)}>
-                T
-              </div>
+              <BrandMark />
               <div className="hidden sm:block">
                 <p className="text-sm font-semibold">{organization?.name ?? 'Tadribe'}</p>
                 <p className="text-xs text-muted-foreground">{title}</p>
@@ -59,8 +59,7 @@ export function PortalLayout({ title, navItems, accentColor = 'bg-primary' }: Po
             {/* Nav links (desktop) */}
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
-                const isActive = item.href === location.pathname ||
-                  (item.href !== '/' && location.pathname.startsWith(item.href))
+                const isActive = item.href === activeHref
                 return (
                   <Link
                     key={item.href}
@@ -110,7 +109,7 @@ export function PortalLayout({ title, navItems, accentColor = 'bg-primary' }: Po
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => signOut()}>
                     <LogOut className="mr-2 h-4 w-4" />
-                    Se deconnecter
+                    Se déconnecter
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -122,8 +121,7 @@ export function PortalLayout({ title, navItems, accentColor = 'bg-primary' }: Po
         <div className="md:hidden border-t overflow-x-auto">
           <div className="flex gap-1 px-4 py-2">
             {navItems.map((item) => {
-              const isActive = item.href === location.pathname ||
-                (item.href !== '/' && location.pathname.startsWith(item.href))
+              const isActive = item.href === activeHref
               return (
                 <Link
                   key={item.href}

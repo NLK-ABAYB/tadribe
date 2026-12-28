@@ -120,7 +120,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
             <Label htmlFor="company_id">Entreprise</Label>
             <select
               id="company_id"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('company_id')}
             >
               <option value="">-- Aucune --</option>
@@ -137,7 +137,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
             <Label htmlFor="qualification_level">Niveau de qualification</Label>
             <select
               id="qualification_level"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('qualification_level')}
             >
               <option value="">-- Choisir --</option>
@@ -195,7 +195,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
               <Label htmlFor="disability_details">Détails / aménagements nécessaires</Label>
               <textarea
                 id="disability_details"
-                className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 {...register('disability_details')}
               />
             </div>
@@ -236,7 +236,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
         <Label htmlFor="notes">Notes</Label>
         <textarea
           id="notes"
-          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           {...register('notes')}
         />
       </div>

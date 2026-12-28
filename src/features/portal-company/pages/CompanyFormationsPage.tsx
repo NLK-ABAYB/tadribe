@@ -33,7 +33,7 @@ export function CompanyFormationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Formations</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Formations</h1>
         <p className="text-muted-foreground">Suivi des inscriptions de vos collaborateurs</p>
       </div>
 
@@ -51,7 +51,7 @@ export function CompanyFormationsPage() {
             <CardTitle className="text-base">Inscriptions ({enrollments.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">

@@ -37,7 +37,7 @@ export function CompanyFundingPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Financements</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Financements</h1>
         <p className="text-muted-foreground">Dossiers de financement de vos formations</p>
       </div>
 
@@ -71,7 +71,7 @@ export function CompanyFundingPage() {
             <CardTitle className="text-base">Dossiers ({funding.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">

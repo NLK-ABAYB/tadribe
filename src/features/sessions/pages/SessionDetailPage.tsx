@@ -147,9 +147,9 @@ export function SessionDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Sessions', href: '/dashboard/sessions' }, { label: session.formations?.title ?? session.code ?? 'Session' }]} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight">
             {session.formation_id ? (
               <Link to={`/dashboard/formations/${session.formation_id}`} className="hover:underline">{session.formations?.title ?? 'Session'}</Link>
             ) : (
@@ -165,7 +165,7 @@ export function SessionDetailPage() {
             )}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {transitions.map((t) => (
             <Button
               key={t.next}

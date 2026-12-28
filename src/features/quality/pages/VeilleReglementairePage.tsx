@@ -158,7 +158,7 @@ export function VeilleReglementairePage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Veille réglementaire' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2">
           <BookOpen className="h-8 w-8" />
           Veille réglementaire
         </h1>
@@ -210,7 +210,7 @@ export function VeilleReglementairePage() {
           />
         </div>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
@@ -220,7 +220,7 @@ export function VeilleReglementairePage() {
           ))}
         </select>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm"
           value={impactFilter}
           onChange={(e) => setImpactFilter(e.target.value)}
         >

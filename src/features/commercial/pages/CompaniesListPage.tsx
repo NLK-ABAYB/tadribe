@@ -40,9 +40,9 @@ export function CompaniesListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Entreprises' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Entreprises</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Entreprises</h1>
           <p className="text-muted-foreground">
             Gérez vos entreprises clientes et leurs contacts
           </p>

@@ -71,9 +71,9 @@ export function FundingListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Financements' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Financements</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Financements</h1>
           <p className="text-muted-foreground">
             Dossiers de prise en charge (OPCO, CPF, France Travail, etc.)
           </p>
@@ -133,7 +133,7 @@ export function FundingListPage() {
           />
         </div>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
         >
@@ -143,7 +143,7 @@ export function FundingListPage() {
           ))}
         </select>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
@@ -167,7 +167,7 @@ export function FundingListPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

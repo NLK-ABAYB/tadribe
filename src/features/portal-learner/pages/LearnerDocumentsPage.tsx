@@ -34,7 +34,7 @@ export function LearnerDocumentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Mes documents</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Mes documents</h1>
         <p className="text-muted-foreground">Conventions, convocations, livrets et documents de formation</p>
       </div>
 

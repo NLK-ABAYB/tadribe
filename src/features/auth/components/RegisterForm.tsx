@@ -60,7 +60,7 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="first_name">Pr&eacute;nom</Label>
           <Input id="first_name" {...register('first_name')} />
@@ -85,7 +85,7 @@ export function RegisterForm() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="reg-password">Mot de passe</Label>
           <Input id="reg-password" type="password" {...register('password')} />
@@ -104,7 +104,7 @@ export function RegisterForm() {
 
       <div className="border-t pt-4 mt-4">
         <h3 className="text-sm font-medium mb-3">Organisme de formation</h3>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="org_name">Nom de l&apos;organisme</Label>
             <Input id="org_name" {...register('org_name')} />

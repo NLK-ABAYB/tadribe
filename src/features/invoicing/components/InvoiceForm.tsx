@@ -74,7 +74,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="invoice_number">Numéro *</Label>
           <Input id="invoice_number" readOnly className="bg-muted" {...register('invoice_number')} />
@@ -84,7 +84,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
           <Label htmlFor="invoice_type">Type</Label>
           <select
             id="invoice_type"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             {...register('invoice_type')}
           >
             <option value="facture">Facture</option>
@@ -100,7 +100,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
             render={({ field }) => (
               <select
                 id="company_id"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value}
                 onChange={(e) => {
                   field.onChange(e.target.value)
@@ -119,7 +119,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="issue_date">Date d'émission *</Label>
           <Input id="issue_date" type="date" {...register('issue_date')} />
@@ -210,12 +210,12 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
       </div>
 
       {/* Legal mentions */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="nda_mention">Mention NDA</Label>
           <textarea
             id="nda_mention"
-            className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             {...register('nda_mention')}
           />
         </div>
@@ -223,7 +223,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
           <Label htmlFor="tva_mention">Mention TVA</Label>
           <textarea
             id="tva_mention"
-            className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             {...register('tva_mention')}
           />
         </div>
@@ -233,7 +233,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
         <Label htmlFor="inv-notes">Notes</Label>
         <textarea
           id="inv-notes"
-          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('notes')}
         />
       </div>

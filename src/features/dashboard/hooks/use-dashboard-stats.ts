@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 
+export interface DashboardAlert {
+  label: string
+  href: string
+}
+
 export interface DashboardStats {
   companies: { total: number; active: number }
   sessions: { total: number; enCours: number; planifiees: number; terminees: number; cetteSemaine: number }
@@ -10,7 +15,7 @@ export interface DashboardStats {
   trainers: { total: number }
   beneficiaries: { total: number }
   funding: { totalRequested: number; totalGranted: number; enInstruction: number }
-  alertes: string[]
+  alertes: DashboardAlert[]
 }
 
 function startOfWeek(d: Date): string {
@@ -90,9 +95,12 @@ export function useDashboardStats() {
       const caMoisEnCours = invoicesMonth.reduce((sum, i) => sum + (i.amount_paid ?? 0), 0)
 
       // Build alerts
-      const alertes: string[] = []
+      const alertes: DashboardAlert[] = []
       if (lateInvoices.length > 0) {
-        alertes.push(`${lateInvoices.length} facture(s) en retard de paiement`)
+        alertes.push({
+          label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,
+          href: '/dashboard/factures',
+        })
       }
       const sessionsEnCours = sessions.filter((s) => s.status === 'en_cours')
       const sessionsWithLowFill = sessionsEnCours.filter((s) => {
@@ -101,11 +109,17 @@ export function useDashboardStats() {
         return enrolled / s.max_participants < 0.5
       })
       if (sessionsWithLowFill.length > 0) {
-        alertes.push(`${sessionsWithLowFill.length} session(s) en cours avec taux de remplissage < 50%`)
+        alertes.push({
+          label: `${sessionsWithLowFill.length} session${sessionsWithLowFill.length > 1 ? 's' : ''} en cours remplie${sessionsWithLowFill.length > 1 ? 's' : ''} à moins de 50 %`,
+          href: '/dashboard/sessions',
+        })
       }
       const fundingEnInstruction = funding.filter((f) => f.status === 'en_instruction' || f.status === 'depose')
       if (fundingEnInstruction.length > 0) {
-        alertes.push(`${fundingEnInstruction.length} dossier(s) de financement en attente de réponse`)
+        alertes.push({
+          label: `${fundingEnInstruction.length} dossier${fundingEnInstruction.length > 1 ? 's' : ''} de financement en attente de réponse`,
+          href: '/dashboard/financements',
+        })
       }
 
       return {

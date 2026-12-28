@@ -169,12 +169,12 @@ export function QualiopiDashboardPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2">
             <Shield className="h-8 w-8" />
             Prêt pour l'audit Qualiopi
           </h1>
           <p className="text-muted-foreground">
-            Conformité au Référentiel National Qualité (7 critères, 32 indicateurs couverts : 11)
+            Conformité au Référentiel National Qualité (7 critères, 11 indicateurs suivis sur 32)
           </p>
         </div>
         <Button onClick={handleExportPDF} disabled={generating || !organization}>

@@ -23,7 +23,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
-import { Separator } from '@/components/ui/separator'
+import { BrandMark } from '@/components/brand/BrandMark'
+import { findActiveHref } from './active-nav'
 
 interface NavItem {
   label: string
@@ -111,59 +112,51 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
   ]
 }
 
-export function Sidebar() {
+export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation()
   const { organization, role } = useAuthContext()
   const sections = getNavSections(role.isStaff, role.isFormateur)
+  const activeHref = findActiveHref(
+    location.pathname,
+    sections.flatMap((section) => section.items.map((item) => item.href)),
+  )
 
   return (
-    <aside className="flex h-screen w-64 flex-col bg-sidebar text-sidebar-foreground">
-      {/* Logo / Org name */}
-      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white text-sm font-bold shadow-sm">
-          T
-        </div>
-        <div className="flex flex-col overflow-hidden">
-          <span className="truncate text-sm font-semibold">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-16 shrink-0 items-center gap-3 px-5">
+        <BrandMark />
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate font-display font-semibold text-foreground">
             {organization?.name ?? 'Tadribe'}
           </span>
           {organization?.nda && (
-            <span className="truncate text-xs text-white/50">
-              NDA: {organization.nda}
-            </span>
+            <span className="truncate text-xs text-muted-foreground">NDA {organization.nda}</span>
           )}
         </div>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav aria-label="Navigation principale" className="flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2">
         {sections.map((section, sectionIndex) => (
-          <div key={sectionIndex}>
+          <div key={sectionIndex} className="space-y-0.5">
             {section.title && (
-              <>
-                {sectionIndex > 0 && <Separator className="my-3 bg-white/10" />}
-                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-widest text-white/40">
-                  {section.title}
-                </p>
-              </>
+              <p className="px-3 pb-1 text-[13px] font-medium text-muted-foreground">{section.title}</p>
             )}
             {section.items.map((item) => {
-              const isActive =
-                item.href === '/dashboard'
-                  ? location.pathname === '/dashboard'
-                  : location.pathname.startsWith(item.href)
+              const isActive = item.href === activeHref
               return (
                 <Link
                   key={item.href}
                   to={item.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-sidebar-accent text-white font-medium'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      ? 'bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-sm'
+                      : 'hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground',
                   )}
                 >
-                  <item.icon className="h-4 w-4 shrink-0" />
+                  <item.icon className={cn('h-[18px] w-[18px] shrink-0', isActive ? 'text-primary' : 'text-muted-foreground')} />
                   {item.label}
                 </Link>
               )
@@ -171,6 +164,14 @@ export function Sidebar() {
           </div>
         ))}
       </nav>
+    </div>
+  )
+}
+
+export function Sidebar() {
+  return (
+    <aside className="hidden h-screen w-64 shrink-0 border-r lg:block">
+      <SidebarContent />
     </aside>
   )
 }

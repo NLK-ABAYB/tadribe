@@ -1,4 +1,5 @@
 import { LogOut, User } from 'lucide-react'
+import { MobileNav } from './MobileNav'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -24,20 +25,20 @@ export function Header() {
   const roleName = profile ? USER_ROLES[profile.role] : ''
 
   return (
-    <header className="flex h-16 items-center justify-between border-b bg-background px-6">
-      <div />
+    <header className="flex h-16 items-center justify-between bg-background px-4 sm:px-6 lg:px-8">
+      <MobileNav />
 
-      <div className="flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-4">
         <Badge variant="secondary" className="hidden sm:inline-flex">
           {roleName}
         </Badge>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-              <Avatar className="h-8 w-8">
+            <Button variant="ghost" aria-label="Menu du compte" className="relative h-10 w-10 rounded-full p-0">
+              <Avatar className="h-9 w-9">
                 <AvatarImage src={profile?.avatar_url ?? undefined} alt={initials} />
-                <AvatarFallback>{initials}</AvatarFallback>
+                <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">{initials}</AvatarFallback>
               </Avatar>
             </Button>
           </DropdownMenuTrigger>

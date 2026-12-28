@@ -139,7 +139,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Paramètres' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Paramètres</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Paramètres</h1>
         <p className="text-muted-foreground">Configuration de l'organisme et gestion de l'équipe</p>
       </div>
 
@@ -235,7 +235,7 @@ export function SettingsPage() {
             <div className="space-y-2">
               <Label>Mentions légales</Label>
               <textarea
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={orgLegalMentions}
                 onChange={(e) => setOrgLegalMentions(e.target.value)}
                 placeholder="Apparaissent au bas des documents (devis, factures, conventions)"
@@ -244,7 +244,7 @@ export function SettingsPage() {
             <div className="space-y-2">
               <Label>Conditions générales de vente (CGV)</Label>
               <textarea
-                className="flex min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex min-h-[120px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={orgCgv}
                 onChange={(e) => setOrgCgv(e.target.value)}
                 placeholder="Conditions de paiement, délais de rétractation, modalités de résiliation…"
@@ -297,7 +297,7 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent>
           {team && team.length > 0 ? (
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">
@@ -331,7 +331,7 @@ export function SettingsPage() {
                         <td className="px-4 py-2">
                           {role.isAdmin && !isCurrentUser ? (
                             <select
-                              className="flex h-8 rounded-md border border-input bg-background px-2 text-xs"
+                              className="flex h-8 rounded-md border border-input bg-card px-2 text-xs"
                               value={member.role}
                               onChange={(e) => handleChangeRole(member.id, e.target.value as UserRole)}
                             >

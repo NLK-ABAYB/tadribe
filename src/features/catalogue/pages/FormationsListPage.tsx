@@ -56,9 +56,9 @@ export function FormationsListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Formations' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Formations</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Formations</h1>
           <p className="text-muted-foreground">
             Catalogue des formations et programmes pédagogiques
           </p>
@@ -95,7 +95,7 @@ export function FormationsListPage() {
           />
         </div>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >

@@ -69,7 +69,7 @@ export function QuoteEditPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Devis', href: '/dashboard/devis' }, { label: 'Nouveau' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Nouveau devis</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Nouveau devis</h1>
         <p className="text-muted-foreground">Créez un devis et envoyez-le à votre prospect</p>
       </div>
 

@@ -23,7 +23,7 @@ export function LearnerCertificatesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Mes certificats</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Mes certificats</h1>
         <p className="text-muted-foreground">Attestations de formation et certificats de réalisation</p>
       </div>
 

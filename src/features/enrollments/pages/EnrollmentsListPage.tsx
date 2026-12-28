@@ -60,9 +60,9 @@ export function EnrollmentsListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Inscriptions' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Inscriptions</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Inscriptions</h1>
           <p className="text-muted-foreground">
             Gestion des inscriptions aux sessions de formation
           </p>
@@ -99,7 +99,7 @@ export function EnrollmentsListPage() {
           />
         </div>
         <select
-          className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-10 rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
@@ -123,7 +123,7 @@ export function EnrollmentsListPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

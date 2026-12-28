@@ -520,3 +520,11 @@ tadribe/
   - Blob `text/calendar;charset=utf-8` + téléchargement avec `icsFilename(session.code ?? formation)`
 - [x] **Build TypeScript OK, 212 tests verts (23 fichiers)**.
 
+### Phase 21 : Refonte design (landing + CRM)
+- [x] **Direction** : chaleureux et humain. Crème, vert profond (`primary`), orange (`apricot`, toujours avec texte foncé : le blanc n'y est pas lisible). `accent` = surface de survol pâle, ne pas y mettre une couleur vive.
+- [x] **Polices auto-hébergées** via `@fontsource-variable` : Bricolage Grotesque (`font-display`, titres) et Figtree (texte). Aucun appel à Google Fonts.
+- [x] **Marque** (`src/components/brand/`) : `BrandMark`, `PersonAvatar`, `PeopleGroup` (illustrations SVG).
+- [x] **Navigation** : sidebar claire, menu mobile (`MobileNav`), `findActiveHref()` partagé entre CRM et portails.
+- [x] **Dashboard** : prochaines sessions, liste « À traiter » cliquable, facturation et financements.
+- [x] **Landing** : témoignages fictifs supprimés, promesses alignées sur l'existant (11 indicateurs suivis, pas 32).
+- [x] Pages d'authentification unifiées (`AuthShell`), tableaux, formulaires et en-têtes adaptés au mobile.

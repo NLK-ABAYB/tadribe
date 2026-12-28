@@ -40,7 +40,7 @@ export function CompanyInvoicesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Factures</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Factures</h1>
         <p className="text-muted-foreground">Suivi de la facturation</p>
       </div>
 
@@ -80,7 +80,7 @@ export function CompanyInvoicesPage() {
             <CardTitle className="text-base">Factures ({invoices.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">

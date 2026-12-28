@@ -94,9 +94,9 @@ export function PipelinePage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Pipeline' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Pipeline commercial</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Pipeline commercial</h1>
           <p className="text-muted-foreground">
             Suivez vos opportunités de vente
           </p>
@@ -123,7 +123,7 @@ export function PipelinePage() {
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-flow-col auto-cols-[minmax(13rem,1fr)] gap-4 overflow-x-auto pb-2">
           {ACTIVE_STAGES.map((stage) => (
             <div key={stage} className="space-y-3">
               <div className="flex items-center justify-between">

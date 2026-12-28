@@ -126,7 +126,7 @@ export function LearnerFormationDetailPage() {
             <CardTitle className="text-base">Dates et statut</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">Début</p>
                 <p className="text-sm">{session?.start_date ? new Date(session.start_date).toLocaleDateString('fr-FR') : '—'}</p>
@@ -136,7 +136,7 @@ export function LearnerFormationDetailPage() {
                 <p className="text-sm">{session?.end_date ? new Date(session.end_date).toLocaleDateString('fr-FR') : '—'}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">Inscription</p>
                 <p className="text-sm">{enrollment.enrollment_date ? new Date(enrollment.enrollment_date).toLocaleDateString('fr-FR') : '—'}</p>
@@ -146,7 +146,7 @@ export function LearnerFormationDetailPage() {
                 <p className="text-sm">{enrollment.positioning_done ? 'Réalisé' : 'Non réalisé'}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">Convention</p>
                 <p className="text-sm">{enrollment.convention_signed ? 'Signée' : 'Non signée'}</p>
@@ -172,7 +172,7 @@ export function LearnerFormationDetailPage() {
               <Badge variant="destructive">{absentCount} absent(e)</Badge>
               <Badge variant="outline">{attendance.length - presentCount - absentCount} non renseigné</Badge>
             </div>
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">

@@ -238,7 +238,7 @@ export function BPFDetailPage() {
             Cerfa 10443 — déclaration DGEFP à transmettre avant le 31 mai {year + 1}.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => refetch()}>
             <RefreshCw className="h-4 w-4 mr-2" />
             Recalculer

@@ -47,7 +47,7 @@ export function ContactForm({ defaultValues, onSubmit, isSubmitting }: ContactFo
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="first_name">Prénom *</Label>
           <Input id="first_name" {...register('first_name')} />
@@ -60,7 +60,7 @@ export function ContactForm({ defaultValues, onSubmit, isSubmitting }: ContactFo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="contact-email">Email</Label>
           <Input id="contact-email" type="email" {...register('email')} />
@@ -72,7 +72,7 @@ export function ContactForm({ defaultValues, onSubmit, isSubmitting }: ContactFo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="contact-phone">Téléphone</Label>
           <Input id="contact-phone" {...register('phone')} />

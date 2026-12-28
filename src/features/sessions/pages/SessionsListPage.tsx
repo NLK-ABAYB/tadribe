@@ -65,9 +65,9 @@ export function SessionsListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Sessions' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sessions</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Sessions</h1>
           <p className="text-muted-foreground">
             Planification et suivi des sessions de formation
           </p>
@@ -81,12 +81,12 @@ export function SessionsListPage() {
       {showForm && (
         <Card>
           <CardContent className="pt-6">
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-2">
                 <Label htmlFor="session-formation">Formation *</Label>
                 <select
                   id="session-formation"
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                   value={formationId}
                   onChange={(e) => setFormationId(e.target.value)}
                 >
@@ -138,7 +138,7 @@ export function SessionsListPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

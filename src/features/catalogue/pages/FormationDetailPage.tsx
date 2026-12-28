@@ -60,7 +60,7 @@ export function FormationDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Formations', href: '/dashboard/formations' }, { label: formation.title }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{formation.title}</h1>
@@ -72,7 +72,7 @@ export function FormationDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing(!editing)}>
             <Pencil className="mr-2 h-4 w-4" />
             {editing ? 'Annuler' : 'Modifier'}
@@ -142,7 +142,7 @@ export function FormationDetailPage() {
               <CardTitle className="text-base">Durée et tarifs</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Durée</p>
                   <p className="text-sm">
@@ -159,7 +159,7 @@ export function FormationDetailPage() {
                   </p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Prix HT</p>
                   <p className="text-sm font-semibold">{formation.price_ht != null ? fmt.format(formation.price_ht) : '—'}</p>
@@ -182,7 +182,7 @@ export function FormationDetailPage() {
               <CardTitle className="text-base">Indicateurs de résultats (Ind. 2)</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   { label: 'Satisfaction', value: formation.satisfaction_rate },
                   { label: 'Réussite', value: formation.success_rate },

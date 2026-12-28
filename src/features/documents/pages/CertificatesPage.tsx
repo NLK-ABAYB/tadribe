@@ -99,7 +99,7 @@ export function CertificatesPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Certificats' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Certificats de réalisation</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Certificats de réalisation</h1>
         <p className="text-muted-foreground">
           Génération et suivi des certificats (ind. 12)
         </p>
@@ -151,7 +151,7 @@ export function CertificatesPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

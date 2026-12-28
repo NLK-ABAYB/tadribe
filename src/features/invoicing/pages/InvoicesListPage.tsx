@@ -34,9 +34,9 @@ export function InvoicesListPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Factures' }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Factures</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Factures</h1>
           <p className="text-muted-foreground">
             Gestion de la facturation et du suivi des paiements
           </p>
@@ -72,7 +72,7 @@ export function InvoicesListPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

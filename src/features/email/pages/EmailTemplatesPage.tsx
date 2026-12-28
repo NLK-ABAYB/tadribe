@@ -278,7 +278,7 @@ export function EmailTemplatesPage() {
                   {preview ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
                   {preview ? 'Masquer' : 'Afficher'} l'aperçu
                 </Button>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={cancelEdit}>Annuler</Button>
                   <Button onClick={handleSave}>Enregistrer</Button>
                 </div>

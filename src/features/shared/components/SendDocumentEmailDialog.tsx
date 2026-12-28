@@ -143,7 +143,7 @@ export function SendDocumentEmailDialog({
                 Template
               </Label>
               <select
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={templateId}
                 onChange={(e) => handleTemplateChange(e.target.value)}
               >
@@ -172,7 +172,7 @@ export function SendDocumentEmailDialog({
           <div className="space-y-2">
             <Label>Message</Label>
             <textarea
-              className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="flex min-h-[160px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />

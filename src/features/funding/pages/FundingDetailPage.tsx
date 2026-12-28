@@ -78,7 +78,7 @@ export function FundingDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Financements', href: '/dashboard/financements' }, { label: 'Dossier #' + (dossier.id?.slice(0, 8) ?? '') }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             {FUNDING_TYPES[dossier.funding_type]}
@@ -155,7 +155,7 @@ export function FundingDetailPage() {
               <CardTitle className="text-base">Montants</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Demandé</p>
                   <p className="text-lg font-semibold">{dossier.amount_requested != null ? fmt.format(dossier.amount_requested) : '—'}</p>
@@ -217,7 +217,7 @@ export function FundingDetailPage() {
               <CardTitle className="text-base">Suivi</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Date de dépôt</p>
                   <p className="text-sm">{dossier.submitted_at ? new Date(dossier.submitted_at).toLocaleDateString('fr-FR') : '—'}</p>

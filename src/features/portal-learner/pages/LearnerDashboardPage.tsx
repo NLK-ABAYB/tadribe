@@ -46,7 +46,7 @@ export function LearnerDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
+        <h1 className="text-3xl font-semibold tracking-tight">
           Bonjour {beneficiary.first_name} !
         </h1>
         <p className="text-muted-foreground">Bienvenue sur votre espace formation</p>
@@ -182,7 +182,7 @@ export function LearnerDashboardPage() {
       {enrollments && enrollments.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold">Toutes mes formations</h2>
-          <div className="rounded-md border">
+          <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-muted/50">

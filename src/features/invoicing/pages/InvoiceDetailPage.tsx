@@ -171,9 +171,9 @@ export function InvoiceDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Factures', href: '/dashboard/factures' }, { label: invoice.invoice_number }]} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-3xl font-semibold tracking-tight">
             {invoice.invoice_number}
           </h1>
           <div className="flex items-center gap-2 mt-1">
@@ -185,7 +185,7 @@ export function InvoiceDetailPage() {
             </span>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={handleDownloadPDF}>
             <Download className="mr-2 h-4 w-4" />
             PDF
@@ -349,7 +349,7 @@ export function InvoiceDetailPage() {
         <CardContent>
           {showPaymentForm && (
             <div className="mb-4 p-4 border rounded-md space-y-3 bg-muted/30">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Montant *</Label>
                   <Input
@@ -371,7 +371,7 @@ export function InvoiceDetailPage() {
                 <div className="space-y-1">
                   <Label className="text-xs">Méthode</Label>
                   <select
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                     value={payMethod}
                     onChange={(e) => setPayMethod(e.target.value)}
                   >

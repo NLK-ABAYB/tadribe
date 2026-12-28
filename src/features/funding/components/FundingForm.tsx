@@ -90,7 +90,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             <Label htmlFor="funding_type">Type *</Label>
             <select
               id="funding_type"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...register('funding_type')}
             >
               <option value="">-- Choisir --</option>
@@ -104,7 +104,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             <Label htmlFor="status">Statut</Label>
             <select
               id="status"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...register('status')}
             >
               {Object.entries(FUNDING_STATUSES).map(([key, label]) => (
@@ -129,7 +129,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             <Label htmlFor="enrollment_id">Inscription liée</Label>
             <select
               id="enrollment_id"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...register('enrollment_id')}
             >
               <option value="">-- Aucune --</option>
@@ -146,7 +146,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
             <Label htmlFor="beneficiary_id">Bénéficiaire</Label>
             <select
               id="beneficiary_id"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               {...register('beneficiary_id')}
             >
               <option value="">-- Aucun --</option>
@@ -241,7 +241,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         <Label htmlFor="notes">Notes</Label>
         <textarea
           id="notes"
-          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           {...register('notes')}
         />
       </div>

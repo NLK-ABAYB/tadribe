@@ -52,7 +52,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="reference">Référence *</Label>
           <Input id="reference" readOnly className="bg-muted" {...register('reference')} />
@@ -62,7 +62,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
           <Label htmlFor="type">Type *</Label>
           <select
             id="type"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             {...register('type')}
           >
             <option value="inter">Inter-entreprise</option>
@@ -71,7 +71,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="company_id">Entreprise *</Label>
           <Controller
@@ -80,7 +80,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
             render={({ field }) => (
               <select
                 id="company_id"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value}
                 onChange={(e) => field.onChange(e.target.value)}
               >
@@ -101,7 +101,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
             render={({ field }) => (
               <select
                 id="session_id"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
@@ -117,7 +117,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="start_date">Début</Label>
           <Input id="start_date" type="date" {...register('start_date')} />
@@ -136,7 +136,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
         <Label htmlFor="funding_type">Financement</Label>
         <select
           id="funding_type"
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('funding_type')}
         >
           <option value="">—</option>
@@ -150,7 +150,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
         <Label htmlFor="terms">Conditions particulières</Label>
         <textarea
           id="terms"
-          className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('terms')}
         />
       </div>
@@ -159,7 +159,7 @@ export function ConventionForm({ defaultValues, onSubmit, isSubmitting }: Conven
         <Label htmlFor="notes">Notes internes</Label>
         <textarea
           id="notes"
-          className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('notes')}
         />
       </div>

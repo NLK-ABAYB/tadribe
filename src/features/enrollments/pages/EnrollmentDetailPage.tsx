@@ -139,7 +139,7 @@ export function EnrollmentDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Inscriptions', href: '/dashboard/inscriptions' }, { label: 'Inscription #' + (enrollment.id?.slice(0, 8) ?? '') }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             {enrollment.beneficiaries
@@ -208,7 +208,7 @@ export function EnrollmentDetailPage() {
               <p className="text-xs font-medium text-muted-foreground uppercase">Formation</p>
               <p className="text-sm">{enrollment.sessions?.formations?.title ?? '—'}</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">Dates</p>
                 <p className="text-sm">

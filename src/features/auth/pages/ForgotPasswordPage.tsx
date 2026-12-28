@@ -4,10 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { AuthShell } from '../components/AuthShell'
 import { resetPassword } from '@/lib/hooks/use-auth'
 
 const schema = z.object({
@@ -36,18 +36,13 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Mot de passe oublié</CardTitle>
-          <CardDescription>
-            Entrez votre email pour recevoir un lien de réinitialisation
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <AuthShell
+      title="Mot de passe oublié"
+      description="Entrez votre email pour recevoir un lien de réinitialisation."
+    >
           {success ? (
             <div className="space-y-4">
-              <div className="rounded-md bg-green-50 p-4 text-center text-sm text-green-800">
+              <div className="rounded-md bg-accent p-4 text-sm text-accent-foreground">
                 Un email de réinitialisation vous a été envoyé. Vérifiez votre boîte de réception.
               </div>
               <Link to="/login">
@@ -86,8 +81,6 @@ export function ForgotPasswordPage() {
               </Link>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }

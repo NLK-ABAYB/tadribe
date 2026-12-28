@@ -78,7 +78,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
         {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="opp-company">Entreprise</Label>
           <Controller
@@ -87,7 +87,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
             render={({ field }) => (
               <select
                 id="opp-company"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
               >
@@ -107,7 +107,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
             render={({ field }) => (
               <select
                 id="opp-contact"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || undefined)}
                 disabled={!watchedCompanyId || !contacts?.length}
@@ -127,7 +127,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
           <Label htmlFor="opp-stage">Étape</Label>
           <select
             id="opp-stage"
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             {...register('stage')}
           >
             {Object.entries(PIPELINE_STAGES).map(([k, v]) => (
@@ -137,7 +137,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="opp-amount">Montant HT (€)</Label>
           <Input id="opp-amount" type="number" step="0.01" {...register('amount')} />
@@ -166,7 +166,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
         <Label htmlFor="opp-source">Source</Label>
         <select
           id="opp-source"
-          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('source')}
         >
           <option value="">—</option>
@@ -180,7 +180,7 @@ export function OpportunityForm({ defaultValues, onSubmit, isSubmitting, showSta
         <Label htmlFor="opp-description">Description</Label>
         <textarea
           id="opp-description"
-          className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
           {...register('description')}
         />
       </div>

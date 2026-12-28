@@ -88,9 +88,9 @@ export function CompanyDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Entreprises', href: '/dashboard/entreprises' }, { label: company.name }]} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">{company.name}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{company.name}</h1>
           <div className="flex gap-2 mt-1">
             {company.siret && (
               <Badge variant="outline">SIRET: {company.siret}</Badge>

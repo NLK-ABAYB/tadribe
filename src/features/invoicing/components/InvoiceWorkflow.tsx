@@ -23,7 +23,7 @@ export function InvoiceWorkflow({ currentStep, onStepClick }: InvoiceWorkflowPro
   const currentIndex = STEPS.findIndex((s) => s.key === currentStep)
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 overflow-x-auto p-1">
       {STEPS.map((step, index) => {
         const isComplete = index < currentIndex
         const isCurrent = index === currentIndex

@@ -266,7 +266,6 @@ export const router = createBrowserRouter([
       <RequireAuth allowedRoles={['apprenant', 'apprenti']}>
         <PortalLayout
           title="Espace Apprenant"
-          accentColor="bg-blue-600"
           navItems={[
             { label: 'Tableau de bord', href: '/mon-espace', icon: LayoutDashboard },
             { label: 'Mes formations', href: '/mon-espace/formations', icon: BookOpen },
@@ -294,7 +293,6 @@ export const router = createBrowserRouter([
       <RequireAuth allowedRoles={['entreprise']}>
         <PortalLayout
           title="Espace Entreprise"
-          accentColor="bg-emerald-600"
           navItems={[
             { label: 'Tableau de bord', href: '/espace-entreprise', icon: LayoutDashboard },
             { label: 'Collaborateurs', href: '/espace-entreprise/collaborateurs', icon: Users },

@@ -136,7 +136,7 @@ export function TrainerForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
           <Label htmlFor="specialties">Spécialités (une par ligne)</Label>
           <textarea
             id="specialties"
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             placeholder="ex: Management&#10;Comptabilité&#10;Bureautique"
             {...register('specialties')}
           />
@@ -156,7 +156,7 @@ export function TrainerForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
           <Label htmlFor="certifications">Certifications (une par ligne — format "Nom — Organisme — 2024")</Label>
           <textarea
             id="certifications"
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
             placeholder="ex: CNV niveau 2 — ICNV France — 2023&#10;Formation de formateur — AFPA — 2020"
             {...register('certifications')}
           />
@@ -171,7 +171,7 @@ export function TrainerForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
           <Label htmlFor="bio">Biographie / parcours</Label>
           <textarea
             id="bio"
-            className="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-[100px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('bio')}
           />
         </div>

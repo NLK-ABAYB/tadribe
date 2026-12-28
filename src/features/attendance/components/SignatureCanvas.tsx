@@ -103,7 +103,7 @@ export function SignatureCanvas({ onSave, width = 400, height = 200 }: Signature
       <p className="text-xs text-muted-foreground">
         Signez dans le cadre ci-dessus avec la souris ou le doigt
       </p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={clear}>
           <Eraser className="mr-2 h-4 w-4" />
           Effacer

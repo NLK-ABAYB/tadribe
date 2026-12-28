@@ -51,7 +51,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Nom de l'entreprise *</Label>
           <Input id="name" {...register('name')} />
@@ -64,7 +64,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="siren">SIREN</Label>
           <Input id="siren" maxLength={9} placeholder="123456789" {...register('siren')} />
@@ -76,7 +76,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" {...register('email')} />
@@ -88,7 +88,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="workforce_size">Effectif</Label>
           <Input id="workforce_size" type="number" min={0} placeholder="ex: 150" {...register('workforce_size')} />
@@ -108,7 +108,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         <Label htmlFor="notes">Notes</Label>
         <textarea
           id="notes"
-          className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           {...register('notes')}
         />
       </div>

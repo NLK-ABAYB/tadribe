@@ -91,7 +91,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="category">Catégorie d'action *</Label>
             <select
               id="category"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('category')}
             >
               {Object.entries(ACTION_CATEGORIES).map(([key, label]) => (
@@ -103,7 +103,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="modality">Modalité</Label>
             <select
               id="modality"
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('modality')}
             >
               <option value="">-- Choisir --</option>
@@ -124,7 +124,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
           <Label htmlFor="objectives">Objectifs pédagogiques (un par ligne)</Label>
           <textarea
             id="objectives"
-            className="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-[100px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             placeholder="Être capable de..."
             {...register('objectives')}
           />
@@ -134,7 +134,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="prerequisites">Prérequis</Label>
             <textarea
               id="prerequisites"
-              className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('prerequisites')}
             />
           </div>
@@ -142,7 +142,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="target_audience">Public visé</Label>
             <textarea
               id="target_audience"
-              className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('target_audience')}
             />
           </div>
@@ -188,7 +188,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="teaching_methods">Méthodes pédagogiques</Label>
             <textarea
               id="teaching_methods"
-              className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('teaching_methods')}
             />
           </div>
@@ -196,7 +196,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             <Label htmlFor="assessment_methods">Modalités d'évaluation</Label>
             <textarea
               id="assessment_methods"
-              className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('assessment_methods')}
             />
           </div>
@@ -205,7 +205,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
           <Label htmlFor="pedagogical_scenario">Scénario pédagogique</Label>
           <textarea
             id="pedagogical_scenario"
-            className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             {...register('pedagogical_scenario')}
           />
         </div>
@@ -220,7 +220,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
           <Label htmlFor="accessibility">Accessibilité (handicap)</Label>
           <textarea
             id="accessibility"
-            className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             placeholder="Conditions d'accessibilité pour les personnes en situation de handicap"
             {...register('accessibility')}
           />

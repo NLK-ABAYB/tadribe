@@ -18,7 +18,7 @@ export function ContactsListPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Contacts' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Contacts</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Contacts</h1>
         <p className="text-muted-foreground">
           Tous les contacts de vos entreprises clientes
         </p>
@@ -47,7 +47,7 @@ export function ContactsListPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-md border">
+        <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full">
             <thead>
               <tr className="border-b bg-muted/50">

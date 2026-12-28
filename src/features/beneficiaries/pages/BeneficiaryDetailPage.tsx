@@ -70,7 +70,7 @@ export function BeneficiaryDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Bénéficiaires', href: '/dashboard/beneficiaires' }, { label: beneficiary.last_name + ' ' + beneficiary.first_name }]} />
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
@@ -86,7 +86,7 @@ export function BeneficiaryDetailPage() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {beneficiary.email && !beneficiary.profile_id && (
             <Button variant="outline" size="sm" onClick={handleInvite} disabled={inviteUser.isPending}>
               {inviteUser.isPending ? (
@@ -126,7 +126,7 @@ export function BeneficiaryDetailPage() {
               <CardTitle className="text-base">Coordonnées</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground uppercase">Email</p>
                   <p className="text-sm">{beneficiary.email || '—'}</p>
@@ -207,7 +207,7 @@ export function BeneficiaryDetailPage() {
                 <CardTitle className="text-base">Apprentissage</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <p className="text-xs font-medium text-muted-foreground uppercase">Début contrat</p>
                     <p className="text-sm">
@@ -236,7 +236,7 @@ export function BeneficiaryDetailPage() {
             </CardHeader>
             <CardContent>
               {enrollments?.length ? (
-                <div className="rounded-md border">
+                <div className="overflow-x-auto rounded-lg border bg-card">
                   <table className="w-full">
                     <thead>
                       <tr className="border-b bg-muted/50">

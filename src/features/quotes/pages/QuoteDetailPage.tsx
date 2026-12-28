@@ -174,9 +174,9 @@ export function QuoteDetailPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Devis', href: '/dashboard/devis' }, { label: quote.quote_number }]} />
 
-      <div className="flex items-start gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-start">
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">{quote.quote_number}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{quote.quote_number}</h1>
           <div className="flex items-center gap-2 mt-1">
             <Badge variant={STATUS_VARIANT[quote.status] ?? 'secondary'}>
               {QUOTE_STATUS_LABELS[quote.status]}
@@ -228,7 +228,7 @@ export function QuoteDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="py-3">
             <CardTitle className="text-sm text-muted-foreground">Total HT</CardTitle>

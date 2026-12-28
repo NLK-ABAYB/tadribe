@@ -39,7 +39,7 @@ export function EvaluationDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Évaluations', href: '/dashboard/evaluations' }, { label: evaluation.title }]} />
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
         <div className="flex-1">
           <h1 className="text-2xl font-bold tracking-tight">{evaluation.title}</h1>
           <div className="flex items-center gap-2 mt-1">
@@ -87,7 +87,7 @@ export function EvaluationDetailPage() {
                 <p className="text-sm">{evaluation.description}</p>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground uppercase">Date prévue</p>
                 <p className="text-sm">{evaluation.scheduled_date ? new Date(evaluation.scheduled_date).toLocaleDateString('fr-FR') : '—'}</p>
@@ -126,7 +126,7 @@ export function EvaluationDetailPage() {
         </CardHeader>
         <CardContent>
           {responses?.length ? (
-            <div className="rounded-md border">
+            <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/50">

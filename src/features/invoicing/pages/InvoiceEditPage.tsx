@@ -58,7 +58,7 @@ export function InvoiceEditPage() {
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Factures', href: '/dashboard/factures' }, { label: 'Nouvelle facture' }]} />
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Nouvelle facture</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Nouvelle facture</h1>
         <p className="text-muted-foreground">
           Créez un devis ou une facture au format légal français
         </p>

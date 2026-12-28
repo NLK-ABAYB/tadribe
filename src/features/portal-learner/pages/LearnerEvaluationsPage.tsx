@@ -51,7 +51,7 @@ export function LearnerEvaluationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Mes évaluations</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Mes évaluations</h1>
         <p className="text-muted-foreground">Questionnaires de satisfaction et positionnement</p>
       </div>
 
@@ -105,7 +105,7 @@ export function LearnerEvaluationsPage() {
                               {i + 1}. {questionText}
                             </label>
                             <textarea
-                              className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                              className="flex min-h-[60px] w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                               value={answers[key] ?? ''}
                               onChange={(e) => setAnswers((prev) => ({ ...prev, [key]: e.target.value }))}
                               placeholder="Votre réponse..."
@@ -113,7 +113,7 @@ export function LearnerEvaluationsPage() {
                           </div>
                         )
                       })}
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           onClick={() => handleSubmit(evaluation.id)}
                           disabled={submitResponse.isPending}
