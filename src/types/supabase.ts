@@ -893,48 +893,66 @@ export type Database = {
         Row: {
           body: string | null
           cc_email: string | null
+          click_count: number
           document_id: string
           document_type: string
           error_message: string | null
+          first_opened_at: string | null
           id: string
+          last_opened_at: string | null
+          open_count: number
           organization_id: string
           resend_message_id: string | null
           sent_at: string | null
           sent_by: string | null
           status: string
           subject: string
+          template_id: string | null
           to_email: string
+          tracking_id: string | null
         }
         ComputedFields: never
         Insert: {
           body?: string | null
           cc_email?: string | null
+          click_count?: number
           document_id: string
           document_type: string
           error_message?: string | null
+          first_opened_at?: string | null
           id?: string
+          last_opened_at?: string | null
+          open_count?: number
           organization_id: string
           resend_message_id?: string | null
           sent_at?: string | null
           sent_by?: string | null
           status?: string
           subject: string
+          template_id?: string | null
           to_email: string
+          tracking_id?: string | null
         }
         Update: {
           body?: string | null
           cc_email?: string | null
+          click_count?: number
           document_id?: string
           document_type?: string
           error_message?: string | null
+          first_opened_at?: string | null
           id?: string
+          last_opened_at?: string | null
+          open_count?: number
           organization_id?: string
           resend_message_id?: string | null
           sent_at?: string | null
           sent_by?: string | null
           status?: string
           subject?: string
+          template_id?: string | null
           to_email?: string
+          tracking_id?: string | null
         }
         Relationships: [
           {
@@ -949,6 +967,13 @@ export type Database = {
             columns: ["sent_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_emails_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -1141,6 +1166,113 @@ export type Database = {
             columns: ["uploaded_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_events: {
+        Row: {
+          email_id: string
+          event_type: Database["public"]["Enums"]["email_event_type"]
+          id: string
+          ip: unknown
+          occurred_at: string | null
+          organization_id: string
+          url: string | null
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          email_id: string
+          event_type: Database["public"]["Enums"]["email_event_type"]
+          id?: string
+          ip?: unknown
+          occurred_at?: string | null
+          organization_id: string
+          url?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          email_id?: string
+          event_type?: Database["public"]["Enums"]["email_event_type"]
+          id?: string
+          ip?: unknown
+          occurred_at?: string | null
+          organization_id?: string
+          url?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_events_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "document_emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_templates: {
+        Row: {
+          body: string
+          created_at: string | null
+          created_by: string | null
+          document_type: string
+          id: string
+          is_default: boolean
+          name: string
+          organization_id: string
+          subject: string
+          updated_at: string | null
+          variables_used: string[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string | null
+          created_by?: string | null
+          document_type: string
+          id?: string
+          is_default?: boolean
+          name: string
+          organization_id: string
+          subject: string
+          updated_at?: string | null
+          variables_used?: string[] | null
+        }
+        Update: {
+          body?: string
+          created_at?: string | null
+          created_by?: string | null
+          document_type?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          organization_id?: string
+          subject?: string
+          updated_at?: string | null
+          variables_used?: string[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -3578,6 +3710,19 @@ export type Database = {
         Returns: string[]
       }
       organization_id: { Args: Record<PropertyKey, never>; Returns: string }
+      track_email_click: {
+        Args: {
+          clicked_url: string
+          client_ip?: unknown
+          tracking: string
+          ua?: string
+        }
+        Returns: undefined
+      }
+      track_email_open: {
+        Args: { client_ip?: unknown; tracking: string; ua?: string }
+        Returns: undefined
+      }
       user_role: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["user_role"]
@@ -3629,6 +3774,7 @@ export type Database = {
         | "accord_prise_en_charge"
         | "bpf"
         | "autre"
+      email_event_type: "open" | "click" | "bounce" | "complaint"
       eval_type:
         | "positionnement"
         | "formative"
@@ -3875,6 +4021,7 @@ export const Constants = {
         "bpf",
         "autre",
       ],
+      email_event_type: ["open", "click", "bounce", "complaint"],
       eval_type: [
         "positionnement",
         "formative",

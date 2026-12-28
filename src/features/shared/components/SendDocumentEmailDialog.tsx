@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react'
-import { Loader2, Send, X } from 'lucide-react'
+import { useState, useEffect, useMemo } from 'react'
+import { Loader2, Send, X, FileText } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSendDocumentEmail, type DocumentType } from '../hooks/use-send-document-email'
+import { useEmailTemplates } from '@/features/email/hooks/use-email-templates'
+import { renderTemplate } from '@/features/email/lib/template'
 
 interface SendDocumentEmailDialogProps {
   open: boolean
@@ -16,6 +18,12 @@ interface SendDocumentEmailDialogProps {
   defaultTo?: string | null
   defaultSubject: string
   defaultBody: string
+  /**
+   * Variables map for `{{path.to.var}}` interpolation when a template is picked.
+   * See VARIABLE_CATALOG in @/features/email/lib/template for the keys each
+   * document type exposes. When no template is picked, the dialog ignores this.
+   */
+  variables?: Record<string, unknown>
 }
 
 export function SendDocumentEmailDialog({
@@ -28,22 +36,52 @@ export function SendDocumentEmailDialog({
   defaultTo,
   defaultSubject,
   defaultBody,
+  variables,
 }: SendDocumentEmailDialogProps) {
   const sendEmail = useSendDocumentEmail()
+  const { data: templates } = useEmailTemplates(documentType)
+
+  const [templateId, setTemplateId] = useState<string>('')
   const [to, setTo] = useState(defaultTo ?? '')
   const [cc, setCc] = useState('')
   const [subject, setSubject] = useState(defaultSubject)
   const [body, setBody] = useState(defaultBody)
   const [building, setBuilding] = useState(false)
 
+  // Pick the default template when the dialog opens, if one exists.
+  const defaultTemplate = useMemo(
+    () => templates?.find((t) => t.is_default),
+    [templates],
+  )
+
   useEffect(() => {
-    if (open) {
-      setTo(defaultTo ?? '')
-      setCc('')
+    if (!open) return
+    setTo(defaultTo ?? '')
+    setCc('')
+    const tpl = defaultTemplate
+    if (tpl && variables) {
+      setTemplateId(tpl.id)
+      setSubject(renderTemplate(tpl.subject, variables, { escape: false }))
+      setBody(renderTemplate(tpl.body, variables, { escape: false }))
+    } else {
+      setTemplateId('')
       setSubject(defaultSubject)
       setBody(defaultBody)
     }
-  }, [open, defaultTo, defaultSubject, defaultBody])
+  }, [open, defaultTo, defaultSubject, defaultBody, defaultTemplate, variables])
+
+  function handleTemplateChange(nextId: string) {
+    setTemplateId(nextId)
+    if (!nextId) {
+      setSubject(defaultSubject)
+      setBody(defaultBody)
+      return
+    }
+    const tpl = templates?.find((t) => t.id === nextId)
+    if (!tpl) return
+    setSubject(renderTemplate(tpl.subject, variables ?? {}, { escape: false }))
+    setBody(renderTemplate(tpl.body, variables ?? {}, { escape: false }))
+  }
 
   if (!open) return null
 
@@ -64,6 +102,11 @@ export function SendDocumentEmailDialog({
         body,
         pdf_blob: blob,
         pdf_filename: pdfFilename,
+        // When a template is picked, the edge function re-interpolates
+        // server-side from variables so staff can't tamper with the rendered
+        // content. When not, the dialog's local edits are sent as-is.
+        template_id: templateId || undefined,
+        variables: templateId ? variables : undefined,
       })
       toast.success('Email envoyé')
       onClose()
@@ -75,6 +118,7 @@ export function SendDocumentEmailDialog({
   }
 
   const isPending = building || sendEmail.isPending
+  const hasTemplates = (templates?.length ?? 0) > 0
 
   return (
     <div
@@ -92,6 +136,27 @@ export function SendDocumentEmailDialog({
           </Button>
         </div>
         <div className="p-4 space-y-4">
+          {hasTemplates && (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Template
+              </Label>
+              <select
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={templateId}
+                onChange={(e) => handleTemplateChange(e.target.value)}
+              >
+                <option value="">— Message libre —</option>
+                {templates?.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                    {t.is_default ? ' (par défaut)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="space-y-2">
             <Label>Destinataire *</Label>
             <Input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="exemple@domaine.fr" />
@@ -113,7 +178,9 @@ export function SendDocumentEmailDialog({
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Le PDF <span className="font-mono">{pdfFilename}</span> sera joint automatiquement.
+            Le PDF <span className="font-mono">{pdfFilename}</span> sera joint automatiquement. Un pixel de
+            suivi d'ouverture est inséré, et les liens <code className="font-mono">http(s)://</code> dans le
+            corps sont tracés.
           </p>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={onClose} disabled={isPending}>

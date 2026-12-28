@@ -98,6 +98,9 @@ const VerifySealPage = lazyNamed(() => import('@/features/audit/pages/VerifySeal
 const BPFListPage = lazyNamed(() => import('@/features/bpf/pages/BPFListPage'), 'BPFListPage')
 const BPFDetailPage = lazyNamed(() => import('@/features/bpf/pages/BPFDetailPage'), 'BPFDetailPage')
 
+// Email templates
+const EmailTemplatesPage = lazyNamed(() => import('@/features/email/pages/EmailTemplatesPage'), 'EmailTemplatesPage')
+
 // Paramètres
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
@@ -238,6 +241,7 @@ export const router = createBrowserRouter([
 
       // Paramètres
       { path: 'parametres', element: <SettingsPage /> },
+      { path: 'parametres/emails', element: <EmailTemplatesPage /> },
 
       // Placeholders for future modules
       { path: 'lieux', element: <PlaceholderPage title="Lieux" /> },

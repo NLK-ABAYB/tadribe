@@ -407,3 +407,42 @@ tadribe/
 - [x] **Tests** : 13 nouveaux tests sur `scoring.ts` (statusOf, computeIndicators, groupByCriterion, globalScore, simulateToTarget) — propriétés : nombre d'indicateurs/critères, poids relatifs, invariants de croissance du simulateur, règles de qualification des formations complètes.
 - [x] **Résultat : 140 tests verts (19 fichiers)**, build TypeScript OK.
 
+
+### Phase 17 : Phase 1 roadmap — item 1.2 (Templates email + variables + tracking)
+- [x] **Migration 028_email_templates_tracking.sql** (appliquée via MCP sur le projet distant) :
+  - Enum `public.email_event_type` (open / click / bounce / complaint).
+  - Table `public.email_templates` : `organization_id`, `document_type` (devis/convention/facture/certificat/convocation/emargement), `name`, `subject`, `body`, `is_default` avec `UNIQUE (organization_id, document_type, name)` + index unique partiel `uq_email_templates_default` pour garantir au plus un défaut par (org, doc_type). `variables_used TEXT[]` rempli côté hook à partir de `extractVariables(subject+body)`.
+  - Colonnes de tracking ajoutées à `public.document_emails` : `tracking_id UUID UNIQUE DEFAULT gen_random_uuid()`, `open_count`, `first_opened_at`, `last_opened_at`, `click_count`, `template_id FK email_templates`.
+  - Table `public.email_events` : log fin-grained (type, url, ip, user_agent, occurred_at) chaîné par FK à `document_emails`.
+  - RPCs `public.track_email_open(tracking, ua, ip)` et `public.track_email_click(tracking, url, ua, ip)` — SECURITY DEFINER, `GRANT EXECUTE TO anon, authenticated` pour permettre à l'endpoint pixel d'écrire sans session utilisateur. Les RPCs no-op silencieusement si le tracking id ne matche aucune ligne (pas d'oracle pour voler des tracking ids).
+  - RLS : `email_templates` ouvert aux staff (ALL), `email_events` SELECT staff uniquement, écriture via RPCs SECURITY DEFINER seulement.
+- [x] **Types régénérés** : `src/types/supabase.ts` inclut `email_templates`, `email_events`, enum `email_event_type`, les nouvelles colonnes de `document_emails`, RPCs `track_email_open` et `track_email_click`.
+- [x] **Moteur de template** (`src/features/email/lib/template.ts`) :
+  - `renderTemplate(source, vars, { escape, missingFallback })` — interpolation `{{path.to.var}}` avec résolution de chemin imbriqué, HTML escape par défaut, stringification propre pour `Date` / `number` / `boolean` / `null`.
+  - `extractVariables(source)` — renvoie les variables utilisées (dédupliquées, triées).
+  - `htmlEscape(input)` — helper public.
+  - `VARIABLE_CATALOG` — catalogue des variables disponibles par `document_type` (devis / convention / facture / certificat / convocation / emargement), affiché dans le picker de l'éditeur de templates.
+- [x] **Hooks** (`src/features/email/hooks/use-email-templates.ts`) :
+  - `useEmailTemplates(documentType?)` : liste filtrable par doc_type, trie default-first.
+  - `useDefaultTemplate(documentType)` : lookup du template par défaut.
+  - `useCreateEmailTemplate`, `useUpdateEmailTemplate` : auto-calculent `variables_used` via `extractVariables(subject+body)` avant l'insert / update.
+  - `useDeleteEmailTemplate`, `useSetDefaultTemplate` (démote l'ancien puis promote le nouveau, le `uq_email_templates_default` fait fail-loud sur double-write concurrent).
+- [x] **EmailTemplatesPage** (`/dashboard/parametres/emails`) : liste groupée par doc_type, badge "Par défaut", compteur de variables utilisées, formulaire avec picker de variables cliquable (insert dans le corps au curseur), aperçu live avec données fictives (`PREVIEW_CONTEXT`) pour chaque doc_type, toggle masquer/afficher l'aperçu, marquer comme défaut, supprimer.
+- [x] **Edge function `email-track`** (`supabase/functions/email-track/index.ts`) :
+  - `GET /email-track?t=<uuid>&k=open` → GIF transparent 1×1 + `track_email_open` RPC.
+  - `GET /email-track?t=<uuid>&k=click&u=<url>` → 302 vers l'URL (validée http(s) uniquement, rejet de javascript:/data:) + `track_email_click` RPC.
+  - UA + IP (via `x-forwarded-for` / `cf-connecting-ip`) persistés dans `email_events`.
+  - Headers no-cache pour éviter que les proxies cachent l'ouverture.
+- [x] **Edge function `send-document-email` mise à jour** :
+  - Nouveau paramètre `template_id?` + `variables?` : la function charge le template, vérifie son `organization_id` (défense contre tampering cross-org), interpole subject + body côté serveur (pas de confiance au client).
+  - Insert dans `document_emails` AVANT l'envoi pour récupérer le `tracking_id` auto-généré, puis :
+    - Injecte `<img src=".../email-track?t=&k=open" width="1" height="1" style="display:none" />` à la fin du corps HTML.
+    - Réécrit `href="https?://..."` → `href=".../email-track?t=&k=click&u=<encoded>"` (les schémas non http sont préservés).
+    - Flip `status: 'failed' + error_message` si Resend rejette, sinon stocke `resend_message_id`.
+  - `EMAIL_TRACKING_BASE` secret optionnel (default : `${SUPABASE_URL}/functions/v1/email-track`).
+- [x] **Hook `useSendDocumentEmail` nettoyé** : passe à `Tables<'document_emails'>` strict (plus de `as any`), accepte `template_id?` + `variables?` dans `SendDocumentEmailArgs`.
+- [x] **SendDocumentEmailDialog mis à jour** : picker de template (sélection auto si un template par défaut existe + `variables` passé par l'appelant), hot-swap du rendu subject/body au changement de template, mention tracking visible pour l'utilisateur. `template_id` et `variables` ne sont passés que si un template est effectivement sélectionné — le fallback "message libre" envoie l'input textuel tel quel.
+- [x] **DocumentEmailsHistory** : nouvelle colonne "Suivi" avec icônes Eye (`open_count`) + MousePointerClick (`click_count`), tooltip sur la première ouverture.
+- [x] **Routes + nav** : `/dashboard/parametres/emails` + entrée "Templates email" dans la sidebar section Paramètres (icône Mail).
+- [x] **Tests** : 17 nouveaux tests sur le moteur de template (htmlEscape, renderTemplate avec chemins imbriqués / escape / fallback / dates / numbers / null-traversal / multi-occurrences, extractVariables, catalog coverage).
+- [x] **Résultat : 157 tests verts (20 fichiers)**, build TypeScript OK.

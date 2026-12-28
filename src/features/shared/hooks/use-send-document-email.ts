@@ -1,25 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import type { Tables } from '@/types/supabase'
 
 export type DocumentType = 'devis' | 'convention' | 'facture' | 'certificat' | 'convocation' | 'emargement'
 
-// Pending migration 020 — types will be regenerated after `supabase db push`
-export interface DocumentEmail {
-  id: string
-  organization_id: string
-  document_type: DocumentType
-  document_id: string
-  to_email: string
-  cc_email: string | null
-  subject: string
-  body: string | null
-  sent_at: string | null
-  sent_by: string | null
-  status: 'sent' | 'failed' | 'bounced'
-  error_message: string | null
-  resend_message_id: string | null
-}
+export type DocumentEmail = Tables<'document_emails'>
 
 export interface SendDocumentEmailArgs {
   document_type: DocumentType
@@ -30,6 +15,12 @@ export interface SendDocumentEmailArgs {
   body: string
   pdf_blob: Blob
   pdf_filename: string
+  /**
+   * If given, the edge function loads the template and interpolates subject + body
+   * with `variables`. subject + body passed here are then IGNORED.
+   */
+  template_id?: string
+  variables?: Record<string, unknown>
 }
 
 async function blobToBase64(blob: Blob): Promise<string> {
@@ -48,26 +39,31 @@ export function useSendDocumentEmail() {
   return useMutation({
     mutationFn: async (args: SendDocumentEmailArgs) => {
       const pdf_base64 = await blobToBase64(args.pdf_blob)
-      const { data, error } = await supabase.functions.invoke<{ ok: boolean; resend_id: string | null }>(
-        'send-document-email',
-        {
-          body: {
-            document_type: args.document_type,
-            document_id: args.document_id,
-            to: args.to,
-            cc: args.cc ?? undefined,
-            subject: args.subject,
-            body: args.body,
-            pdf_base64,
-            pdf_filename: args.pdf_filename,
-          },
+      const { data, error } = await supabase.functions.invoke<{
+        ok: boolean
+        resend_id: string | null
+        tracking_id?: string
+      }>('send-document-email', {
+        body: {
+          document_type: args.document_type,
+          document_id: args.document_id,
+          to: args.to,
+          cc: args.cc ?? undefined,
+          subject: args.subject,
+          body: args.body,
+          pdf_base64,
+          pdf_filename: args.pdf_filename,
+          template_id: args.template_id ?? undefined,
+          variables: args.variables ?? undefined,
         },
-      )
+      })
       if (error) throw error
       return data
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['document-emails', variables.document_type, variables.document_id] })
+      queryClient.invalidateQueries({
+        queryKey: ['document-emails', variables.document_type, variables.document_id],
+      })
       queryClient.invalidateQueries({ queryKey: ['quotes'] })
       queryClient.invalidateQueries({ queryKey: ['conventions'] })
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
@@ -79,17 +75,15 @@ export function useSendDocumentEmail() {
 export function useDocumentEmails(documentType: DocumentType, documentId: string | undefined) {
   return useQuery({
     queryKey: ['document-emails', documentType, documentId],
-    queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const client = supabase as any
-      const { data, error } = await client
+    queryFn: async (): Promise<DocumentEmail[]> => {
+      const { data, error } = await supabase
         .from('document_emails')
         .select('*')
         .eq('document_type', documentType)
         .eq('document_id', documentId!)
         .order('sent_at', { ascending: false })
       if (error) throw error
-      return data as DocumentEmail[]
+      return data
     },
     enabled: !!documentId,
   })

@@ -19,6 +19,7 @@ import {
   PenLine,
   Eye,
   ShieldCheck,
+  Mail,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -103,6 +104,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       title: 'Paramètres',
       items: [
         { label: 'Paramètres', href: '/dashboard/parametres', icon: Settings },
+        { label: 'Templates email', href: '/dashboard/parametres/emails', icon: Mail },
       ],
     },
   ]
