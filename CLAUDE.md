@@ -446,3 +446,28 @@ tadribe/
 - [x] **Routes + nav** : `/dashboard/parametres/emails` + entrée "Templates email" dans la sidebar section Paramètres (icône Mail).
 - [x] **Tests** : 17 nouveaux tests sur le moteur de template (htmlEscape, renderTemplate avec chemins imbriqués / escape / fallback / dates / numbers / null-traversal / multi-occurrences, extractVariables, catalog coverage).
 - [x] **Résultat : 157 tests verts (20 fichiers)**, build TypeScript OK.
+
+### Phase 18 : Phase 1 roadmap — item 1.1 (émargement QR + socle e-signature)
+- [x] **Migration 029_signatures_qr.sql** (appliquée via MCP) :
+  - `session_slots.signature_token UUID UNIQUE DEFAULT gen_random_uuid()` + backfill + index.
+  - RPC publique `public.claim_slot_signature(token, enrollment, sig_data)` — SECURITY DEFINER, `GRANT TO anon, authenticated`. Vérifie : token valide, slot_date = aujourd'hui (UTC ou Europe/Paris), enrollment appartient à la même session, organization_id cohérent. Upsert dans `attendances` avec `is_present=true, signed_at=now()`. Raise explicite sur chaque violation.
+  - RPC publique `public.get_slot_signing_info(token)` — retourne un jsonb composé (slot + session + formation + organization + enrollments avec `already_signed`), évite un round-trip multi-table côté client public.
+  - Nouveaux enums `signature_provider` (yousign/docusign/internal) et `signature_status` (draft/pending/in_progress/signed/declined/expired/error).
+  - Table `signature_requests` : document_type (convention/devis/contrat/reglement/autre), document_id FK libre, document_hash SHA-256, provider, provider_request_id, status, signatories JSONB, signed_pdf_url, decline_reason. RLS staff-only ALL.
+- [x] **Types régénérés** : `signature_requests`, enums `signature_provider` / `signature_status`, `signature_token` sur `session_slots`, RPCs `claim_slot_signature` + `get_slot_signing_info` visibles depuis `@/types/supabase`.
+- [x] **Librairie QR** (`qrcode` npm + `src/features/attendance/lib/qr.ts`) :
+  - `buildSigningUrl(token, origin?)` — construit l'URL `/emargement/:token` depuis l'origin courant (pas de hard-code — dev/preview/prod partagent le même code).
+  - `isValidToken(token)` — sanity check UUID-shaped au niveau route param.
+  - 5 tests unitaires.
+- [x] **Hooks** (`src/features/attendance/hooks/use-slot-signing.ts`) : `useSlotSigningInfo(token)` (appelle la RPC publique, enabled par `isValidToken`), `useClaimSlotSignature`.
+- [x] **Page publique `/emargement/:token`** (`SignSlotPage`) : shell plein écran hors auth, header session (date, créneau, formation, organisme), liste des inscrits (bouton grisé + badge "Signé" si déjà signé), SignatureCanvas pour signer, écran de confirmation "Émargement enregistré". Route ajoutée dans `routes.tsx` via `publicElement()`.
+- [x] **Composant `SlotQRCode`** (`src/features/attendance/components/SlotQRCode.tsx`) : canvas rendu par `qrcode` lib, boutons copier-lien + télécharger PNG.
+- [x] **AttendancePage mise à jour** : affichage du QR par créneau (140px, pas d'URL) à droite de la liste d'inscrits. Génération de data URL PNG pour chaque slot avant le `pdf()` — passé via `qr_data_url` au template.
+- [x] **AttendanceSheetPDF mis à jour** : nouveau champ optionnel `qr_data_url` sur `SlotDay`, QR 54×54 affiché dans l'en-tête de chaque journée — la feuille imprimée embarque son propre QR, scannable depuis une photocopie.
+- [x] **Socle e-signature** :
+  - `src/features/signatures/hooks/use-signature-requests.ts` : `useSignatureRequestsForDocument`, `useCreateSignatureRequest`, `useUpdateSignatureRequest`.
+  - `SignatureRequestPanel` (reusable) : liste des demandes avec badge de statut, formulaire inline multi-signataires (prénom/nom/email), calcul SHA-256 du PDF avant insert pour verrouiller l'exact-bytes, création en statut `draft`.
+  - Edge function `request-signature` : receveur du `request_id` + PDF base64, verifie org + rôle staff, dispatche vers l'adapter `yousign` (stub nominal : retourne `provider_not_configured` sans `YOUSIGN_API_KEY`, ou `adapter_not_implemented` avec — point d'extension documenté pour les 3 POSTs YouSign v3). Flip le statut `draft → pending` ou `draft → error` selon.
+  - Branché sur `ConventionDetailPage` et `QuoteDetailPage` — panneau "Signature électronique" avec CTA "Faire signer" juste au-dessus de l'historique des emails.
+- [x] **Build TypeScript OK, 162 tests verts (21 fichiers)**.
+

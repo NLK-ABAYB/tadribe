@@ -3107,6 +3107,7 @@ export type Database = {
           location_id: string | null
           period: string | null
           session_id: string
+          signature_token: string | null
           slot_date: string
           start_time: string
           topic: string | null
@@ -3120,6 +3121,7 @@ export type Database = {
           location_id?: string | null
           period?: string | null
           session_id: string
+          signature_token?: string | null
           slot_date: string
           start_time: string
           topic?: string | null
@@ -3132,6 +3134,7 @@ export type Database = {
           location_id?: string | null
           period?: string | null
           session_id?: string
+          signature_token?: string | null
           slot_date?: string
           start_time?: string
           topic?: string | null
@@ -3257,6 +3260,79 @@ export type Database = {
             columns: ["trainer_id"]
             isOneToOne: false
             referencedRelation: "trainers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signature_requests: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          decline_reason: string | null
+          document_hash: string | null
+          document_id: string | null
+          document_name: string
+          document_type: string
+          id: string
+          last_event_at: string | null
+          organization_id: string
+          provider: Database["public"]["Enums"]["signature_provider"]
+          provider_request_id: string | null
+          signatories: NonNullable<Json>
+          signed_pdf_url: string | null
+          status: Database["public"]["Enums"]["signature_status"]
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          decline_reason?: string | null
+          document_hash?: string | null
+          document_id?: string | null
+          document_name: string
+          document_type: string
+          id?: string
+          last_event_at?: string | null
+          organization_id: string
+          provider?: Database["public"]["Enums"]["signature_provider"]
+          provider_request_id?: string | null
+          signatories?: NonNullable<Json>
+          signed_pdf_url?: string | null
+          status?: Database["public"]["Enums"]["signature_status"]
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          decline_reason?: string | null
+          document_hash?: string | null
+          document_id?: string | null
+          document_name?: string
+          document_type?: string
+          id?: string
+          last_event_at?: string | null
+          organization_id?: string
+          provider?: Database["public"]["Enums"]["signature_provider"]
+          provider_request_id?: string | null
+          signatories?: NonNullable<Json>
+          signed_pdf_url?: string | null
+          status?: Database["public"]["Enums"]["signature_status"]
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signature_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signature_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -3679,6 +3755,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_slot_signature: {
+        Args: { enrollment: string; sig_data: string; token: string }
+        Returns: string
+      }
       compute_bpf_aggregates: {
         Args: { bpf_year: number; org: string }
         Returns: Json
@@ -3703,6 +3783,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      get_slot_signing_info: { Args: { token: string }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_contact_company_ids: {
@@ -3850,6 +3931,15 @@ export type Database = {
         | "en_cours"
         | "terminee"
         | "annulee"
+      signature_provider: "yousign" | "docusign" | "internal"
+      signature_status:
+        | "draft"
+        | "pending"
+        | "in_progress"
+        | "signed"
+        | "declined"
+        | "expired"
+        | "error"
       user_role:
         | "admin_of"
         | "gestionnaire"
@@ -4104,6 +4194,16 @@ export const Constants = {
         "en_cours",
         "terminee",
         "annulee",
+      ],
+      signature_provider: ["yousign", "docusign", "internal"],
+      signature_status: [
+        "draft",
+        "pending",
+        "in_progress",
+        "signed",
+        "declined",
+        "expired",
+        "error",
       ],
       user_role: [
         "admin_of",

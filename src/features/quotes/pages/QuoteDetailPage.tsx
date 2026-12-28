@@ -16,6 +16,7 @@ import { QuotePDF } from '../templates/QuotePDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
+import { SignatureRequestPanel } from '@/features/signatures/components/SignatureRequestPanel'
 import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
 import { QUOTE_STATUS_LABELS, type QuoteStatus } from '../types'
 
@@ -299,6 +300,13 @@ export function QuoteDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <SignatureRequestPanel
+        documentType="devis"
+        documentId={quote.id}
+        documentName={`Devis ${quote.quote_number}`}
+        buildPdfBlob={buildQuotePdfBlob}
+      />
 
       <DocumentEmailsHistory documentType="devis" documentId={quote.id} />
 

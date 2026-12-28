@@ -14,6 +14,7 @@ import { ConventionPDF } from '@/features/documents/templates/ConventionPDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
+import { SignatureRequestPanel } from '@/features/signatures/components/SignatureRequestPanel'
 import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
 import { CONVENTION_STATUS_LABELS, CONVENTION_TYPE_LABELS, type ConventionStatus } from '../types'
 
@@ -229,6 +230,13 @@ export function ConventionDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      <SignatureRequestPanel
+        documentType="convention"
+        documentId={convention.id}
+        documentName={`Convention ${convention.reference}`}
+        buildPdfBlob={buildConventionPdfBlob}
+      />
 
       <DocumentEmailsHistory documentType="convention" documentId={convention.id} />
 

@@ -94,6 +94,9 @@ const VeilleReglementairePage = lazyNamed(() => import('@/features/quality/pages
 const AuditLogPage = lazyNamed(() => import('@/features/audit/pages/AuditLogPage'), 'AuditLogPage')
 const VerifySealPage = lazyNamed(() => import('@/features/audit/pages/VerifySealPage'), 'VerifySealPage')
 
+// Public émargement QR (hors auth)
+const SignSlotPage = lazyNamed(() => import('@/features/attendance/pages/SignSlotPage'), 'SignSlotPage')
+
 // BPF
 const BPFListPage = lazyNamed(() => import('@/features/bpf/pages/BPFListPage'), 'BPFListPage')
 const BPFDetailPage = lazyNamed(() => import('@/features/bpf/pages/BPFDetailPage'), 'BPFDetailPage')
@@ -148,6 +151,7 @@ export const router = createBrowserRouter([
 
   // Public verifier for document seals (no auth required — designed for auditors)
   { path: '/verifier/:token', element: publicElement(VerifySealPage) },
+  { path: '/emargement/:token', element: publicElement(SignSlotPage) },
 
   // Onboarding (authenticated, but profile.organization_id IS NULL)
   {

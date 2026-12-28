@@ -35,6 +35,11 @@ interface SlotDay {
   date: string
   topic: string | null
   entries: AttendanceEntry[]
+  /**
+   * Optional data-URL PNG of the signing QR code. When present, the PDF
+   * renders it in the day header so the printed sheet can be signed on-phone.
+   */
+  qr_data_url?: string | null
 }
 
 interface AttendanceSheetData {
@@ -86,9 +91,14 @@ export function AttendanceSheetPDF({ data }: { data: AttendanceSheetData }) {
 
         {data.days.map((day, dayIndex) => (
           <View key={dayIndex} style={styles.table} wrap={false}>
-            <Text style={styles.dateHeader}>
-              {fmtDate(day.date)}{day.topic ? ` — ${day.topic}` : ''}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <Text style={[styles.dateHeader, { flex: 1 }]}>
+                {fmtDate(day.date)}{day.topic ? ` — ${day.topic}` : ''}
+              </Text>
+              {day.qr_data_url && (
+                <Image src={day.qr_data_url} style={{ width: 54, height: 54, marginLeft: 6 }} />
+              )}
+            </View>
             <View style={styles.tableHeader}>
               <View style={styles.colName}>
                 <Text style={styles.thText}>Nom / Prénom</Text>

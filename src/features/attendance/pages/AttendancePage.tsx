@@ -18,7 +18,10 @@ import {
   useCreateSessionSlot,
 } from '../hooks/use-attendance'
 import { SignatureCanvas } from '../components/SignatureCanvas'
+import { SlotQRCode } from '../components/SlotQRCode'
+import QRCode from 'qrcode'
 import { AttendanceSheetPDF } from '@/features/documents/templates/AttendanceSheetPDF'
+import { buildSigningUrl } from '../lib/qr'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { useAuthContext } from '@/features/auth/auth-context'
 
@@ -99,19 +102,36 @@ export function AttendancePage() {
   async function handleDownloadPDF() {
     if (!slots || !enrollments || !organization || !session) return
     const s = session
-    const days = slots.map((slot) => ({
-      date: slot.slot_date,
-      topic: slot.topic,
-      entries: enrollments.map((e) => ({
-        beneficiary_name: e.beneficiaries
-          ? `${e.beneficiaries.last_name} ${e.beneficiaries.first_name}`
-          : '—',
-        morning_present: null,
-        afternoon_present: null,
-        morning_signature: null,
-        afternoon_signature: null,
-      })),
-    }))
+    const days = await Promise.all(
+      slots.map(async (slot) => {
+        let qrDataUrl: string | null = null
+        if (slot.signature_token) {
+          try {
+            qrDataUrl = await QRCode.toDataURL(buildSigningUrl(slot.signature_token), {
+              width: 160,
+              margin: 1,
+              errorCorrectionLevel: 'M',
+            })
+          } catch {
+            // non-fatal — the PDF just won't carry the QR for that day
+          }
+        }
+        return {
+          date: slot.slot_date,
+          topic: slot.topic,
+          qr_data_url: qrDataUrl,
+          entries: enrollments.map((e) => ({
+            beneficiary_name: e.beneficiaries
+              ? `${e.beneficiaries.last_name} ${e.beneficiaries.first_name}`
+              : '—',
+            morning_present: null,
+            afternoon_present: null,
+            morning_signature: null,
+            afternoon_signature: null,
+          })),
+        }
+      }),
+    )
 
     const blob = await pdf(
       <AttendanceSheetPDF
@@ -248,22 +268,37 @@ export function AttendancePage() {
               </div>
             </CardHeader>
             <CardContent>
-              {!enrollments?.length ? (
-                <p className="text-sm text-muted-foreground">Aucun inscrit</p>
-              ) : (
-                <div className="space-y-2">
-                  {enrollments.map((enrollment) => (
-                    <AttendanceRow
-                      key={enrollment.id}
-                      enrollmentId={enrollment.id}
-                      slotId={slot.id}
-                      name={enrollment.beneficiaries ? `${enrollment.beneficiaries.last_name} ${enrollment.beneficiaries.first_name}` : '—'}
-                      onMark={(present) => handleMark(enrollment.id, slot.id, present)}
-                      onSign={() => setSigningFor({ enrollmentId: enrollment.id, slotId: slot.id })}
-                    />
-                  ))}
+              <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+                <div>
+                  {!enrollments?.length ? (
+                    <p className="text-sm text-muted-foreground">Aucun inscrit</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {enrollments.map((enrollment) => (
+                        <AttendanceRow
+                          key={enrollment.id}
+                          enrollmentId={enrollment.id}
+                          slotId={slot.id}
+                          name={enrollment.beneficiaries ? `${enrollment.beneficiaries.last_name} ${enrollment.beneficiaries.first_name}` : '—'}
+                          onMark={(present) => handleMark(enrollment.id, slot.id, present)}
+                          onSign={() => setSigningFor({ enrollmentId: enrollment.id, slotId: slot.id })}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+                {slot.signature_token && (
+                  <div className="flex flex-col items-center gap-2 pt-1">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Émargement par QR
+                    </p>
+                    <SlotQRCode token={slot.signature_token} size={140} showUrl={false} />
+                    <p className="text-[10px] text-muted-foreground text-center max-w-[160px]">
+                      Les stagiaires scannent et signent depuis leur smartphone
+                    </p>
+                  </div>
+                )}
+              </div>
             </CardContent>
           </Card>
         ))
