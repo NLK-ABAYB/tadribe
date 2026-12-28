@@ -134,54 +134,43 @@ describe('useInvoiceLines', () => {
 })
 
 describe('useCreateInvoice', () => {
-  it('posts a new invoice and returns the inserted row', async () => {
-    const created = makeInvoice({ id: 'inv-new', invoice_number: 'FA-2026-100' })
+  const input = {
+    invoice_number: 'FA-2026-100',
+    recipient_name: 'ACME',
+    tva_rate: 20,
+    issue_date: '2026-04-01',
+    due_date: '2026-05-01',
+    lines: [
+      { description: 'Formation Agile', quantity: 2, unit_price_ht: 400 },
+      { description: 'Support de cours', quantity: 1, unit_price_ht: 200 },
+    ],
+  }
+
+  it('sends the invoice and all its lines in a single call', async () => {
+    let body: unknown
     server.use(
-      http.post(`${SUPABASE_REST}/invoices`, async ({ request }) => {
-        const body = (await request.json()) as Record<string, unknown>
-        expect(body).toMatchObject({
-          invoice_number: 'FA-2026-100',
-          recipient_name: 'ACME',
-        })
-        return HttpResponse.json(created)
+      http.post(`${SUPABASE_REST}/rpc/create_invoice_with_lines`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(makeInvoice({ id: 'inv-new' }))
       }),
     )
 
     const { result } = renderHookWithQueryClient(() => useCreateInvoice())
+    const returned = await result.current.mutateAsync(input)
 
-    const returned = await result.current.mutateAsync({
-      organization_id: 'org-1',
-      invoice_number: 'FA-2026-100',
-      recipient_name: 'ACME',
-      total_ht: 1000,
-      total_ttc: 1200,
-      issue_date: '2026-04-01',
-      due_date: '2026-05-01',
-    })
-
+    const { lines, ...invoice } = input
+    expect(body).toEqual({ p_invoice: invoice, p_lines: lines })
     expect(returned.id).toBe('inv-new')
   })
 
-  it('propagates insert errors to the caller', async () => {
+  it('propagates errors to the caller', async () => {
     server.use(
-      http.post(`${SUPABASE_REST}/invoices`, () =>
+      http.post(`${SUPABASE_REST}/rpc/create_invoice_with_lines`, () =>
         HttpResponse.json({ message: 'conflict' }, { status: 409 }),
       ),
     )
-
     const { result } = renderHookWithQueryClient(() => useCreateInvoice())
-
-    await expect(
-      result.current.mutateAsync({
-        organization_id: 'org-1',
-        invoice_number: 'FA-2026-101',
-        recipient_name: 'ACME',
-        total_ht: 0,
-        total_ttc: 0,
-        issue_date: '2026-04-01',
-        due_date: '2026-05-01',
-      }),
-    ).rejects.toBeTruthy()
+    await expect(result.current.mutateAsync(input)).rejects.toBeTruthy()
   })
 })
 

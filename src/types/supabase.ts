@@ -3763,6 +3763,10 @@ export type Database = {
         Args: { bpf_year: number; org: string }
         Returns: Json
       }
+      create_invoice_with_lines: {
+        Args: { p_invoice: Json; p_lines: Json }
+        Returns: Database["public"]["Tables"]["invoices"]["Row"]
+      }
       entreprise_company_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

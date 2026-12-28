@@ -145,18 +145,19 @@ export function QuoteDetailPage() {
     if (!quote || !lines || !nextInvoiceNumber || !organization) return
     try {
       const invoice = await createInvoice.mutateAsync({
-        organization_id: quote.organization_id,
         invoice_number: nextInvoiceNumber,
         company_id: quote.company_id,
         recipient_name: quote.companies?.name ?? '',
-        total_ht: quote.subtotal_ht,
         tva_rate: quote.tax_rate,
-        tva_amount: quote.tax_amount,
-        total_ttc: quote.total_ttc,
         issue_date: new Date().toISOString().slice(0, 10),
         due_date: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10),
-        status: 'brouillon',
         notes: `Converti depuis devis ${quote.quote_number}`,
+        lines: lines.map(({ description, quantity, unit_price_ht, formation_id }) => ({
+          description,
+          quantity,
+          unit_price_ht,
+          formation_id,
+        })),
       })
       await updateQuote.mutateAsync({
         id: quote.id,

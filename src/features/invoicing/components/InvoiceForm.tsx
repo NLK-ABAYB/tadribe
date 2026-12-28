@@ -30,7 +30,7 @@ const invoiceSchema = z.object({
   lines: z.array(lineSchema).min(1, 'Au moins une ligne'),
 })
 
-type InvoiceFormData = z.infer<typeof invoiceSchema>
+export type InvoiceFormData = z.infer<typeof invoiceSchema>
 
 interface InvoiceFormProps {
   defaultValues?: Partial<InvoiceFormData>
@@ -150,7 +150,7 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground px-1">
+            <div className="hidden grid-cols-12 gap-2 text-xs sm:grid font-medium text-muted-foreground px-1">
               <div className="col-span-6">Description</div>
               <div className="col-span-2">Quantité</div>
               <div className="col-span-2">Prix unit. HT</div>
@@ -160,25 +160,26 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
             {fields.map((field, index) => {
               const lineTotal = (watchedLines?.[index]?.quantity || 0) * (watchedLines?.[index]?.unit_price_ht || 0)
               return (
-                <div key={field.id} className="grid grid-cols-12 gap-2 items-center">
-                  <div className="col-span-6">
+                <div key={field.id} className="grid grid-cols-12 items-center gap-2 border-b pb-3 last:border-0 sm:border-0 sm:pb-0">
+                  <div className="col-span-12 sm:col-span-6">
                     <Input
+                      aria-label="Description"
                       placeholder="Formation, prestation..."
                       {...register(`lines.${index}.description`)}
                     />
                   </div>
-                  <div className="col-span-2">
-                    <Input type="number" step="0.01" {...register(`lines.${index}.quantity`)} />
+                  <div className="col-span-3 sm:col-span-2">
+                    <Input aria-label="Quantité" type="number" step="0.01" {...register(`lines.${index}.quantity`)} />
                   </div>
-                  <div className="col-span-2">
-                    <Input type="number" step="0.01" {...register(`lines.${index}.unit_price_ht`)} />
+                  <div className="col-span-4 sm:col-span-2">
+                    <Input aria-label="Prix unitaire HT" type="number" step="0.01" {...register(`lines.${index}.unit_price_ht`)} />
                   </div>
-                  <div className="col-span-1 text-right text-sm font-medium">
+                  <div className="col-span-3 text-right text-sm font-medium sm:col-span-1">
                     {formatCurrency(lineTotal)}
                   </div>
-                  <div className="col-span-1 text-center">
+                  <div className="col-span-2 text-center sm:col-span-1">
                     {fields.length > 1 && (
-                      <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Supprimer la ligne" onClick={() => remove(index)}>
                         <Trash2 className="h-4 w-4 text-muted-foreground" />
                       </Button>
                     )}
@@ -187,7 +188,11 @@ export function InvoiceForm({ defaultValues, tvaExempt = false, ndaNumber, onSub
               )
             })}
           </div>
-          {errors.lines && <p className="text-sm text-destructive mt-2">{errors.lines.message}</p>}
+          {errors.lines && (
+            <p className="text-sm text-destructive mt-2">
+              {errors.lines.message ?? 'Chaque ligne doit avoir une description, une quantité et un prix.'}
+            </p>
+          )}
         </CardContent>
       </Card>
 

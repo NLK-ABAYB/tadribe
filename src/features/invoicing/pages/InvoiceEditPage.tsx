@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { InvoiceForm } from '../components/InvoiceForm'
+import { InvoiceForm, type InvoiceFormData } from '../components/InvoiceForm'
 import { InvoiceWorkflow } from '../components/InvoiceWorkflow'
 import { useCreateInvoice, useNextInvoiceNumber } from '../hooks/use-invoices'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -14,33 +14,24 @@ export function InvoiceEditPage() {
   const { data: nextNumber, isLoading: numberLoading } = useNextInvoiceNumber()
   const navigate = useNavigate()
 
-  async function handleSubmit(data: Record<string, unknown>) {
+  async function handleSubmit(data: InvoiceFormData) {
     if (!profile?.organization_id) return
-    const lines = data.lines as Array<{ description: string; quantity: number; unit_price_ht: number }>
-    const totalHt = lines.reduce((sum, l) => sum + l.quantity * l.unit_price_ht, 0)
-    const tvaRate = (data.tva_rate as number) || 0
-    const tvaAmount = totalHt * tvaRate / 100
-    const totalTtc = totalHt + tvaAmount
-
     try {
-      await createInvoice.mutateAsync({
-        organization_id: profile.organization_id,
-        invoice_number: data.invoice_number as string,
-        invoice_type: data.invoice_type as string,
-        recipient_name: (data.recipient_name as string) || '',
-        company_id: (data.company_id as string) || null,
-        issue_date: data.issue_date as string,
-        due_date: data.due_date as string,
-        total_ht: totalHt,
-        tva_rate: tvaRate,
-        tva_amount: tvaAmount,
-        total_ttc: totalTtc,
-        nda_mention: (data.nda_mention as string) || null,
-        tva_mention: (data.tva_mention as string) || null,
-        notes: (data.notes as string) || null,
-      } as never)
+      const invoice = await createInvoice.mutateAsync({
+        invoice_number: data.invoice_number,
+        invoice_type: data.invoice_type,
+        recipient_name: data.recipient_name || '',
+        company_id: data.company_id,
+        issue_date: data.issue_date,
+        due_date: data.due_date,
+        tva_rate: data.tva_rate,
+        nda_mention: data.nda_mention || null,
+        tva_mention: data.tva_mention || null,
+        notes: data.notes || null,
+        lines: data.lines,
+      })
       toast.success('Facture créée')
-      navigate('/dashboard/factures')
+      navigate(`/dashboard/factures/${invoice.id}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Une erreur est survenue')
     }

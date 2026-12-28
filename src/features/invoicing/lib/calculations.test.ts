@@ -54,6 +54,17 @@ describe('computeInvoiceTotals', () => {
     expect(totals.totalTtc).toBe(1500)
   })
 
+  it('rounds each line to the cent so the lines add up to the total', () => {
+    const totals = computeInvoiceTotals(
+      [
+        { quantity: 0.33, unit_price_ht: 9.99 },
+        { quantity: 0.33, unit_price_ht: 9.99 },
+      ],
+      20,
+    )
+    expect(totals).toEqual({ totalHt: 6.6, tvaAmount: 1.32, totalTtc: 7.92 })
+  })
+
   it('treats null/undefined quantity or unit_price_ht as zero', () => {
     const totals = computeInvoiceTotals(
       [

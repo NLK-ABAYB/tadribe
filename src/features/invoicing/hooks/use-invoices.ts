@@ -76,17 +76,36 @@ export function useInvoiceLines(invoiceId: string | undefined) {
   })
 }
 
+export type NewInvoice = Pick<
+  TablesInsert<'invoices'>,
+  | 'invoice_number'
+  | 'invoice_type'
+  | 'company_id'
+  | 'recipient_name'
+  | 'issue_date'
+  | 'due_date'
+  | 'tva_rate'
+  | 'nda_mention'
+  | 'tva_mention'
+  | 'notes'
+>
+
+export type NewInvoiceLine = Pick<
+  TablesInsert<'invoice_lines'>,
+  'description' | 'unit_price_ht' | 'formation_id'
+> & { quantity: number }
+
+/** Creates a draft invoice and its lines in one transaction; the database derives the totals. */
 export function useCreateInvoice() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (invoice: TablesInsert<'invoices'>) => {
-      const { data, error } = await supabase
-        .from('invoices')
-        .insert(invoice)
-        .select()
-        .single()
+    mutationFn: async ({ lines, ...invoice }: NewInvoice & { lines: NewInvoiceLine[] }) => {
+      const { data, error } = await supabase.rpc('create_invoice_with_lines', {
+        p_invoice: invoice,
+        p_lines: lines,
+      })
       if (error) throw error
-      return data as Invoice
+      return data
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invoices'] })

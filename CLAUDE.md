@@ -528,3 +528,9 @@ tadribe/
 - [x] **Dashboard** : prochaines sessions, liste « À traiter » cliquable, facturation et financements.
 - [x] **Landing** : témoignages fictifs supprimés, promesses alignées sur l'existant (11 indicateurs suivis, pas 32).
 - [x] Pages d'authentification unifiées (`AuthShell`), tableaux, formulaires et en-têtes adaptés au mobile.
+
+### Phase 22 : Corrections facturation et audit
+- [x] **FEC** : règlements de factures émises hors période, avoirs passés en sens inverse, lecture paginée (Supabase plafonne chaque réponse).
+- [x] **Migration 030** : RPC `create_invoice_with_lines(p_invoice, p_lines)` (SECURITY INVOKER), facture + lignes en une transaction, totaux calculés en base. `useCreateInvoice` passe par elle, depuis le formulaire et la conversion de devis.
+- [x] **Migration 031** : le trigger d'audit (024) bloquait toute écriture sur 13 tables. pgcrypto est dans le schéma `extensions` : toute fonction qui utilise `digest()` doit avoir `SET search_path = public, extensions`.
+- Les tests MSW ne voient pas les erreurs SQL : après une migration, tester les écritures sur la base dans un bloc `DO` terminé par `RAISE EXCEPTION` (rien n'est conservé).
