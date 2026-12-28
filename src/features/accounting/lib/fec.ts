@@ -10,6 +10,8 @@
  *     (debit client 411, credit revenue 706, credit VAT 44571 if non-zero).
  *   - Journal BQ (banque) : one accounting entry per payment, two lines
  *     (debit bank 512, credit client 411).
+ * Credit notes ("avoirs") are stored with positive amounts, so both of their
+ * entries are posted the other way round.
  *
  * All amounts are stringified in FEC's expected format: French decimal
  * separator (comma), no thousands separator, exactly 2 decimal places.
@@ -21,6 +23,7 @@
 export interface FECInvoice {
   id: string
   invoice_number: string
+  invoice_type: string | null
   issue_date: string // YYYY-MM-DD
   total_ht: number
   tva_amount: number | null
@@ -37,7 +40,8 @@ export interface FECInvoiceLine {
 
 export interface FECPayment {
   id: string
-  invoice_id: string
+  /** Carried by the payment itself: it may have been issued outside the exported period. */
+  invoice: FECInvoice
   amount: number
   payment_date: string
   payment_method: string | null
@@ -133,6 +137,17 @@ export function fecText(s: string | null | undefined, max = 255): string {
   return s.replace(/[\x00-\x1F\x7F]/g, ' ').replace(/\|/g, '·').trim().slice(0, max)
 }
 
+/** Post an amount on one side of an entry; a negative amount goes to the other side. */
+function post(side: 'debit' | 'credit', amount: number): Pick<FECRow, 'Debit' | 'Credit'> {
+  const onDebit = (side === 'debit') === (amount >= 0)
+  const value = fecAmount(Math.abs(amount))
+  return onDebit ? { Debit: value, Credit: '0,00' } : { Debit: '0,00', Credit: value }
+}
+
+function isCreditNote(invoice: FECInvoice): boolean {
+  return invoice.invoice_type === 'avoir'
+}
+
 /** Build a normalized auxiliary account number for a client. */
 function compAux(company: FECCompany | undefined, invoice: FECInvoice): string {
   if (company) {
@@ -170,7 +185,8 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
     const aux = compAux(company, inv)
     const auxLib = fecText(company?.name ?? inv.recipient_name, 100)
     const d = fecDate(inv.issue_date)
-    const lib = fecText(`Facture ${inv.invoice_number} - ${auxLib}`, 200)
+    const sign = isCreditNote(inv) ? -1 : 1
+    const lib = fecText(`${isCreditNote(inv) ? 'Avoir' : 'Facture'} ${inv.invoice_number} - ${auxLib}`, 200)
     const ecriture = `VE${inv.invoice_number}`
 
     // Debit client (411)
@@ -186,8 +202,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
       PieceRef: inv.invoice_number,
       PieceDate: d,
       EcritureLib: lib,
-      Debit: fecAmount(inv.total_ttc),
-      Credit: '0,00',
+      ...post('debit', sign * inv.total_ttc),
       ValidDate: d,
       ...emptyLettrage,
       ...noDevise,
@@ -209,8 +224,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
         PieceRef: inv.invoice_number,
         PieceDate: d,
         EcritureLib: lib,
-        Debit: '0,00',
-        Credit: fecAmount(inv.total_ht),
+        ...post('credit', sign * inv.total_ht),
         ValidDate: d,
         ...emptyLettrage,
         ...noDevise,
@@ -229,8 +243,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
           PieceRef: inv.invoice_number,
           PieceDate: d,
           EcritureLib: fecText(`${inv.invoice_number} - ${line.description}`, 200),
-          Debit: '0,00',
-          Credit: fecAmount(line.total_ht),
+          ...post('credit', sign * line.total_ht),
           ValidDate: d,
           ...emptyLettrage,
           ...noDevise,
@@ -240,7 +253,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
 
     // Credit VAT (44571) only when non-zero.
     const tva = inv.tva_amount ?? 0
-    if (tva > 0) {
+    if (tva !== 0) {
       rows.push({
         JournalCode: 'VE',
         JournalLib: 'Ventes',
@@ -253,8 +266,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
         PieceRef: inv.invoice_number,
         PieceDate: d,
         EcritureLib: lib,
-        Debit: '0,00',
-        Credit: fecAmount(tva),
+        ...post('credit', sign * tva),
         ValidDate: d,
         ...emptyLettrage,
         ...noDevise,
@@ -263,17 +275,16 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
   }
 
   // ------- Journal BQ (banque) -------
-  const invoiceById = new Map(invoices.map((i) => [i.id, i]))
   const sortedPayments = [...payments].sort((a, b) => a.payment_date.localeCompare(b.payment_date))
   for (const p of sortedPayments) {
-    const inv = invoiceById.get(p.invoice_id)
-    if (!inv) continue
+    const inv = p.invoice
     const company = inv.company_id ? companyById.get(inv.company_id) : undefined
     const aux = compAux(company, inv)
     const auxLib = fecText(company?.name ?? inv.recipient_name, 100)
     const d = fecDate(p.payment_date)
     const ref = p.reference ?? inv.invoice_number
-    const lib = fecText(`Règlement ${ref} - ${auxLib}`, 200)
+    const sign = isCreditNote(inv) ? -1 : 1
+    const lib = fecText(`${isCreditNote(inv) ? 'Remboursement' : 'Règlement'} ${ref} - ${auxLib}`, 200)
     const ecriture = `BQ${inv.invoice_number}-${p.id.slice(0, 6)}`
 
     // Debit bank (512)
@@ -289,8 +300,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
       PieceRef: fecText(ref, 50),
       PieceDate: d,
       EcritureLib: lib,
-      Debit: fecAmount(p.amount),
-      Credit: '0,00',
+      ...post('debit', sign * p.amount),
       ValidDate: d,
       ...emptyLettrage,
       ...noDevise,
@@ -309,8 +319,7 @@ export function buildFEC(input: BuildFECInput): FECRow[] {
       PieceRef: fecText(ref, 50),
       PieceDate: d,
       EcritureLib: lib,
-      Debit: '0,00',
-      Credit: fecAmount(p.amount),
+      ...post('credit', sign * p.amount),
       ValidDate: d,
       ...emptyLettrage,
       ...noDevise,

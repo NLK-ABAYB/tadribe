@@ -71,6 +71,7 @@ function fixture() {
     {
       id: 'inv-1',
       invoice_number: 'FAC-2025-001',
+      invoice_type: 'facture',
       issue_date: '2025-02-10',
       total_ht: 1000,
       tva_amount: 200,
@@ -81,6 +82,7 @@ function fixture() {
     {
       id: 'inv-2',
       invoice_number: 'FAC-2025-002',
+      invoice_type: 'facture',
       issue_date: '2025-03-05',
       total_ht: 500,
       tva_amount: 0, // exonéré formation pro continue
@@ -96,7 +98,7 @@ function fixture() {
   const payments: FECPayment[] = [
     {
       id: 'pay-1-xyz-abc',
-      invoice_id: 'inv-1',
+      invoice: invoices[0],
       amount: 1200,
       payment_date: '2025-02-28',
       payment_method: 'virement',
@@ -170,14 +172,43 @@ describe('buildFEC — banque journal', () => {
     expect(credit?.Credit).toBe('1200,00')
     expect(debit?.PieceRef).toBe('VIR-9988')
   })
-  it('skips payments pointing to an unknown invoice (defensive)', () => {
+  it('exports a payment whose invoice was issued before the period', () => {
     const f = fixture()
-    const rows = buildFEC({
+    const rows = buildFEC({ ...f, invoices: [], invoiceLines: [] })
+    expect(rows.map((r) => r.JournalCode)).toEqual(['BQ', 'BQ'])
+    expect(rows[1].CompAuxNum).toBe('41156789')
+    expect(fecTotals(rows)).toEqual({ debit: 1200, credit: 1200, isBalanced: true })
+  })
+})
+
+describe('buildFEC — avoirs', () => {
+  function creditNoteRows() {
+    const f = fixture()
+    const avoir: FECInvoice = { ...f.invoices[0], id: 'av-1', invoice_number: 'AV-2025-001', invoice_type: 'avoir' }
+    return buildFEC({
       ...f,
-      payments: [{ id: 'orphan', invoice_id: 'does-not-exist', amount: 99, payment_date: '2025-04-01', payment_method: null, reference: null }],
+      invoices: [avoir],
+      invoiceLines: [],
+      payments: [{ ...f.payments[0], invoice: avoir }],
     })
-    const bq = rows.filter((r) => r.JournalCode === 'BQ')
-    expect(bq).toHaveLength(0)
+  }
+  const sides = (journal: string) =>
+    creditNoteRows()
+      .filter((r) => r.JournalCode === journal)
+      .map((r) => [r.CompteNum, r.Debit, r.Credit])
+
+  it('reverses the sale: credits the client, debits revenue and VAT', () => {
+    expect(sides('VE')).toEqual([
+      ['411000', '0,00', '1200,00'],
+      ['706000', '1000,00', '0,00'],
+      ['445710', '200,00', '0,00'],
+    ])
+  })
+  it('posts its payment as a refund leaving the bank', () => {
+    expect(sides('BQ')).toEqual([
+      ['512000', '0,00', '1200,00'],
+      ['411000', '1200,00', '0,00'],
+    ])
   })
 })
 
