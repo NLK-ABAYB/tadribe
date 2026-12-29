@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { fetchAll } from '@/lib/fetch-all'
 import { supabase } from '@/lib/supabase'
 import type { Tables, TablesInsert } from '@/types/supabase'
 
@@ -20,6 +21,27 @@ export function usePayments(invoiceId: string | undefined) {
   })
 }
 
+export interface PaymentWithInvoice extends Payment {
+  invoices: { invoice_number: string; invoice_type: string | null; recipient_name: string } | null
+}
+
+export function useAllPayments(year: number) {
+  return useQuery({
+    queryKey: ['payments', 'year', year],
+    queryFn: () =>
+      fetchAll<PaymentWithInvoice>((from, to) =>
+        supabase
+          .from('payments')
+          .select('*, invoices:invoice_id (invoice_number, invoice_type, recipient_name)')
+          .gte('payment_date', `${year}-01-01`)
+          .lte('payment_date', `${year}-12-31`)
+          .order('payment_date', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ),
+  })
+}
+
 export function useCreatePayment() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -32,8 +54,8 @@ export function useCreatePayment() {
       if (error) throw error
       return data as Payment
     },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['payments', variables.invoice_id] })
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] })
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
     },
   })

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useTrainer, useTrainerCompetencies, useUpdateTrainer } from '../hooks/use-trainers'
 import { TrainerForm } from '../components/TrainerForm'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 
 export function TrainerDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -182,6 +183,12 @@ export function TrainerDetailPage() {
             </Card>
           )}
         </div>
+
+        <DocumentsCard
+          filter={{ trainer_id: trainer.id }}
+          defaultType="cv_formateur"
+          hint="CV, diplômes, contrats. Visibles aussi par ce formateur."
+        />
 
         <Card>
           <CardHeader>

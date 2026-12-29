@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAll } from '@/lib/fetch-all'
 import { supabase } from '@/lib/supabase'
 import type {
   FECInvoice,
@@ -12,24 +13,6 @@ export interface FECData {
   invoiceLines: FECInvoiceLine[]
   payments: FECPayment[]
   companies: FECCompany[]
-}
-
-const PAGE_SIZE = 1000
-
-/**
- * Supabase silently caps each response (1000 rows by default). Reading until
- * an empty page stays correct even if the project's cap is lower.
- */
-async function fetchAll<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const all: T[] = []
-  for (;;) {
-    const { data, error } = await page(all.length, all.length + PAGE_SIZE - 1)
-    if (error) throw error
-    if (!data || data.length === 0) return all
-    all.push(...data)
-  }
 }
 
 const INVOICE_COLUMNS =

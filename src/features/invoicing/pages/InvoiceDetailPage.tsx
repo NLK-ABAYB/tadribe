@@ -19,7 +19,7 @@ import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
 import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
-import { INVOICE_STATUSES } from '@/lib/constants'
+import { INVOICE_STATUSES, PAYMENT_METHODS } from '@/lib/constants'
 
 function getWorkflowStep(status: string | null): string {
   if (status === 'brouillon') return 'devis'
@@ -27,15 +27,6 @@ function getWorkflowStep(status: string | null): string {
   if (status === 'payee' || status === 'payee_partiellement') return 'paiement'
   return 'convention'
 }
-
-const PAYMENT_METHODS = [
-  { value: 'virement', label: 'Virement' },
-  { value: 'cheque', label: 'Chèque' },
-  { value: 'cb', label: 'Carte bancaire' },
-  { value: 'prelevement', label: 'Prélèvement' },
-  { value: 'especes', label: 'Espèces' },
-  { value: 'autre', label: 'Autre' },
-]
 
 export function InvoiceDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -375,8 +366,8 @@ export function InvoiceDetailPage() {
                     value={payMethod}
                     onChange={(e) => setPayMethod(e.target.value)}
                   >
-                    {PAYMENT_METHODS.map((m) => (
-                      <option key={m.value} value={m.value}>{m.label}</option>
+                    {Object.entries(PAYMENT_METHODS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
                     ))}
                   </select>
                 </div>
@@ -423,7 +414,7 @@ export function InvoiceDetailPage() {
                 {payments.map((p) => (
                   <tr key={p.id} className="border-b last:border-0">
                     <td className="py-2">{new Date(p.payment_date).toLocaleDateString('fr-FR')}</td>
-                    <td className="py-2">{PAYMENT_METHODS.find((m) => m.value === p.payment_method)?.label ?? p.payment_method ?? '—'}</td>
+                    <td className="py-2">{PAYMENT_METHODS[p.payment_method as keyof typeof PAYMENT_METHODS] ?? p.payment_method ?? '—'}</td>
                     <td className="py-2 text-muted-foreground">{p.reference ?? '—'}</td>
                     <td className="py-2">{p.payer_name ?? '—'}</td>
                     <td className="py-2 text-right font-medium text-green-600">{formatCurrency(p.amount)}</td>

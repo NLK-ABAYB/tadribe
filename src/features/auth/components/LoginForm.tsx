@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { signInWithEmail } from '@/lib/hooks/use-auth'
+import { sendMagicLink, signInWithEmail } from '@/lib/hooks/use-auth'
 
 const loginSchema = z.object({
   email: z.string().email('Email invalide'),
@@ -18,15 +18,34 @@ type LoginFormData = z.infer<typeof loginSchema>
 
 export function LoginForm() {
   const [error, setError] = useState<string | null>(null)
+  const [linkSentTo, setLinkSentTo] = useState<string | null>(null)
+  const [sendingLink, setSendingLink] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const {
     register,
     handleSubmit,
+    trigger,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   })
+
+  async function handleMagicLink() {
+    setError(null)
+    if (!(await trigger('email', { shouldFocus: true }))) return
+    const email = getValues('email')
+    setSendingLink(true)
+    try {
+      await sendMagicLink(email)
+      setLinkSentTo(email)
+    } catch {
+      setError('Le lien n’a pas pu être envoyé. Réessayez dans une minute.')
+    } finally {
+      setSendingLink(false)
+    }
+  }
 
   async function onSubmit(data: LoginFormData) {
     setError(null)
@@ -97,6 +116,15 @@ export function LoginForm() {
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Se connecter
       </Button>
+      <Button type="button" variant="outline" className="w-full" onClick={handleMagicLink} disabled={sendingLink}>
+        {sendingLink && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        Recevoir un lien de connexion par email
+      </Button>
+      {linkSentTo && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Si un compte existe pour {linkSentTo}, un lien de connexion vient de lui être envoyé.
+        </p>
+      )}
     </form>
   )
 }

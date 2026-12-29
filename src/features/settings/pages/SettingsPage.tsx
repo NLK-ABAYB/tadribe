@@ -1,19 +1,26 @@
 import { useRef, useState } from 'react'
-import { Loader2, Building2, Users, Shield, Save, Upload, Scale, Trash2 } from 'lucide-react'
+import { Loader2, Building2, Users, Shield, Save, Upload, Scale, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
-import { USER_ROLES } from '@/lib/constants'
+import { STAFF_ROLES, USER_ROLES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { supabase } from '@/lib/supabase'
 import { useOrganizationSettings, useUpdateOrganization, useTeamMembers, useUpdateProfile } from '../hooks/use-settings'
+import { InviteMemberForm } from '../components/InviteMemberForm'
 import type { UserRole } from '@/lib/types/database'
 
 type Settings = { legal_mentions?: string; cgv?: string } | null
+
+const REFERENTS = [
+  { field: 'is_referent_handicap', label: 'Référent handicap (ind. 26)' },
+  { field: 'is_referent_mobilite', label: 'Référent mobilité' },
+] as const
 
 function readSettings(raw: unknown): Settings {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -26,6 +33,8 @@ export function SettingsPage() {
   const { data: team } = useTeamMembers(profile?.organization_id)
   const updateOrg = useUpdateOrganization()
   const updateProfile = useUpdateProfile()
+
+  const [inviting, setInviting] = useState(false)
 
   // Organization form state
   const [orgName, setOrgName] = useState('')
@@ -125,6 +134,20 @@ export function SettingsPage() {
       is_active: next,
     })
     toast.success(currentActive ? 'Utilisateur désactivé' : 'Utilisateur activé')
+  }
+
+  async function handleReferent(
+    field: (typeof REFERENTS)[number]['field'],
+    previousId: string | undefined,
+    nextId: string,
+  ) {
+    try {
+      if (nextId) await updateProfile.mutateAsync({ id: nextId, [field]: true })
+      if (previousId) await updateProfile.mutateAsync({ id: previousId, [field]: false })
+      toast.success('Référent mis à jour')
+    } catch {
+      toast.error('Le référent n’a pas été modifié')
+    }
   }
 
   async function handleChangeRole(memberId: string, newRole: UserRole) {
@@ -296,6 +319,15 @@ export function SettingsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {role.isAdmin &&
+            (inviting ? (
+              <InviteMemberForm onDone={() => setInviting(false)} />
+            ) : (
+              <Button size="sm" variant="outline" className="mb-4" onClick={() => setInviting(true)}>
+                <UserPlus className="mr-2 h-4 w-4" />
+                Inviter un collaborateur
+              </Button>
+            ))}
           {team && team.length > 0 ? (
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full">
@@ -391,29 +423,36 @@ export function SettingsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase">Référent handicap (ind. 26)</p>
-                {(() => {
-                  const referent = team.find((m) => m.is_referent_handicap)
-                  return referent ? (
-                    <p className="text-sm font-medium mt-1">{referent.first_name} {referent.last_name}</p>
-                  ) : (
-                    <p className="text-sm text-orange-600 mt-1">Non désigné</p>
-                  )
-                })()}
-              </div>
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase">Référent mobilité</p>
-                {(() => {
-                  const referent = team.find((m) => m.is_referent_mobilite)
-                  return referent ? (
-                    <p className="text-sm font-medium mt-1">{referent.first_name} {referent.last_name}</p>
-                  ) : (
-                    <p className="text-sm text-orange-600 mt-1">Non désigné</p>
-                  )
-                })()}
-              </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {REFERENTS.map(({ field, label }) => {
+                const referent = team.find((member) => member[field])
+                return (
+                  <div key={field} className="space-y-2">
+                    <Label htmlFor={field}>{label}</Label>
+                    <Select
+                      id={field}
+                      value={referent?.id ?? ''}
+                      disabled={!role.isAdmin || updateProfile.isPending}
+                      onChange={(e) => handleReferent(field, referent?.id, e.target.value)}
+                    >
+                      <option value="">Non désigné</option>
+                      {team
+                        .filter((member) => member.is_active !== false || member.id === referent?.id)
+                        .filter((member) => [...STAFF_ROLES, 'formateur'].includes(member.role))
+                        .map((member) => (
+                          <option key={member.id} value={member.id}>
+                            {member.first_name} {member.last_name}
+                          </option>
+                        ))}
+                    </Select>
+                    {referent && (
+                      <p className="text-sm text-muted-foreground">
+                        {[referent.email, referent.phone].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </CardContent>
         </Card>

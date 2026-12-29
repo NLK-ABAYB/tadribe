@@ -12,6 +12,7 @@ import { useContacts, useCreateContact } from '../hooks/use-contacts'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CompanyForm } from '../components/CompanyForm'
 import { ContactForm } from '../components/ContactForm'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { InteractionsCard } from '../components/InteractionsCard'
 import { useInviteUser } from '@/features/shared/hooks/use-invite-user'
 
@@ -232,6 +233,11 @@ export function CompanyDetailPage() {
         </div>
 
         <InteractionsCard companyId={company.id} contacts={contacts ?? []} />
+
+        <DocumentsCard
+          filter={{ company_id: company.id }}
+          hint="Visibles aussi par les contacts invités de cette entreprise."
+        />
 
         <Card>
           <CardHeader>

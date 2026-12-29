@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { FUNDING_TYPES, FUNDING_STATUSES } from '@/lib/constants'
 import { useFundingDossier, useUpdateFundingDossier } from '../hooks/use-funding'
 import { FundingForm } from '../components/FundingForm'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import type { FundingStatus } from '@/lib/types/database'
 
 const STATUS_VARIANT: Record<FundingStatus, 'default' | 'secondary' | 'success' | 'warning' | 'destructive' | 'outline'> = {
@@ -275,6 +276,12 @@ export function FundingDetailPage() {
           )}
         </div>
       )}
+
+      <DocumentsCard
+        filter={{ funding_dossier_id: dossier.id }}
+        defaultType="accord_prise_en_charge"
+        hint="Visibles par votre équipe uniquement."
+      />
 
       <Card>
         <CardHeader>

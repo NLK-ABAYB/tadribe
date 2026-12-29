@@ -9,8 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { NeedsAnalysisCard } from '../components/NeedsAnalysisCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
 import { ConvocationPDF } from '@/features/documents/templates/ConvocationPDF'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import type { InscriptionStatus } from '@/lib/types/database'
 
@@ -349,6 +351,14 @@ export function EnrollmentDetailPage() {
           </Card>
         )}
       </div>
+
+      <NeedsAnalysisCard enrollmentId={enrollment.id} />
+
+      <DocumentsCard
+        filter={{ enrollment_id: enrollment.id }}
+        link={{ beneficiary_id: enrollment.beneficiary_id }}
+        hint="Visibles aussi par le bénéficiaire, dans son espace."
+      />
 
       <Card>
         <CardHeader>

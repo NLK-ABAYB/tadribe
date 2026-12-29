@@ -40,11 +40,11 @@ export function useAttendances(sessionId: string | undefined) {
         .from('attendances')
         .select(`
           *,
-          session_slots:session_slot_id (slot_date, start_time, end_time, period, topic)
+          session_slots:session_slot_id!inner (session_id, slot_date, start_time, end_time, period, topic)
         `)
+        .eq('session_slots.session_id', sessionId!)
         .order('created_at')
       if (error) throw error
-      // Filter by session via enrollments if needed (done client-side for simplicity)
       return data as unknown as AttendanceWithSlot[]
     },
     enabled: !!sessionId,
@@ -115,14 +115,9 @@ export function useSignAttendance() {
 export function useCreateSessionSlot() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (slot: TablesInsert<'session_slots'>) => {
-      const { data, error } = await supabase
-        .from('session_slots')
-        .insert(slot)
-        .select()
-        .single()
+    mutationFn: async (slot: TablesInsert<'session_slots'> | TablesInsert<'session_slots'>[]) => {
+      const { error } = await supabase.from('session_slots').insert(Array.isArray(slot) ? slot : [slot])
       if (error) throw error
-      return data as SessionSlot
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['session-slots'] })

@@ -24,6 +24,8 @@ import {
   Eye,
   ShieldCheck,
   Mail,
+  Banknote,
+  FolderOpen,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -93,10 +95,12 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       title: 'Facturation',
       items: [
         { label: 'Factures', href: '/dashboard/factures', icon: FileText },
+        { label: 'Paiements', href: '/dashboard/paiements', icon: Banknote },
         { label: 'Financements', href: '/dashboard/financements', icon: Wallet },
         { label: 'Comptabilité', href: '/dashboard/comptabilite', icon: FileSpreadsheet },
         { label: 'Conventions', href: '/dashboard/conventions', icon: PenLine },
         { label: 'Certificats', href: '/dashboard/certificats', icon: Award },
+        { label: 'Documents', href: '/dashboard/documents', icon: FolderOpen },
       ],
     },
     {

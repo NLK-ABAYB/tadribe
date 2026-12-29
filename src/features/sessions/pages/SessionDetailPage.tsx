@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator'
 import { useSession, useUpdateSession } from '../hooks/use-sessions'
 import { useSessionSlots } from '@/features/attendance/hooks/use-attendance'
 import { buildICalendar, icsFilename, type ICalEvent } from '@/features/calendar/lib/ical'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { SessionForm, type SessionFormData } from '../components/SessionForm'
 import { SESSION_STATUSES } from '@/lib/constants'
 import type { SessionStatus } from '@/lib/types/database'
@@ -357,6 +358,11 @@ export function SessionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <DocumentsCard
+        filter={{ session_id: session.id }}
+        hint="Visibles aussi par le formateur de la session. Les apprenants ne les voient pas."
+      />
 
       {session.notes && (
         <>

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Award, CheckCircle2,
-  Users, Wallet, GraduationCap, Loader2,
+  Users, Wallet, GraduationCap, Loader2, FolderOpen,
 } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PortalLayout } from '@/components/layout/PortalLayout'
@@ -49,6 +49,7 @@ const SessionDetailPage = lazyNamed(() => import('@/features/sessions/pages/Sess
 // Invoicing
 const InvoicesListPage = lazyNamed(() => import('@/features/invoicing/pages/InvoicesListPage'), 'InvoicesListPage')
 const InvoiceDetailPage = lazyNamed(() => import('@/features/invoicing/pages/InvoiceDetailPage'), 'InvoiceDetailPage')
+const PaymentsPage = lazyNamed(() => import('@/features/invoicing/pages/PaymentsPage'), 'PaymentsPage')
 const InvoiceEditPage = lazyNamed(() => import('@/features/invoicing/pages/InvoiceEditPage'), 'InvoiceEditPage')
 
 // Catalogue (Formations)
@@ -71,6 +72,7 @@ const EnrollmentDetailPage = lazyNamed(() => import('@/features/enrollments/page
 const AttendancePage = lazyNamed(() => import('@/features/attendance/pages/AttendancePage'), 'AttendancePage')
 
 // Documents
+const DocumentsPage = lazyNamed(() => import('@/features/documents/pages/DocumentsPage'), 'DocumentsPage')
 const CertificatesPage = lazyNamed(() => import('@/features/documents/pages/CertificatesPage'), 'CertificatesPage')
 
 // Conventions (dedicated feature)
@@ -134,6 +136,7 @@ const CompanyDashboardPage = lazyNamed(() => import('@/features/portal-company/p
 const CompanyCollaboratorsPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyCollaboratorsPage'), 'CompanyCollaboratorsPage')
 const CompanyFormationsPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyFormationsPage'), 'CompanyFormationsPage')
 const CompanyInvoicesPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyInvoicesPage'), 'CompanyInvoicesPage')
+const CompanyDocumentsPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyDocumentsPage'), 'CompanyDocumentsPage')
 const CompanyFundingPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyFundingPage'), 'CompanyFundingPage')
 
 function PublicFallback() {
@@ -237,6 +240,7 @@ export const router = createBrowserRouter([
 
       // Documents
       { path: 'certificats', element: <CertificatesPage /> },
+      { path: 'documents', element: <DocumentsPage /> },
 
       // Financements
       { path: 'financements', element: <FundingListPage /> },
@@ -271,7 +275,7 @@ export const router = createBrowserRouter([
       { path: 'parametres/emails', element: <EmailTemplatesPage /> },
 
       // Placeholders for future modules
-      { path: 'paiements', element: <PlaceholderPage title="Paiements" /> },
+      { path: 'paiements', element: <PaymentsPage /> },
     ],
   },
 
@@ -316,6 +320,7 @@ export const router = createBrowserRouter([
             { label: 'Formations', href: '/espace-entreprise/formations', icon: GraduationCap },
             { label: 'Factures', href: '/espace-entreprise/factures', icon: FileText },
             { label: 'Financements', href: '/espace-entreprise/financements', icon: Wallet },
+            { label: 'Documents', href: '/espace-entreprise/documents', icon: FolderOpen },
           ]}
         />
       </RequireAuth>
@@ -326,6 +331,7 @@ export const router = createBrowserRouter([
       { path: 'formations', element: <CompanyFormationsPage /> },
       { path: 'factures', element: <CompanyInvoicesPage /> },
       { path: 'financements', element: <CompanyFundingPage /> },
+      { path: 'documents', element: <CompanyDocumentsPage /> },
       { path: 'profil', element: <ProfilePage /> },
     ],
   },
@@ -333,12 +339,3 @@ export const router = createBrowserRouter([
   // Catch all — 404
   { path: '*', element: publicElement(NotFoundPage) },
 ])
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-20">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="text-muted-foreground mt-2">Module en cours de développement</p>
-    </div>
-  )
-}

@@ -12,11 +12,14 @@ import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { useSession } from '@/features/sessions/hooks/use-sessions'
 import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
 import {
+  useAttendances,
   useSessionSlots,
   useEnrollmentAttendances,
   useMarkAttendance,
   useCreateSessionSlot,
 } from '../hooks/use-attendance'
+import { AttendanceSummaryCard } from '../components/AttendanceSummaryCard'
+import { halfDaysOf, missingSlots } from '../lib/attendance'
 import { SignatureCanvas } from '../components/SignatureCanvas'
 import { SlotQRCode } from '../components/SlotQRCode'
 import QRCode from 'qrcode'
@@ -28,8 +31,10 @@ import { useAuthContext } from '@/features/auth/auth-context'
 export function AttendancePage() {
   const { id: sessionId } = useParams<{ id: string }>()
   const { data: session, isLoading: sessionLoading } = useSession(sessionId)
-  const { data: enrollments } = useEnrollments(sessionId)
+  const { data: allEnrollments } = useEnrollments(sessionId)
+  const enrollments = allEnrollments?.filter((enrollment) => enrollment.status !== 'annule')
   const { data: slots } = useSessionSlots(sessionId)
+  const { data: attendances } = useAttendances(sessionId)
   const markAttendance = useMarkAttendance()
   const createSlot = useCreateSessionSlot()
   const { profile, organization } = useAuthContext()
@@ -74,6 +79,21 @@ export function AttendancePage() {
     setSlotTopic('')
   }
 
+  async function handleFillSlots() {
+    if (!session || !slots) return
+    const missing = missingSlots(session.start_date, session.end_date, slots)
+    if (missing.length === 0) {
+      toast.info('Tous les jours ouvrés de la session ont déjà un créneau')
+      return
+    }
+    try {
+      await createSlot.mutateAsync(missing.map((slot) => ({ ...slot, session_id: session.id })))
+      toast.success(`${missing.length} créneaux créés`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Les créneaux n’ont pas été créés')
+    }
+  }
+
   async function handleMark(enrollmentId: string, slotId: string, present: boolean) {
     if (!profile?.organization_id) return
     await markAttendance.mutateAsync({
@@ -100,7 +120,7 @@ export function AttendancePage() {
   }
 
   async function handleDownloadPDF() {
-    if (!slots || !enrollments || !organization || !session) return
+    if (!slots || !enrollments || !attendances || !organization || !session) return
     const s = session
     const days = await Promise.all(
       slots.map(async (slot) => {
@@ -116,19 +136,25 @@ export function AttendancePage() {
             // non-fatal — the PDF just won't carry the QR for that day
           }
         }
+        const { morning, afternoon } = halfDaysOf(slot)
         return {
           date: slot.slot_date,
           topic: slot.topic,
           qr_data_url: qrDataUrl,
-          entries: enrollments.map((e) => ({
-            beneficiary_name: e.beneficiaries
-              ? `${e.beneficiaries.last_name} ${e.beneficiaries.first_name}`
-              : '—',
-            morning_present: null,
-            afternoon_present: null,
-            morning_signature: null,
-            afternoon_signature: null,
-          })),
+          entries: enrollments.map((e) => {
+            const mark = attendances.find((a) => a.enrollment_id === e.id && a.session_slot_id === slot.id)
+            const present = mark?.is_present ?? null
+            const signature = present ? (mark?.signature_data ?? null) : null
+            return {
+              beneficiary_name: e.beneficiaries
+                ? `${e.beneficiaries.last_name} ${e.beneficiaries.first_name}`
+                : '—',
+              morning_present: morning ? present : null,
+              afternoon_present: afternoon ? present : null,
+              morning_signature: morning ? signature : null,
+              afternoon_signature: afternoon ? signature : null,
+            }
+          }),
         }
       }),
     )
@@ -177,6 +203,9 @@ export function AttendancePage() {
           <Button variant="outline" size="sm" onClick={handleDownloadPDF}>
             <FileDown className="mr-2 h-4 w-4" />
             PDF Émargement
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleFillSlots} disabled={!slots || createSlot.isPending}>
+            Créneaux de la session
           </Button>
           <Button size="sm" onClick={() => setShowAddSlot(!showAddSlot)}>
             <Plus className="mr-2 h-4 w-4" />
@@ -246,10 +275,23 @@ export function AttendancePage() {
         </Card>
       )}
 
+      {!!slots?.length && !!enrollments?.length && attendances && (
+        <AttendanceSummaryCard
+          learners={enrollments.map((enrollment) => ({
+            id: enrollment.id,
+            name: enrollment.beneficiaries
+              ? `${enrollment.beneficiaries.last_name} ${enrollment.beneficiaries.first_name}`
+              : '—',
+          }))}
+          slots={slots}
+          attendances={attendances}
+        />
+      )}
+
       {/* Slots and attendance grid */}
       {!slots?.length ? (
         <div className="text-center py-12">
-          <p className="text-muted-foreground">Aucun créneau défini. Ajoutez des créneaux pour commencer l'émargement.</p>
+          <p className="text-muted-foreground">Aucun créneau. « Créneaux de la session » crée un matin et un après-midi pour chaque jour ouvré.</p>
         </div>
       ) : (
         slots.map((slot) => (

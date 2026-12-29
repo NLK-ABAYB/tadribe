@@ -126,6 +126,8 @@ export function AttendanceSheetPDF({ data }: { data: AttendanceSheetData }) {
                     <Image src={entry.morning_signature} style={styles.signatureImg} />
                   ) : entry.morning_present === false ? (
                     <Text style={{ color: 'red' }}>Absent</Text>
+                  ) : entry.morning_present ? (
+                    <Text>Présent</Text>
                   ) : null}
                 </View>
                 <View style={styles.colSignAfternoon}>
@@ -133,6 +135,8 @@ export function AttendanceSheetPDF({ data }: { data: AttendanceSheetData }) {
                     <Image src={entry.afternoon_signature} style={styles.signatureImg} />
                   ) : entry.afternoon_present === false ? (
                     <Text style={{ color: 'red' }}>Absent</Text>
+                  ) : entry.afternoon_present ? (
+                    <Text>Présent</Text>
                   ) : null}
                 </View>
                 <View style={styles.colSignMorningTrainer}>

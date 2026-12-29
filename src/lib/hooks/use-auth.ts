@@ -102,6 +102,15 @@ export async function signInWithEmail(email: string, password: string) {
   return data
 }
 
+/** Never says whether the address has an account. */
+export async function sendMagicLink(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/dashboard` },
+  })
+  if (error && error.code !== 'otp_disabled') throw error
+}
+
 export async function signUp(
   email: string,
   password: string,

@@ -544,3 +544,13 @@ tadribe/
 - [x] **Migration 032** : dans une fonction SECURITY DEFINER, écrire `IF (condition) IS NOT TRUE THEN RAISE`. Avec `<>` ou `NOT`, un visiteur anonyme donne NULL et passe. Ajouter `REVOKE ... FROM PUBLIC, anon` si la fonction n'est pas publique.
 - [x] **Migration 034** : trigger `protect_profile_privileges`. Rôle, organisme et rattachements d'un profil ne sont pas modifiables par son titulaire.
 - Fonctions Supabase déployées depuis le dépôt : `invite-user`, `send-document-email`, `email-track` (`verify_jwt = false`, elles contrôlent elles-mêmes l’accès). `request-signature` n’est pas déployée : elle attend un compte YouSign.
+
+### Phase 24 : P0 du cahier des charges terminés
+- [x] **GED** (migration 035) : `/dashboard/documents` et `DocumentsCard` sur les fiches session, inscription, bénéficiaire, entreprise, formateur et financement. `documents.file_url` contient le **chemin** dans le bucket privé `documents`, jamais une URL : passer par `downloadDocument()`. Un fichier est lisible par ceux qui peuvent lire sa ligne dans `documents`. Suppression réservée à l'administrateur.
+- [x] **Programme détaillé** (ind. 6) : `formations.program_content` = `[{ title, duration_hours, content }]`, lu avec `readProgram()`. L'ancienne version est archivée par trigger dans `formation_versions`. Export PDF.
+- [x] **Analyse des besoins** (ind. 4) : table `needs_analyses`, une par inscription, lisible par l'équipe et le formateur, pas par l'entreprise.
+- [x] **Assiduité** : synthèse par session, création des créneaux de la session, feuille PDF avec présences et signatures réelles.
+- [x] **Paiements** `/dashboard/paiements`, **référents Qualiopi** modifiables, **lien de connexion par email**.
+- [x] **Invitation de collaborateurs et de formateurs** (administrateur uniquement) : passe par `invite-user`.
+- [x] **Migration 036** : `is_active = false` retire réellement les accès (les fonctions RLS ignorent les profils inactifs). `opcos` et `certifications`, communs à tous les organismes, ne se modifient que par migration.
+- `fetchAll()` (`src/lib/fetch-all.ts`) pour toute lecture qui peut dépasser 1000 lignes.

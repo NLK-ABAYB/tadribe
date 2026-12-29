@@ -182,3 +182,32 @@ export const INTERACTION_TYPES = {
   rdv: 'Rendez-vous',
   note: 'Note',
 } as const
+
+export const DOCUMENT_TYPES = {
+  convention: 'Convention',
+  contrat_formation: 'Contrat de formation',
+  devis: 'Devis',
+  programme: 'Programme',
+  cgv: 'Conditions générales de vente',
+  reglement_interieur: 'Règlement intérieur',
+  livret_accueil: "Livret d'accueil",
+  emargement: "Feuille d'émargement",
+  attestation_fin: 'Attestation de fin de formation',
+  certificat_realisation: 'Certificat de réalisation',
+  facture: 'Facture',
+  avoir: 'Avoir',
+  cv_formateur: 'CV de formateur',
+  diplome: 'Diplôme',
+  accord_prise_en_charge: 'Accord de prise en charge',
+  bpf: 'Bilan pédagogique et financier',
+  autre: 'Autre',
+} as const
+
+export const PAYMENT_METHODS = {
+  virement: 'Virement',
+  cheque: 'Chèque',
+  cb: 'Carte bancaire',
+  prelevement: 'Prélèvement',
+  especes: 'Espèces',
+  autre: 'Autre',
+} as const

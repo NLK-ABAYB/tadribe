@@ -104,13 +104,13 @@ serve(async (req) => {
 
   const { data: caller, error: callerErr } = await admin
     .from('profiles')
-    .select('id, organization_id, role')
+    .select('id, organization_id, role, is_active')
     .eq('id', userData.user.id)
     .single()
   if (callerErr || !caller || !caller.organization_id) {
     return json(403, { error: 'caller has no organization' })
   }
-  if (!['admin_of', 'gestionnaire', 'commercial'].includes(caller.role)) {
+  if (caller.is_active === false || !['admin_of', 'gestionnaire', 'commercial'].includes(caller.role)) {
     return json(403, { error: 'only staff can send documents' })
   }
 

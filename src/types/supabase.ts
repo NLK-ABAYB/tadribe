@@ -2278,6 +2278,77 @@ export type Database = {
           },
         ]
       }
+      needs_analyses: {
+        Row: {
+          adaptations: string | null
+          analysis_date: string
+          conclusion: string | null
+          constraints: string | null
+          context: string | null
+          created_at: string
+          created_by: string | null
+          current_level: string | null
+          enrollment_id: string
+          expectations: string
+          id: string
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          adaptations?: string | null
+          analysis_date?: string
+          conclusion?: string | null
+          constraints?: string | null
+          context?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_level?: string | null
+          enrollment_id: string
+          expectations: string
+          id?: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          adaptations?: string | null
+          analysis_date?: string
+          conclusion?: string | null
+          constraints?: string | null
+          context?: string | null
+          created_at?: string
+          created_by?: string | null
+          current_level?: string | null
+          enrollment_id?: string
+          expectations?: string
+          id?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "needs_analyses_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "needs_analyses_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "needs_analyses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       opcos: {
         Row: {
           code: string
@@ -3768,7 +3839,40 @@ export type Database = {
       }
       create_invoice_with_lines: {
         Args: { p_invoice: Json; p_lines: Json }
-        Returns: Database["public"]["Tables"]["invoices"]["Row"]
+        Returns: {
+          amount_paid: number | null
+          beneficiary_id: string | null
+          company_id: string | null
+          created_at: string | null
+          due_date: string
+          funding_dossier_id: string | null
+          id: string
+          invoice_number: string
+          invoice_type: string | null
+          issue_date: string
+          nda_mention: string | null
+          notes: string | null
+          organization_id: string
+          payment_date: string | null
+          payment_schedule: Json | null
+          pdf_url: string | null
+          recipient_address: Json | null
+          recipient_name: string
+          session_id: string | null
+          status: Database["public"]["Enums"]["invoice_status"] | null
+          total_ht: number
+          total_ttc: number
+          tva_amount: number | null
+          tva_mention: string | null
+          tva_rate: number | null
+          updated_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "invoices"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       entreprise_company_ids: {
         Args: Record<PropertyKey, never>

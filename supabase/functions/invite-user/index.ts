@@ -1,15 +1,19 @@
 // @ts-nocheck - Deno runtime, not Node
-// Edge function: invite a beneficiary or company contact to the portal.
+// Edge function: invite a beneficiary or company contact to the portal, or (admins only)
+// a colleague or trainer to the CRM.
 // Requires SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto-injected by Supabase).
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.56.0'
 
-type InviteRole = 'apprenant' | 'apprenti' | 'entreprise'
+const PORTAL_ROLES = ['apprenant', 'apprenti', 'entreprise']
+// No admin_of: an admin promotes an existing member from the settings page
+const TEAM_ROLES = ['gestionnaire', 'commercial', 'formateur']
 
 interface InviteBody {
   email: string
-  role: InviteRole
-  target_id: string // beneficiary_id for apprenant/apprenti, contact_id for entreprise
+  role: string
+  // beneficiary_id for apprenant/apprenti, contact_id for entreprise, trainer_id for formateur
+  target_id?: string
   first_name?: string
   last_name?: string
 }
@@ -49,13 +53,13 @@ serve(async (req) => {
   // Ensure the caller is a staff member of some organization
   const { data: callerProfile, error: profileErr } = await admin
     .from('profiles')
-    .select('id, organization_id, role')
+    .select('id, organization_id, role, is_active')
     .eq('id', userData.user.id)
     .single()
   if (profileErr || !callerProfile || !callerProfile.organization_id) {
     return json(403, { error: 'caller has no organization' })
   }
-  if (!['admin_of', 'gestionnaire', 'commercial'].includes(callerProfile.role)) {
+  if (callerProfile.is_active === false || !['admin_of', 'gestionnaire', 'commercial'].includes(callerProfile.role)) {
     return json(403, { error: 'only staff members can invite users' })
   }
 
@@ -66,29 +70,40 @@ serve(async (req) => {
   } catch {
     return json(400, { error: 'invalid JSON body' })
   }
-  if (!body.email || !body.role || !body.target_id) {
-    return json(400, { error: 'email, role and target_id are required' })
+  const isPortalRole = PORTAL_ROLES.includes(body.role)
+  if (!isPortalRole && !TEAM_ROLES.includes(body.role)) {
+    return json(400, { error: 'unknown or forbidden role' })
   }
-
-  // Staff accounts are never created here: any staff member can call this function
-  if (!['apprenant', 'apprenti', 'entreprise'].includes(body.role)) {
-    return json(400, { error: 'role must be apprenant, apprenti or entreprise' })
+  if (!isPortalRole && callerProfile.role !== 'admin_of') {
+    return json(403, { error: 'only an administrator can invite a colleague' })
+  }
+  const needsTarget = isPortalRole || body.role === 'formateur'
+  if (!body.email || (needsTarget && !body.target_id)) {
+    return json(400, { error: 'email and target_id are required' })
   }
 
   // Map role → table/column for linking
   const isBeneficiary = body.role === 'apprenant' || body.role === 'apprenti'
-  const tableName = isBeneficiary ? 'beneficiaries' : 'contacts'
-  const linkColumn = isBeneficiary ? 'beneficiary_id' : 'contact_id'
-  const profileLinkColumn = isBeneficiary ? 'profile_id' : 'user_id'
+  const tableName = isBeneficiary ? 'beneficiaries' : body.role === 'formateur' ? 'trainers' : 'contacts'
+  const profileLinkColumn = body.role === 'entreprise' ? 'user_id' : 'profile_id'
+  const profileLink = isBeneficiary
+    ? { beneficiary_id: body.target_id }
+    : body.role === 'entreprise'
+      ? { contact_id: body.target_id }
+      : {}
 
   // Verify the target belongs to the caller's organization
-  const { data: target, error: targetErr } = await admin
-    .from(tableName)
-    .select('id, organization_id, first_name, last_name, email')
-    .eq('id', body.target_id)
-    .maybeSingle()
-  if (targetErr || !target || target.organization_id !== callerProfile.organization_id) {
-    return json(404, { error: 'target not found in your organization' })
+  let target = { first_name: '', last_name: '' }
+  if (needsTarget) {
+    const { data, error: targetErr } = await admin
+      .from(tableName)
+      .select('id, organization_id, first_name, last_name')
+      .eq('id', body.target_id)
+      .maybeSingle()
+    if (targetErr || !data || data.organization_id !== callerProfile.organization_id) {
+      return json(404, { error: 'target not found in your organization' })
+    }
+    target = data
   }
 
   // Check if a user with this email already exists
@@ -111,8 +126,9 @@ serve(async (req) => {
       .maybeSingle()
     if (existingErr) return json(500, { error: 'could not check the existing account' })
     const isPortalUser =
+      isPortalRole &&
       existingProfile?.organization_id === callerProfile.organization_id &&
-      ['apprenant', 'apprenti', 'entreprise'].includes(existingProfile.role)
+      PORTAL_ROLES.includes(existingProfile.role)
     if (existingProfile?.organization_id && !isPortalUser) {
       return json(409, { error: 'Cette adresse email est déjà utilisée par un autre compte' })
     }
@@ -143,7 +159,7 @@ serve(async (req) => {
         email: body.email,
         first_name: body.first_name ?? target.first_name ?? '',
         last_name: body.last_name ?? target.last_name ?? '',
-        [linkColumn]: body.target_id,
+        ...profileLink,
         invited_at: new Date().toISOString(),
         invited_by: callerProfile.id,
       },
@@ -152,11 +168,13 @@ serve(async (req) => {
   if (upsertErr) return json(500, { error: `profile upsert failed: ${upsertErr.message}` })
 
   // Reverse-link on the target row
-  const { error: linkErr } = await admin
-    .from(tableName)
-    .update({ [profileLinkColumn]: userId })
-    .eq('id', body.target_id)
-  if (linkErr) return json(500, { error: `target link failed: ${linkErr.message}` })
+  if (needsTarget) {
+    const { error: linkErr } = await admin
+      .from(tableName)
+      .update({ [profileLinkColumn]: userId })
+      .eq('id', body.target_id)
+    if (linkErr) return json(500, { error: `target link failed: ${linkErr.message}` })
+  }
 
   return json(200, {
     ok: true,

@@ -10,6 +10,7 @@ import { QUALIFICATION_LEVELS } from '@/lib/constants'
 import { useBeneficiary, useUpdateBeneficiary } from '../hooks/use-beneficiaries'
 import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
 import { BeneficiaryForm } from '../components/BeneficiaryForm'
+import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { useInviteUser } from '@/features/shared/hooks/use-invite-user'
 
 export function BeneficiaryDetailPage() {
@@ -277,6 +278,11 @@ export function BeneficiaryDetailPage() {
             </Card>
           )}
         </div>
+
+        <DocumentsCard
+          filter={{ beneficiary_id: beneficiary.id }}
+          hint="Visibles aussi par le bénéficiaire, dans son espace."
+        />
 
         <Card>
           <CardHeader>

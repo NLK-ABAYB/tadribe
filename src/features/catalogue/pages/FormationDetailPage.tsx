@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
 import { useFormation, useUpdateFormation, useDeleteFormation } from '../hooks/use-formations'
 import { FormationForm } from '../components/FormationForm'
+import { ProgramCard } from '../components/ProgramCard'
 
 export function FormationDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -228,6 +229,8 @@ export function FormationDetailPage() {
             </CardContent>
           </Card>
         </div>
+
+        <ProgramCard formation={formation} />
 
         <Card>
           <CardHeader>
