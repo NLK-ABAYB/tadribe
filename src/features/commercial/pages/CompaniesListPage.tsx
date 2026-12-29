@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Building2, Search, Loader2 } from 'lucide-react'
+import { Download, Plus, Building2, Upload, Search, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,9 @@ import { Badge } from '@/components/ui/badge'
 import { useCompanies, useCreateCompany } from '../hooks/use-companies'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CompanyForm } from '../components/CompanyForm'
+import { CsvImportCard } from '../components/CsvImportCard'
+import { exportCompanies, useCsvImport } from '../hooks/use-csv'
+import { COMPANY_COLUMNS } from '../lib/csv-import'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 
 export function CompaniesListPage() {
@@ -17,6 +20,8 @@ export function CompaniesListPage() {
   const createCompany = useCreateCompany()
   const [showForm, setShowForm] = useState(false)
   const [search, setSearch] = useState('')
+  const [importing, setImporting] = useState(false)
+  const csv = useCsvImport()
 
   const filtered = companies?.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -47,10 +52,20 @@ export function CompaniesListPage() {
             Gérez vos entreprises clientes et leurs contacts
           </p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nouvelle entreprise
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setImporting(true)}>
+            <Upload className="mr-2 h-4 w-4" />
+            Importer
+          </Button>
+          <Button variant="outline" onClick={exportCompanies}>
+            <Download className="mr-2 h-4 w-4" />
+            Exporter
+          </Button>
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nouvelle entreprise
+          </Button>
+        </div>
       </div>
 
       {showForm && (
@@ -65,6 +80,17 @@ export function CompaniesListPage() {
             />
           </CardContent>
         </Card>
+      )}
+
+      {importing && (
+        <CsvImportCard
+          title="Importer des entreprises"
+          columns={COMPANY_COLUMNS}
+          required={['name']}
+          prepare={csv.prepareCompanies}
+          save={csv.saveCompanies}
+          onClose={() => setImporting(false)}
+        />
       )}
 
       <div className="relative">

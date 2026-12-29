@@ -65,6 +65,11 @@ export interface ScoringInput {
   recentWatch: Record<Enums<'watch_category'>, number>
   activeSubcontractors: number
   subcontractorsInOrder: number
+  /** Enrollments whose needs analysis asks for an adaptation, and those that got one. */
+  adaptationsNeeded: number
+  adaptationsDone: number
+  /** Null when the reader may not see the whole team's trainings. */
+  team: { members: number; trained: number } | null
 }
 
 export function computeIndicators(input: ScoringInput): Indicator[] {
@@ -160,6 +165,20 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
       ],
     },
     {
+      id: 10,
+      criterion: 3,
+      title: 'Adaptation et suivi des parcours',
+      score: input.adaptationsNeeded > 0 ? pct(input.adaptationsDone, input.adaptationsNeeded) : 100,
+      status: 'partiel',
+      evidence:
+        input.adaptationsNeeded > 0
+          ? `${input.adaptationsDone}/${input.adaptationsNeeded} demandes d'aménagement suivies d'une adaptation en place`
+          : 'Aucun aménagement demandé dans les analyses des besoins',
+      details: 'Contenus, rythme, supports et accompagnement adaptés à chaque bénéficiaire.',
+      weight: 1,
+      actions: ['Enregistrer l\'adaptation mise en place dans chaque inscription concernée'],
+    },
+    {
       id: 12,
       criterion: 4,
       title: 'Émargement et assiduité',
@@ -187,6 +206,21 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
         'Archiver les CV et certifications dans la GED',
       ],
     },
+    ...(input.team
+      ? [
+          {
+            id: 22,
+            criterion: 5,
+            title: 'Développement des compétences de l\'équipe',
+            score: pct(input.team.trained, input.team.members),
+            status: 'partiel',
+            evidence: `${input.team.trained}/${input.team.members} membres de l'équipe formés sur 24 mois`,
+            details: 'Formations suivies, entretiens professionnels, échanges de pratiques.',
+            weight: 1,
+            actions: ['Noter les formations, webinaires et échanges de pratiques de chaque membre de l\'équipe'],
+          } satisfies Indicator,
+        ]
+      : []),
     ...[
       { id: 23, title: 'Veille légale et réglementaire', count: input.recentWatch.legale, topic: 'légale' },
       { id: 24, title: 'Veille sur les métiers et compétences', count: input.recentWatch.metiers, topic: 'métiers' },

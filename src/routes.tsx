@@ -97,6 +97,7 @@ const PublicSurveyPage = lazyNamed(() => import('@/features/evaluations/pages/Pu
 // Qualité
 const ComplaintsPage = lazyNamed(() => import('@/features/quality/pages/ComplaintsPage'), 'ComplaintsPage')
 const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/ComplaintDetailPage'), 'ComplaintDetailPage')
+const TeamPage = lazyNamed(() => import('@/features/team/pages/TeamPage'), 'TeamPage')
 const QualityReviewsPage = lazyNamed(() => import('@/features/quality/pages/QualityReviewsPage'), 'QualityReviewsPage')
 const SubcontractorsPage = lazyNamed(() => import('@/features/subcontractors/pages/SubcontractorsPage'), 'SubcontractorsPage')
 const SubcontractorDetailPage = lazyNamed(() => import('@/features/subcontractors/pages/SubcontractorDetailPage'), 'SubcontractorDetailPage')
@@ -258,6 +259,7 @@ export const router = createBrowserRouter([
       { path: 'reclamations', element: <ComplaintsPage /> },
       { path: 'reclamations/:id', element: <ComplaintDetailPage /> },
       { path: 'ameliorations', element: <ImprovementActionsPage /> },
+      { path: 'equipe', element: <TeamPage /> },
       { path: 'revues', element: <QualityReviewsPage /> },
       { path: 'sous-traitants', element: <SubcontractorsPage /> },
       { path: 'sous-traitants/:id', element: <SubcontractorDetailPage /> },

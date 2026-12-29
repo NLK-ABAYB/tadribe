@@ -6,14 +6,14 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { useTrainer, useTrainerCompetencies, useUpdateTrainer } from '../hooks/use-trainers'
+import { useTrainer, useUpdateTrainer } from '../hooks/use-trainers'
+import { CompetenciesCard } from '../components/CompetenciesCard'
 import { TrainerForm } from '../components/TrainerForm'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 
 export function TrainerDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: trainer, isLoading } = useTrainer(id)
-  const { data: competencies } = useTrainerCompetencies(id)
   const updateTrainer = useUpdateTrainer()
   const [editing, setEditing] = useState(false)
 
@@ -150,27 +150,7 @@ export function TrainerDetailPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Compétences validées (Ind. 21)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {competencies?.length ? (
-                <div className="space-y-2">
-                  {competencies.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between text-sm">
-                      <span>{c.formations?.title ?? 'Formation'}</span>
-                      <Badge variant={c.validated ? 'success' : 'outline'}>
-                        {c.validated ? 'Validée' : 'En attente'}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">Aucune compétence enregistrée</p>
-              )}
-            </CardContent>
-          </Card>
+          <CompetenciesCard trainerId={trainer.id} />
 
           {trainer.bio && (
             <Card className="md:col-span-2">

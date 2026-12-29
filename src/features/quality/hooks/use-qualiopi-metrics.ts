@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useAuthContext } from '@/features/auth/auth-context'
 import { supabase } from '@/lib/supabase'
 import { toIsoDay } from '@/lib/dates'
 import { isInOrder } from '@/features/subcontractors/lib/subcontractors'
@@ -9,7 +10,7 @@ import type { ScoringInput } from '../lib/scoring'
  * feature hooks already expose (formations, trainers, enrollments, evaluations).
  */
 export interface QualiopiMetrics
-  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder'> {
+  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'team'> {
   attendancesCount: number
   enrollmentsWithAttendance: number
   disabilityConsentCount: number
@@ -20,12 +21,15 @@ export interface QualiopiMetrics
 }
 
 export function useQualiopiMetrics(orgId: string | null | undefined) {
+  const { profile } = useAuthContext()
+  const seesTeam = profile?.role === 'admin_of' || profile?.role === 'gestionnaire'
   return useQuery({
-    queryKey: ['qualiopi-metrics', orgId],
+    queryKey: ['qualiopi-metrics', orgId, seesTeam],
     queryFn: async (): Promise<QualiopiMetrics> => {
       const now = new Date()
       const today = toIsoDay(now)
       const yearAgo = toIsoDay(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()))
+      const twoYearsAgo = toIsoDay(new Date(now.getFullYear() - 2, now.getMonth(), now.getDate()))
       const [
         attRes,
         enrAttRes,
@@ -36,6 +40,10 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         improvRes,
         watchRes,
         subcontractorsRes,
+        needsRes,
+        adaptationsRes,
+        membersRes,
+        trainingRes,
       ] = await Promise.all([
         supabase.from('attendances').select('id', { count: 'exact', head: true }),
         supabase.from('attendances').select('enrollment_id', { count: 'exact', head: false }),
@@ -53,6 +61,15 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         supabase.from('improvement_actions').select('id', { count: 'exact', head: true }),
         supabase.from('watch_entries').select('category').gte('recorded_at', yearAgo),
         supabase.from('subcontractors').select('*').eq('is_active', true),
+        supabase.from('needs_analyses').select('enrollment_id').not('adaptations', 'is', null),
+        supabase.from('individual_adaptations').select('enrollment_id').not('implemented_at', 'is', null),
+        supabase
+          .from('profiles')
+          .select('id')
+          .eq('organization_id', orgId!)
+          .eq('is_active', true)
+          .in('role', ['admin_of', 'gestionnaire', 'commercial', 'formateur']),
+        supabase.from('staff_training').select('profile_id').gte('start_date', twoYearsAgo).lte('start_date', today),
       ])
 
       // For enrollments with at least one attendance, deduplicate client-side —
@@ -66,7 +83,15 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       for (const { category } of watchRes.data ?? []) recentWatch[category] += 1
       const subcontractors = subcontractorsRes.data ?? []
 
+      const adapted = new Set((adaptationsRes.data ?? []).map((a) => a.enrollment_id))
+      const needs = needsRes.data ?? []
+      const trained = new Set((trainingRes.data ?? []).map((t) => t.profile_id))
+      const members = membersRes.data ?? []
+
       return {
+        adaptationsNeeded: needs.length,
+        adaptationsDone: needs.filter((n) => adapted.has(n.enrollment_id)).length,
+        team: seesTeam ? { members: members.length, trained: members.filter((m) => trained.has(m.id)).length } : null,
         recentWatch,
         activeSubcontractors: subcontractors.length,
         subcontractorsInOrder: subcontractors.filter((s) => isInOrder(s, today)).length,

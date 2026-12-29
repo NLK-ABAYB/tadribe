@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Pencil, Trash2, Loader2 } from 'lucide-react'
+import { Copy, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
-import { useFormation, useUpdateFormation, useDeleteFormation } from '../hooks/use-formations'
+import { useCreateFormation, useFormation, useUpdateFormation, useDeleteFormation } from '../hooks/use-formations'
+import { copyFormation } from '../lib/copy-formation'
 import { FormationForm } from '../components/FormationForm'
 import { ProgramCard } from '../components/ProgramCard'
 
@@ -17,6 +18,7 @@ export function FormationDetailPage() {
   const { data: formation, isLoading } = useFormation(id)
   const updateFormation = useUpdateFormation()
   const deleteFormation = useDeleteFormation()
+  const createFormation = useCreateFormation()
   const [editing, setEditing] = useState(false)
 
   if (isLoading) {
@@ -42,6 +44,17 @@ export function FormationDetailPage() {
       setEditing(false)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Une erreur est survenue')
+    }
+  }
+
+  async function handleDuplicate() {
+    if (!formation) return
+    try {
+      const copy = await createFormation.mutateAsync(copyFormation(formation))
+      toast.success('Formation dupliquée. Adaptez son titre et son contenu.')
+      navigate(`/dashboard/formations/${copy.id}`)
+    } catch {
+      toast.error('La formation n’a pas été dupliquée')
     }
   }
 
@@ -77,6 +90,10 @@ export function FormationDetailPage() {
           <Button variant="outline" size="sm" onClick={() => setEditing(!editing)}>
             <Pencil className="mr-2 h-4 w-4" />
             {editing ? 'Annuler' : 'Modifier'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleDuplicate} disabled={createFormation.isPending}>
+            <Copy className="mr-2 h-4 w-4" />
+            Dupliquer
           </Button>
           <Button variant="destructive" size="sm" onClick={handleDelete}>
             <Trash2 className="mr-2 h-4 w-4" />

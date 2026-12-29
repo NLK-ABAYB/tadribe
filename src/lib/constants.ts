@@ -232,3 +232,21 @@ export const REMINDER_CHANNELS = {
   telephone: 'Téléphone',
   courrier: 'Courrier',
 } as const
+
+export const ADAPTATION_TYPES = {
+  rythme: 'Rythme et horaires',
+  contenu: 'Contenu et niveau',
+  support: 'Supports pédagogiques',
+  materiel: 'Matériel et logiciels',
+  accessibilite: 'Accessibilité et handicap',
+  accompagnement: 'Accompagnement individuel',
+  autre: 'Autre',
+} as const
+
+export const STAFF_TRAINING_TYPES = {
+  formation: 'Formation',
+  webinaire: 'Webinaire ou conférence',
+  certification: 'Certification',
+  echange: 'Échange de pratiques',
+  autre: 'Autre',
+} as const

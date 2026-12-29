@@ -561,3 +561,10 @@ tadribe/
 - [x] **Journal de veille** sur `/dashboard/veille` (ind. 23 à 25), **revues qualité** `/dashboard/revues` dont chaque décision peut devenir une action d'amélioration (`source_type = 'revue'`).
 - [x] **Relances de factures** : `RemindersCard` sur la facture, 3 niveaux, textes dans `invoicing/lib/reminders.ts`. L'indemnité de 40 € n'est citée que pour une entreprise.
 - [x] Tableau Qualiopi : 15 indicateurs suivis. Une facture est « en retard » d'après son échéance et son solde, jamais d'après son statut (rien ne pose `en_retard`).
+
+### Phase 26 : P1 parcours, équipe et données
+- [x] **Migration 038** : les adaptations individuelles ne sont lisibles que par l'équipe et le formateur de la session. Pour changer une règle RLS, préférer `ALTER POLICY` à `DROP` + `CREATE` (un `DROP` ou un `DELETE` déclenche une confirmation Supabase).
+- [x] **Adaptations** (ind. 10) sur la fiche inscription, **compétences** modifiables sur la fiche formateur (ind. 21), page `/dashboard/equipe` (ind. 22) : formations de l'équipe (administrateur et gestionnaire), entretiens (administrateur et personne concernée), formateurs validés par formation.
+- [x] **Import/export CSV** des entreprises et contacts : lecture dans `src/lib/csv.ts`, règles et doublons dans `commercial/lib/csv-import.ts`. Un import passe en un seul insert.
+- [x] **Duplication** d'une formation (`copyFormation()`) et d'une session avec ses créneaux. Alerte CV de formateur de plus d'un an.
+- [x] Tableau Qualiopi : 17 indicateurs suivis. Le 22 est masqué au commercial, qui ne voit pas les formations de ses collègues.

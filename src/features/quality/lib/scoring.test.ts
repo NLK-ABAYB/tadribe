@@ -25,6 +25,9 @@ function emptyInput(overrides: Partial<ScoringInput> = {}): ScoringInput {
     recentWatch: { legale: 0, metiers: 0, pedagogique: 0, technologique: 0 },
     activeSubcontractors: 0,
     subcontractorsInOrder: 0,
+    adaptationsNeeded: 0,
+    adaptationsDone: 0,
+    team: { members: 0, trained: 0 },
     ...overrides,
   }
 }
@@ -41,9 +44,13 @@ describe('statusOf', () => {
 })
 
 describe('computeIndicators', () => {
-  it('returns 15 indicators mapped to 7 RNQ criteria', () => {
+  it('leaves the team indicator out when the reader cannot see every training', () => {
+    expect(computeIndicators(emptyInput({ team: null })).some((i) => i.id === 22)).toBe(false)
+  })
+
+  it('returns 17 indicators mapped to 7 RNQ criteria', () => {
     const inds = computeIndicators(emptyInput())
-    expect(inds).toHaveLength(15)
+    expect(inds).toHaveLength(17)
     const criteriaCovered = new Set(inds.map((i) => i.criterion))
     expect([...criteriaCovered].sort()).toEqual([1, 2, 3, 4, 5, 6, 7])
   })

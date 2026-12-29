@@ -28,6 +28,7 @@ import {
   FolderOpen,
   Handshake,
   UsersRound,
+  Lightbulb,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -111,6 +112,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       items: [
         { label: 'Évaluations', href: '/dashboard/evaluations', icon: Star },
         { label: 'Qualiopi', href: '/dashboard/qualiopi', icon: Shield },
+        { label: 'Compétences équipe', href: '/dashboard/equipe', icon: Lightbulb },
         { label: 'Réclamations', href: '/dashboard/reclamations', icon: MessageSquareWarning },
         { label: 'Améliorations', href: '/dashboard/ameliorations', icon: TrendingUp },
         { label: 'Revues qualité', href: '/dashboard/revues', icon: UsersRound },

@@ -143,7 +143,7 @@ export function LandingPage() {
                 Avant l’auditeur, c’est vous qui voyez ce qui manque
               </h2>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-primary-foreground/85">
-                Tadribe suit 11 indicateurs du référentiel Qualiopi à partir de vos données réelles, répartis sur les
+                Tadribe suit 17 indicateurs du référentiel Qualiopi à partir de vos données réelles, répartis sur les
                 7 critères. Pour chacun, vous savez où vous en êtes et quoi faire ensuite.
               </p>
             </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Loader2, MapPin, User, Calendar, Clock, Users, Video, ClipboardCheck, ClipboardList, FileText, Pencil, X, CalendarPlus } from 'lucide-react'
+import { Loader2, MapPin, User, Calendar, Clock, Users, Video, ClipboardCheck, ClipboardList, FileText, Pencil, X, CalendarPlus, Copy } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { useSession, useUpdateSession } from '../hooks/use-sessions'
 import { useSessionSlots } from '@/features/attendance/hooks/use-attendance'
 import { buildICalendar, icsFilename, type ICalEvent } from '@/features/calendar/lib/ical'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
+import { DuplicateSessionCard } from '../components/DuplicateSessionCard'
 import { SessionForm, type SessionFormData } from '../components/SessionForm'
 import { SESSION_STATUSES } from '@/lib/constants'
 import type { SessionStatus } from '@/lib/types/database'
@@ -35,6 +36,7 @@ export function SessionDetailPage() {
   const { data: slots } = useSessionSlots(id)
   const updateSession = useUpdateSession()
   const [editing, setEditing] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
 
   function handleDownloadICS() {
     if (!session) return
@@ -196,8 +198,16 @@ export function SessionDetailPage() {
             <CalendarPlus className="mr-2 h-4 w-4" />
             .ics
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setDuplicating(true)} disabled={!slots}>
+            <Copy className="mr-2 h-4 w-4" />
+            Dupliquer
+          </Button>
         </div>
       </div>
+
+      {duplicating && slots && (
+        <DuplicateSessionCard session={session} slots={slots} onClose={() => setDuplicating(false)} />
+      )}
 
       {editing && (
         <Card>

@@ -54,6 +54,7 @@ export function useDashboardStats() {
       const weekEnd = endOfWeek(now)
       const monthStart = startOfMonth(now)
       const monthEnd = endOfMonth(now)
+      const yearAgo = toIsoDay(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()))
 
       const [
         companiesRes,
@@ -69,6 +70,7 @@ export function useDashboardStats() {
         complaintsRes,
         lateActionsRes,
         coldSurveysRes,
+        recentCvsRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
@@ -77,7 +79,7 @@ export function useDashboardStats() {
         supabase.from('invoices').select('id, invoice_type, status, total_ttc, amount_paid, due_date'),
         supabase.from('invoices').select('id, invoice_type, amount_paid').gte('payment_date', monthStart).lte('payment_date', monthEnd),
         supabase.from('formations').select('id, is_active'),
-        supabase.from('trainers').select('id'),
+        supabase.from('trainers').select('id, is_active, cv_updated_at'),
         supabase.from('beneficiaries').select('id'),
         supabase.from('funding_dossiers').select('id, status, amount_requested, amount_granted'),
         supabase.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'ouvert'),
@@ -92,6 +94,7 @@ export function useDashboardStats() {
           .eq('eval_type', 'satisfaction_froid')
           .eq('is_active', true)
           .lte('scheduled_date', toIsoDay(now)),
+        supabase.from('documents').select('trainer_id').eq('document_type', 'cv_formateur').gte('created_at', yearAgo),
       ])
 
       const companies = companiesRes.data ?? []
@@ -137,6 +140,17 @@ export function useDashboardStats() {
         alertes.push({
           label: `${coldSurveys} questionnaire${coldSurveys > 1 ? 's' : ''} à froid à envoyer`,
           href: '/dashboard/evaluations?type=satisfaction_froid',
+        })
+      }
+      // Without this answer every CV would look outdated.
+      const recentCvs = recentCvsRes.data && new Set(recentCvsRes.data.map((d) => d.trainer_id))
+      const oldCvs = recentCvs
+        ? trainers.filter((t) => t.is_active !== false && !recentCvs.has(t.id) && (t.cv_updated_at ?? '') < yearAgo).length
+        : 0
+      if (oldCvs > 0) {
+        alertes.push({
+          label: `${oldCvs} CV de formateur${oldCvs > 1 ? 's' : ''} à mettre à jour (plus d’un an ou absent)`,
+          href: '/dashboard/formateurs',
         })
       }
       const sessionsEnCours = sessions.filter((s) => s.status === 'en_cours')

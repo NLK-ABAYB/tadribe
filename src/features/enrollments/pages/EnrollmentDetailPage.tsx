@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { AdaptationsCard } from '../components/AdaptationsCard'
 import { NeedsAnalysisCard } from '../components/NeedsAnalysisCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
 import { ConvocationPDF } from '@/features/documents/templates/ConvocationPDF'
@@ -353,6 +354,8 @@ export function EnrollmentDetailPage() {
       </div>
 
       <NeedsAnalysisCard enrollmentId={enrollment.id} />
+
+      <AdaptationsCard enrollmentId={enrollment.id} />
 
       <DocumentsCard
         filter={{ enrollment_id: enrollment.id }}

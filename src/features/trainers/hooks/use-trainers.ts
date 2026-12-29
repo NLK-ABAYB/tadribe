@@ -90,3 +90,31 @@ export function useUpdateTrainer() {
     },
   })
 }
+
+export function useSaveCompetency() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (competency: TablesInsert<'trainer_competencies'>) => {
+      const { error } = await supabase
+        .from('trainer_competencies')
+        .upsert(competency, { onConflict: 'trainer_id,formation_id' })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trainer-competencies'] })
+    },
+  })
+}
+
+export function useAllCompetencies() {
+  return useQuery({
+    queryKey: ['trainer-competencies'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('trainer_competencies')
+        .select('formation_id, validated, trainers:trainer_id (id, first_name, last_name, is_active)')
+      if (error) throw error
+      return data
+    },
+  })
+}

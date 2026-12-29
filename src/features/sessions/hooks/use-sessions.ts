@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { addDays } from '@/lib/dates'
 import { supabase } from '@/lib/supabase'
 import type { Tables, TablesInsert, TablesUpdate, Json } from '@/types/supabase'
 
@@ -85,5 +86,56 @@ export function useUpdateSession() {
       queryClient.invalidateQueries({ queryKey: ['sessions'] })
       queryClient.invalidateQueries({ queryKey: ['sessions', variables.id] })
     },
+  })
+}
+
+interface DuplicateSessionInput {
+  session: Session
+  slots: Tables<'session_slots'>[]
+  /** Days between the original start date and the new one. */
+  shift: number
+}
+
+export function useDuplicateSession() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ session, slots, shift }: DuplicateSessionInput) => {
+      const { data, error } = await supabase
+        .from('sessions')
+        .insert({
+          organization_id: session.organization_id,
+          formation_id: session.formation_id,
+          trainer_id: session.trainer_id,
+          location_id: session.location_id,
+          coordinator_id: session.coordinator_id,
+          is_remote: session.is_remote,
+          remote_url: session.remote_url,
+          min_participants: session.min_participants,
+          max_participants: session.max_participants,
+          notes: session.notes,
+          start_date: addDays(session.start_date, shift),
+          end_date: addDays(session.end_date, shift),
+          status: 'planifiee',
+        })
+        .select('id')
+        .single()
+      if (error) throw error
+      if (slots.length === 0) return { id: data.id, slotsCopied: true }
+
+      const { error: slotsError } = await supabase.from('session_slots').insert(
+        slots.map(({ slot_date, start_time, end_time, period, topic, trainer_id, location_id }) => ({
+          session_id: data.id,
+          slot_date: addDays(slot_date, shift),
+          start_time,
+          end_time,
+          period,
+          topic,
+          trainer_id,
+          location_id,
+        })),
+      )
+      return { id: data.id, slotsCopied: !slotsError }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sessions'] }),
   })
 }
