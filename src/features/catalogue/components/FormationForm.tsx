@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull, optionalNumber } from '@/lib/form'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
 import type { Formation } from '@/lib/types/database'
 
@@ -15,15 +16,15 @@ const formationSchema = z.object({
   objectives: z.string(),
   prerequisites: z.string().nullable().or(z.literal('')),
   target_audience: z.string().nullable().or(z.literal('')),
-  duration_hours: z.coerce.number().min(0).nullable().or(z.literal('')),
-  duration_days: z.coerce.number().min(0).nullable().or(z.literal('')),
+  duration_hours: optionalNumber,
+  duration_days: optionalNumber,
   modality: z.string().nullable().or(z.literal('')),
   teaching_methods: z.string().nullable().or(z.literal('')),
   assessment_methods: z.string().nullable().or(z.literal('')),
   accessibility: z.string().nullable().or(z.literal('')),
   access_delay: z.string().nullable().or(z.literal('')),
-  price_ht: z.coerce.number().min(0).nullable().or(z.literal('')),
-  price_per_hour: z.coerce.number().min(0).nullable().or(z.literal('')),
+  price_ht: optionalNumber,
+  price_per_hour: optionalNumber,
   is_cpf_eligible: z.boolean(),
   mcf_id: z.string().nullable().or(z.literal('')),
   pedagogical_scenario: z.string().nullable().or(z.literal('')),
@@ -43,7 +44,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormationFormData>({
+  } = useForm<z.input<typeof formationSchema>, unknown, FormationFormData>({
     resolver: zodResolver(formationSchema),
     defaultValues: {
       title: defaultValues?.title ?? '',
@@ -68,7 +69,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
   })
 
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit({ ...data, objectives: data.objectives ? data.objectives.split('\n').filter(Boolean) : [] }))} className="space-y-6">
+    <form onSubmit={handleSubmit((data) => onSubmit({ ...emptyToNull(data), objectives: data.objectives ? data.objectives.split('\n').filter(Boolean) : [] }))} className="space-y-6">
       {/* Informations générales */}
       <fieldset className="space-y-4">
         <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">

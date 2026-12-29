@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull, optionalNumber } from '@/lib/form'
 import type { Company } from '@/lib/types/database'
 
 const companySchema = z.object({
@@ -15,7 +16,7 @@ const companySchema = z.object({
   phone: z.string().nullable().or(z.literal('')),
   website: z.string().nullable().or(z.literal('')),
   naf_code: z.string().nullable().or(z.literal('')),
-  workforce_size: z.coerce.number().int().nonnegative().nullable().or(z.literal('')),
+  workforce_size: optionalNumber,
   idcc: z.string().nullable().or(z.literal('')),
   notes: z.string().nullable().or(z.literal('')),
 })
@@ -33,7 +34,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CompanyFormData>({
+  } = useForm<z.input<typeof companySchema>, unknown, CompanyFormData>({
     resolver: zodResolver(companySchema),
     defaultValues: {
       name: defaultValues?.name ?? '',
@@ -50,7 +51,7 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
   })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit((data) => onSubmit(emptyToNull(data)))} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Nom de l'entreprise *</Label>

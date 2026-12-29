@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull } from '@/lib/form'
 import type { Contact } from '@/lib/types/database'
 
 const contactSchema = z.object({
@@ -46,7 +47,7 @@ export function ContactForm({ defaultValues, onSubmit, isSubmitting }: ContactFo
   })
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit((data) => onSubmit(emptyToNull(data)))} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="first_name">Prénom *</Label>

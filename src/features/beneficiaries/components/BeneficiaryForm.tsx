@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull } from '@/lib/form'
 import { QUALIFICATION_LEVELS } from '@/lib/constants'
 import { useCompanies } from '@/features/commercial/hooks/use-companies'
 import type { Beneficiary } from '@/lib/types/database'
@@ -75,7 +76,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
   const isApprentice = watch('is_apprentice')
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit((data) => onSubmit(emptyToNull(data)))} className="space-y-6">
       {/* Identité */}
       <fieldset className="space-y-4">
         <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">

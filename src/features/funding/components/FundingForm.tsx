@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull, optionalNumber } from '@/lib/form'
 import { FUNDING_TYPES, FUNDING_STATUSES } from '@/lib/constants'
 import { useBeneficiaries } from '@/features/beneficiaries/hooks/use-beneficiaries'
 import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
@@ -18,17 +19,17 @@ const fundingSchema = z.object({
   company_id: z.string().nullable().or(z.literal('')),
   funder_name: z.string().nullable().or(z.literal('')),
   funder_reference: z.string().nullable().or(z.literal('')),
-  amount_requested: z.coerce.number().min(0).nullable().or(z.literal('')),
-  amount_granted: z.coerce.number().min(0).nullable().or(z.literal('')),
-  amount_paid: z.coerce.number().min(0).nullable().or(z.literal('')),
-  remainder_beneficiary: z.coerce.number().min(0).nullable().or(z.literal('')),
-  remainder_company: z.coerce.number().min(0).nullable().or(z.literal('')),
+  amount_requested: optionalNumber,
+  amount_granted: optionalNumber,
+  amount_paid: optionalNumber,
+  remainder_beneficiary: optionalNumber,
+  remainder_company: optionalNumber,
   is_subrogation: z.boolean(),
   submitted_at: z.string().nullable().or(z.literal('')),
   deadline_date: z.string().nullable().or(z.literal('')),
   decision_date: z.string().nullable().or(z.literal('')),
   cpf_dossier_id: z.string().nullable().or(z.literal('')),
-  cpf_reste_charge: z.coerce.number().min(0).nullable().or(z.literal('')),
+  cpf_reste_charge: optionalNumber,
   notes: z.string().nullable().or(z.literal('')),
 })
 
@@ -50,7 +51,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<FundingFormData>({
+  } = useForm<z.input<typeof fundingSchema>, unknown, FundingFormData>({
     resolver: zodResolver(fundingSchema),
     defaultValues: {
       funding_type: defaultValues?.funding_type ?? '',
@@ -78,8 +79,19 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
   const fundingType = watch('funding_type')
   const isCpf = fundingType === 'cpf'
 
+  function submit(data: FundingFormData) {
+    const enrollment = enrollments?.find((e) => e.id === data.enrollment_id)
+    return onSubmit(
+      emptyToNull({
+        ...data,
+        beneficiary_id: data.beneficiary_id || enrollment?.beneficiary_id || null,
+        company_id: data.company_id || enrollment?.company_id || null,
+      }),
+    )
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(submit)} className="space-y-6">
       {/* Type et statut */}
       <fieldset className="space-y-4">
         <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">

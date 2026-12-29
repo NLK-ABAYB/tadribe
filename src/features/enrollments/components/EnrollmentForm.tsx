@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull } from '@/lib/form'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useBeneficiaries } from '@/features/beneficiaries/hooks/use-beneficiaries'
 import { useSessions } from '@/features/sessions/hooks/use-sessions'
@@ -51,8 +52,13 @@ export function EnrollmentForm({ defaultValues, sessionId, onSubmit, isSubmittin
     },
   })
 
+  function submit(data: EnrollmentFormData) {
+    const beneficiary = beneficiaries?.find((b) => b.id === data.beneficiary_id)
+    return onSubmit(emptyToNull({ ...data, company_id: data.company_id || beneficiary?.company_id || null }))
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(submit)} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="session_id">Session *</Label>

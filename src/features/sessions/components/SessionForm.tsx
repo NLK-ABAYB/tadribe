@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { optionalNumber } from '@/lib/form'
 import { useTrainers } from '@/features/trainers/hooks/use-trainers'
 import { useLocations, useCreateLocation } from '../hooks/use-locations'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -21,8 +22,8 @@ const schema = z.object({
   coordinator_id: z.string().optional(),
   is_remote: z.boolean().optional(),
   remote_url: z.string().optional(),
-  min_participants: z.coerce.number().min(0).optional(),
-  max_participants: z.coerce.number().min(0).optional(),
+  min_participants: optionalNumber,
+  max_participants: optionalNumber,
   notes: z.string().optional(),
 })
 
@@ -55,7 +56,7 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
     control,
     setValue,
     formState: { errors },
-  } = useForm<SessionFormData>({
+  } = useForm<z.input<typeof schema>, unknown, SessionFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       code: '',

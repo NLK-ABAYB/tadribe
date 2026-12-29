@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { emptyToNull, optionalNumber } from '@/lib/form'
 import type { Trainer } from '@/lib/types/database'
 
 const trainerSchema = z.object({
@@ -20,8 +21,8 @@ const trainerSchema = z.object({
   is_internal: z.boolean(),
   specialties: z.string(),
   certifications: z.string(),
-  hourly_rate: z.coerce.number().min(0).nullable().or(z.literal('')),
-  daily_rate: z.coerce.number().min(0).nullable().or(z.literal('')),
+  hourly_rate: optionalNumber,
+  daily_rate: optionalNumber,
   bio: z.string().nullable().or(z.literal('')),
 })
 
@@ -39,7 +40,7 @@ export function TrainerForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<TrainerFormData>({
+  } = useForm<z.input<typeof trainerSchema>, unknown, TrainerFormData>({
     resolver: zodResolver(trainerSchema),
     defaultValues: {
       first_name: defaultValues?.first_name ?? '',
@@ -68,7 +69,7 @@ export function TrainerForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
 
   return (
     <form onSubmit={handleSubmit((data) => onSubmit({
-      ...data,
+      ...emptyToNull(data),
       specialties: data.specialties ? data.specialties.split('\n').filter(Boolean) : [],
       certifications: data.certifications
         ? data.certifications
