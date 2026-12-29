@@ -10,6 +10,7 @@ export interface FundingDossierWithRelations extends FundingDossier {
   enrollments: {
     sessions: {
       code: string | null
+      start_date: string
       formations: { title: string } | null
     } | null
   } | null
@@ -26,7 +27,7 @@ export function useFundingDossiers() {
           beneficiaries:beneficiary_id (first_name, last_name),
           companies:company_id (name),
           enrollments:enrollment_id (
-            sessions:session_id (code, formations:formation_id (title))
+            sessions:session_id (code, start_date, formations:formation_id (title))
           )
         `)
         .order('created_at', { ascending: false })
@@ -47,7 +48,7 @@ export function useFundingDossier(id: string | undefined) {
           beneficiaries:beneficiary_id (first_name, last_name),
           companies:company_id (name),
           enrollments:enrollment_id (
-            sessions:session_id (code, formations:formation_id (title))
+            sessions:session_id (code, start_date, formations:formation_id (title))
           )
         `)
         .eq('id', id!)

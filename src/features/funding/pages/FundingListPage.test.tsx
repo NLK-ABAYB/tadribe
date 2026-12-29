@@ -59,7 +59,7 @@ function makeDossier(overrides: Partial<FundingDossierWithRelations> = {}): Fund
     updated_at: '2026-04-01T00:00:00Z',
     beneficiaries: { first_name: 'Alice', last_name: 'Durand' },
     companies: { name: 'ACME' },
-    enrollments: { sessions: { code: 'S-2026-01', formations: { title: 'Qualiopi Essentials' } } },
+    enrollments: { sessions: { code: 'S-2026-01', start_date: '2026-05-04', formations: { title: 'Qualiopi Essentials' } } },
     ...overrides,
   }
 }
@@ -125,7 +125,7 @@ describe('FundingListPage', () => {
           status: 'accorde',
           funder_reference: 'CPF-999',
           beneficiaries: { first_name: 'Bob', last_name: 'Leroy' },
-          enrollments: { sessions: { code: 'S-2026-02', formations: { title: 'RGPD Formations' } } },
+          enrollments: { sessions: { code: 'S-2026-02', start_date: '2026-05-04', formations: { title: 'RGPD Formations' } } },
         }),
       ],
       isLoading: false,
@@ -162,7 +162,7 @@ describe('FundingListPage', () => {
         makeDossier({
           id: 'fund-2',
           beneficiaries: { first_name: 'Bob', last_name: 'Leroy' },
-          enrollments: { sessions: { code: 'S-2', formations: { title: 'RGPD' } } },
+          enrollments: { sessions: { code: 'S-2', start_date: '2026-05-04', formations: { title: 'RGPD' } } },
         }),
       ],
       isLoading: false,

@@ -14,6 +14,59 @@ export type Database = {
   }
   public: {
     Tables: {
+      absence_reminders: {
+        Row: {
+          channel: string
+          created_at: string
+          enrollment_id: string
+          id: string
+          organization_id: string
+          sent_by: string | null
+          sent_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel: string
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          organization_id: string
+          sent_by?: string | null
+          sent_on?: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          organization_id?: string
+          sent_by?: string | null
+          sent_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "absence_reminders_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absence_reminders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "absence_reminders_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       apprentice_visits: {
         Row: {
           apprentice_present: boolean | null
@@ -486,6 +539,7 @@ export type Database = {
           france_competences_url: string | null
           id: string
           level: number | null
+          organization_id: string | null
           outcomes: string | null
           pathways: string | null
           registry: string
@@ -503,6 +557,7 @@ export type Database = {
           france_competences_url?: string | null
           id?: string
           level?: number | null
+          organization_id?: string | null
           outcomes?: string | null
           pathways?: string | null
           registry: string
@@ -519,6 +574,7 @@ export type Database = {
           france_competences_url?: string | null
           id?: string
           level?: number | null
+          organization_id?: string | null
           outcomes?: string | null
           pathways?: string | null
           registry?: string
@@ -526,7 +582,15 @@ export type Database = {
           updated_at?: string | null
           valid_until?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "certifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       companies: {
         Row: {

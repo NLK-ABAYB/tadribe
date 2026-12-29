@@ -3,6 +3,8 @@ import { useAuthContext } from '@/features/auth/auth-context'
 import { supabase } from '@/lib/supabase'
 import { toIsoDay } from '@/lib/dates'
 import { isInOrder } from '@/features/subcontractors/lib/subcontractors'
+import { coverage, readBlocks, readMapping } from '@/features/catalogue/lib/certification'
+import { readProgram } from '@/features/catalogue/lib/program'
 import type { ScoringInput } from '../lib/scoring'
 
 /**
@@ -10,7 +12,7 @@ import type { ScoringInput } from '../lib/scoring'
  * feature hooks already expose (formations, trainers, enrollments, evaluations).
  */
 export interface QualiopiMetrics
-  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'finishedEnrollments' | 'assessedEnrollments' | 'team'> {
+  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'certifyingFormations' | 'alignedFormations' | 'finishedEnrollments' | 'assessedEnrollments' | 'team'> {
   attendancesCount: number
   enrollmentsWithAttendance: number
   disabilityConsentCount: number
@@ -46,6 +48,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         trainingRes,
         finishedRes,
         assessedRes,
+        certifyingRes,
       ] = await Promise.all([
         supabase.from('attendances').select('id', { count: 'exact', head: true }),
         supabase.from('attendances').select('enrollment_id', { count: 'exact', head: false }),
@@ -77,6 +80,10 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           .from('evaluation_responses')
           .select('beneficiary_id, evaluations!inner (session_id, eval_type)')
           .in('evaluations.eval_type', ['formative', 'sommative']),
+        supabase
+          .from('formations')
+          .select('program_content, certification_mapping, certifications!inner (blocks)')
+          .eq('is_active', true),
       ])
 
       // For enrollments with at least one attendance, deduplicate client-side —
@@ -98,7 +105,18 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const assessed = new Set((assessedRes.data ?? []).map((r) => `${r.evaluations.session_id}|${r.beneficiary_id}`))
       const finished = finishedRes.data ?? []
 
+      const certifying = certifyingRes.data ?? []
+
       return {
+        certifyingFormations: certifying.length,
+        alignedFormations: certifying.filter(
+          (f) =>
+            coverage(
+              readBlocks(f.certifications.blocks),
+              readMapping(f.certification_mapping),
+              readProgram(f.program_content),
+            ).complete,
+        ).length,
         finishedEnrollments: finished.length,
         assessedEnrollments: finished.filter((e) => assessed.has(`${e.session_id}|${e.beneficiary_id}`)).length,
         adaptationsNeeded: needs.length,

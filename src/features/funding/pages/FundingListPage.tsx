@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { FUNDING_TYPES, FUNDING_STATUSES } from '@/lib/constants'
 import { useFundingDossiers, useCreateFundingDossier } from '../hooks/use-funding'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { FundingOverview } from '../components/FundingOverview'
 import { FundingForm } from '../components/FundingForm'
 import type { FundingStatus, FundingType } from '@/lib/types/database'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
@@ -95,13 +96,13 @@ export function FundingListPage() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-xs font-medium text-muted-foreground uppercase">Accordé</p>
-            <p className="text-2xl font-bold text-green-600">{fmt.format(totalGranted)}</p>
+            <p className="text-2xl font-bold">{fmt.format(totalGranted)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-xs font-medium text-muted-foreground uppercase">Encaissé</p>
-            <p className="text-2xl font-bold text-blue-600">{fmt.format(totalPaid)}</p>
+            <p className="text-2xl font-bold">{fmt.format(totalPaid)}</p>
           </CardContent>
         </Card>
       </div>
@@ -120,6 +121,8 @@ export function FundingListPage() {
           </CardContent>
         </Card>
       )}
+
+      {dossiers && <FundingOverview dossiers={dossiers} />}
 
       {/* Filters */}
       <div className="flex gap-4 flex-wrap">

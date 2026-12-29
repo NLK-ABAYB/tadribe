@@ -574,3 +574,11 @@ tadribe/
 - [x] **Quiz** (ind. 8 et 11) : question `type: 'choice'`, réponse = index de l'option. Le corrigé est dans `evaluation_answer_keys`, jamais dans `evaluations.questions` que les apprenants lisent. La note sur 100 est calculée par trigger. Questions et corrigé s'enregistrent par la RPC `save_quiz`, refusée après la première réponse.
 - [x] **Statistiques** `/dashboard/statistiques` : CA HT par mois, formation, client et financeur ; prévisionnel et conversion ; satisfaction par formation et formateur. Calculs dans `statistics/lib/statistics.ts`.
 - [x] Tableau Qualiopi : 18 indicateurs suivis (ajout du 11). Le nombre est aussi écrit sur la landing.
+
+### Phase 28 : P1 certifications, absences et financements
+- [x] **Champs vides** : PostgreSQL refuse `''` pour une date ou un identifiant. Tout formulaire passe par `emptyToNull()` et `optionalNumber` (`src/lib/form.ts`) ; `z.coerce.number()` seul transforme un champ vide en 0.
+- [x] **Migration 040** : `certifications.organization_id` (NULL = référentiel commun, modifiable par migration seulement), table `absence_reminders`.
+- [x] **Certifications** `/dashboard/certifications` (ind. 7) : blocs et compétences saisis par l'organisme. `CertificationCard` relie chaque compétence aux modules du programme dans `formations.certification_mapping` (clé `skillKey()`, valeur = titres de modules : renommer un module défait le lien).
+- [x] **Absences** `/dashboard/absences` : relances à J+1, J+3 et J+7 faites à la main et enregistrées, signalement au financeur. Une absence est clôturée quand `absence_reason` est rempli, justifiée ou non.
+- [x] **Financements** : dossiers à déposer sous 14 jours (`toFile()`, à défaut de date limite : début de session), reste à recevoir et délai de réponse par financeur.
+- [x] Tableau Qualiopi : 19 indicateurs suivis (ajout du 7).

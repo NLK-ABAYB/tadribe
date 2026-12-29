@@ -68,6 +68,9 @@ export interface ScoringInput {
   /** Enrollments whose needs analysis asks for an adaptation, and those that got one. */
   adaptationsNeeded: number
   adaptationsDone: number
+  /** Formations leading to a certification, and those whose programme covers all its skills. */
+  certifyingFormations: number
+  alignedFormations: number
   /** Finished enrollments, and those with an answered formative or final quiz. */
   finishedEnrollments: number
   assessedEnrollments: number
@@ -138,6 +141,20 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
       details: 'Scénario pédagogique, méthodes mobilisées, assemblage cohérent.',
       weight: 1,
       actions: ['Créer au moins une formation avec programme et méthodes'],
+    },
+    {
+      id: 7,
+      criterion: 2,
+      title: 'Adéquation aux exigences de la certification',
+      score: input.certifyingFormations > 0 ? pct(input.alignedFormations, input.certifyingFormations) : 100,
+      status: 'partiel',
+      evidence:
+        input.certifyingFormations > 0
+          ? `${input.alignedFormations}/${input.certifyingFormations} formations certifiantes couvrent tout leur référentiel`
+          : 'Aucune formation certifiante déclarée',
+      details: 'Chaque compétence du référentiel RNCP ou RS est enseignée par au moins un module du programme.',
+      weight: 2,
+      actions: ['Relier chaque compétence de la certification à un module sur la fiche formation'],
     },
     {
       id: 8,

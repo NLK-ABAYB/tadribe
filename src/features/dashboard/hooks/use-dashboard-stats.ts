@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { toIsoDay } from '@/lib/dates'
+import { followUps } from '@/features/attendance/lib/absences'
+import { toFile } from '@/features/funding/lib/funding'
 import { holdsSeat } from '@/features/sessions/lib/seats'
 import { amountDue, signed } from '@/features/invoicing/lib/calculations'
 
@@ -73,6 +75,8 @@ export function useDashboardStats() {
         coldSurveysRes,
         recentCvsRes,
         waitlistRes,
+        absencesRes,
+        absenceRemindersRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
@@ -83,7 +87,9 @@ export function useDashboardStats() {
         supabase.from('formations').select('id, is_active'),
         supabase.from('trainers').select('id, is_active, cv_updated_at'),
         supabase.from('beneficiaries').select('id'),
-        supabase.from('funding_dossiers').select('id, status, amount_requested, amount_granted'),
+        supabase
+          .from('funding_dossiers')
+          .select('id, status, amount_requested, amount_granted, deadline_date, enrollments (sessions (start_date))'),
         supabase.from('complaints').select('id', { count: 'exact', head: true }).eq('status', 'ouvert'),
         supabase
           .from('improvement_actions')
@@ -98,6 +104,12 @@ export function useDashboardStats() {
           .lte('scheduled_date', toIsoDay(now)),
         supabase.from('documents').select('trainer_id').eq('document_type', 'cv_formateur').gte('created_at', yearAgo),
         supabase.from('session_waitlist').select('session_id').eq('status', 'en_attente'),
+        supabase
+          .from('attendances')
+          .select('id, enrollment_id, absence_reason, session_slots!inner (slot_date)')
+          .eq('is_present', false)
+          .is('absence_reason', null),
+        supabase.from('absence_reminders').select('enrollment_id, sent_on'),
       ])
 
       const companies = companiesRes.data ?? []
@@ -122,6 +134,22 @@ export function useDashboardStats() {
         alertes.push({
           label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,
           href: '/dashboard/paiements',
+        })
+      }
+      const toRemind = absenceRemindersRes.data
+        ? followUps(absencesRes.data ?? [], absenceRemindersRes.data, toIsoDay(now)).filter((f) => f.isDue).length
+        : 0
+      if (toRemind > 0) {
+        alertes.push({
+          label: `${toRemind} absent${toRemind > 1 ? 's' : ''} à relancer`,
+          href: '/dashboard/absences',
+        })
+      }
+      const dossiersToFile = toFile(funding, toIsoDay(now)).length
+      if (dossiersToFile > 0) {
+        alertes.push({
+          label: `${dossiersToFile} dossier${dossiersToFile > 1 ? 's' : ''} de financement à déposer sous 14 jours`,
+          href: '/dashboard/financements',
         })
       }
       const newComplaints = complaintsRes.count ?? 0

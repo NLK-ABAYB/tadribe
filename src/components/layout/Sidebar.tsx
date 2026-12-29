@@ -30,6 +30,8 @@ import {
   UsersRound,
   Lightbulb,
   ChartColumn,
+  BadgeCheck,
+  UserX,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -90,6 +92,8 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Catalogue', href: '/dashboard/formations', icon: BookOpen },
         { label: 'Planning', href: '/dashboard/planning', icon: CalendarRange },
         { label: 'Sessions', href: '/dashboard/sessions', icon: CalendarDays },
+        { label: 'Absences', href: '/dashboard/absences', icon: UserX },
+        { label: 'Certifications', href: '/dashboard/certifications', icon: BadgeCheck },
         { label: 'Lieux', href: '/dashboard/lieux', icon: MapPin },
         { label: 'Formateurs', href: '/dashboard/formateurs', icon: UserCheck },
         { label: 'Sous-traitants', href: '/dashboard/sous-traitants', icon: Handshake },
