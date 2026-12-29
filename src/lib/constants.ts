@@ -200,6 +200,8 @@ export const DOCUMENT_TYPES = {
   diplome: 'Diplôme',
   accord_prise_en_charge: 'Accord de prise en charge',
   bpf: 'Bilan pédagogique et financier',
+  contrat_sous_traitance: 'Contrat de sous-traitance',
+  charte_qualite: 'Charte qualité',
   autre: 'Autre',
 } as const
 
@@ -210,4 +212,23 @@ export const PAYMENT_METHODS = {
   prelevement: 'Prélèvement',
   especes: 'Espèces',
   autre: 'Autre',
+} as const
+
+export const WATCH_CATEGORIES = {
+  legale: 'Légale et réglementaire',
+  metiers: 'Métiers et compétences',
+  pedagogique: 'Pédagogique',
+  technologique: 'Technologique',
+} as const
+
+export const REMINDER_LEVELS = {
+  1: 'Première relance',
+  2: 'Deuxième relance',
+  3: 'Mise en demeure',
+} as const
+
+export const REMINDER_CHANNELS = {
+  email: 'Email',
+  telephone: 'Téléphone',
+  courrier: 'Courrier',
 } as const

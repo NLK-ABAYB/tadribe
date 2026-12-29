@@ -4,17 +4,26 @@ import { Loader2, Wallet } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select } from '@/components/ui/select'
-import { PAYMENT_METHODS } from '@/lib/constants'
+import { PAYMENT_METHODS, REMINDER_LEVELS } from '@/lib/constants'
 import { formatDay, toIsoDay } from '@/lib/dates'
+import type { Tables } from '@/types/supabase'
 import { useInvoices } from '../hooks/use-invoices'
+import { useLastReminders } from '../hooks/use-reminders'
 import { useAllPayments } from '../hooks/use-payments'
 import { amountDue, formatEuros, signed } from '../lib/calculations'
+
+function describeReminder(reminder: Tables<'payment_reminders'> | undefined): string {
+  if (!reminder) return ', pas encore relancée'
+  const level = REMINDER_LEVELS[reminder.reminder_level as keyof typeof REMINDER_LEVELS] ?? 'Relance'
+  return `, ${level.toLowerCase()} le ${formatDay(reminder.sent_at)}`
+}
 
 export function PaymentsPage() {
   const currentYear = new Date().getFullYear()
   const [year, setYear] = useState(currentYear)
   const { data: payments, isLoading, isError } = useAllPayments(year)
   const { data: invoices } = useInvoices()
+  const { data: reminders } = useLastReminders()
 
   const today = toIsoDay(new Date())
   const overdue = (invoices ?? [])
@@ -59,7 +68,9 @@ export function PaymentsPage() {
                   <Link to={`/dashboard/factures/${invoice.id}`} className="font-medium text-primary hover:underline">
                     {invoice.invoice_number}
                   </Link>
-                  <span className="text-muted-foreground">Échéance le {formatDay(invoice.due_date)}</span>
+                  <span className="text-muted-foreground">Échéance le {formatDay(invoice.due_date)}
+                    {reminders && describeReminder(reminders[invoice.id])}
+                  </span>
                   <span className="font-medium">{formatEuros(amountDue(invoice))}</span>
                 </li>
               ))}

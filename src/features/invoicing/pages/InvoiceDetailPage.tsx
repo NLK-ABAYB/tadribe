@@ -14,6 +14,7 @@ import { useAuthContext } from '@/features/auth/auth-context'
 import { useInvoice, useInvoiceLines, useUpdateInvoice } from '../hooks/use-invoices'
 import { usePayments, useCreatePayment } from '../hooks/use-payments'
 import { InvoiceWorkflow } from '../components/InvoiceWorkflow'
+import { RemindersCard } from '../components/RemindersCard'
 import { InvoicePDF } from '../templates/InvoicePDF'
 import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
@@ -427,6 +428,8 @@ export function InvoiceDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      <RemindersCard invoice={invoice} buildPdfBlob={buildInvoicePdfBlob} />
 
       {/* Legal mentions */}
       {(invoice.nda_mention || invoice.tva_mention) && (

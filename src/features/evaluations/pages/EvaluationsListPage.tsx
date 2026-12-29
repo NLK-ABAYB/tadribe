@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Star, Search, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,8 @@ export function EvaluationsListPage() {
   const navigate = useNavigate()
   const [showForm, setShowForm] = useState(false)
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState<string>('')
+  const [searchParams] = useSearchParams()
+  const [typeFilter, setTypeFilter] = useState(searchParams.get('type') ?? '')
 
   const filtered = evaluations?.filter((e) => {
     const term = search.toLowerCase()

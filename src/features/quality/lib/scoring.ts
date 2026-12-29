@@ -5,7 +5,7 @@
  * Pure functions, no hooks — reusable from the page, the PDF export, and tests.
  */
 
-import type { Tables } from '@/types/supabase'
+import type { Enums, Tables } from '@/types/supabase'
 
 export type IndicatorStatus = 'conforme' | 'partiel' | 'non_conforme'
 
@@ -61,6 +61,10 @@ export interface ScoringInput {
   complaintsResolvedCount: number
   complaintsCount: number
   improvementActionsCount: number
+  /** Watch entries of the last 12 months, by category. */
+  recentWatch: Record<Enums<'watch_category'>, number>
+  activeSubcontractors: number
+  subcontractorsInOrder: number
 }
 
 export function computeIndicators(input: ScoringInput): Indicator[] {
@@ -183,6 +187,26 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
         'Archiver les CV et certifications dans la GED',
       ],
     },
+    ...[
+      { id: 23, title: 'Veille légale et réglementaire', count: input.recentWatch.legale, topic: 'légale' },
+      { id: 24, title: 'Veille sur les métiers et compétences', count: input.recentWatch.metiers, topic: 'métiers' },
+      {
+        id: 25,
+        title: 'Veille pédagogique et technologique',
+        count: input.recentWatch.pedagogique + input.recentWatch.technologique,
+        topic: 'pédagogique ou technologique',
+      },
+    ].map(({ id, title, count, topic }): Indicator => ({
+      id,
+      criterion: 6,
+      title,
+      score: count > 0 ? 100 : 0,
+      status: 'partiel',
+      evidence: `${count} note${count > 1 ? 's' : ''} de veille sur 12 mois`,
+      details: 'Veille tenue à jour et exploitée dans les formations.',
+      weight: 1,
+      actions: [`Ajouter une note de veille ${topic} et ce qu'elle change pour vous`],
+    })),
     {
       id: 26,
       criterion: 6,
@@ -199,6 +223,20 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
         'Nommer un référent handicap dans les paramètres',
         'Recueillir le consentement RGPD lors du renseignement du handicap',
       ],
+    },
+    {
+      id: 27,
+      criterion: 6,
+      title: 'Sous-traitance',
+      score: input.activeSubcontractors > 0 ? pct(input.subcontractorsInOrder, input.activeSubcontractors) : 100,
+      status: 'partiel',
+      evidence:
+        input.activeSubcontractors > 0
+          ? `${input.subcontractorsInOrder}/${input.activeSubcontractors} sous-traitants avec charte, contrat en cours et évaluation`
+          : 'Aucun sous-traitant enregistré',
+      details: 'Le donneur d\'ordre s\'assure que ses sous-traitants respectent le référentiel.',
+      weight: 1,
+      actions: ['Faire signer la charte qualité, tenir le contrat à jour et évaluer chaque sous-traitant'],
     },
     {
       id: 30,

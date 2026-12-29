@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { VeilleReglementairePage } from './VeilleReglementairePage'
+
+vi.mock('../components/WatchJournal', () => ({ WatchJournal: () => null }))
 
 function renderPage() {
   return render(

@@ -3,6 +3,7 @@ import { Search, ExternalLink, Clock, Tag, BookOpen, Scale, Shield, Landmark } f
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
+import { WatchJournal } from '../components/WatchJournal'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 
 interface VeilleItem {
@@ -108,8 +109,8 @@ const VEILLE_ITEMS: VeilleItem[] = [
     title: 'Bilan Pédagogique et Financier (BPF)',
     category: 'reglementation',
     source: 'DREETS',
-    date: '2026-04-30',
-    summary: 'Déclaration annuelle obligatoire avant le 30 avril. Recense l\'activité de formation de l\'année N-1 : nombre de stagiaires, heures, CA, types d\'actions.',
+    date: '2026-05-31',
+    summary: 'Déclaration annuelle obligatoire avant le 31 mai. Recense l\'activité de formation de l\'année N-1 : nombre de stagiaires, heures, CA, types d\'actions.',
     impact: 'critique',
     tags: ['BPF', 'DREETS', 'Déclaration annuelle'],
   },
@@ -164,6 +165,15 @@ export function VeilleReglementairePage() {
         </h1>
         <p className="text-muted-foreground">
           Suivi des évolutions réglementaires, Qualiopi et financements
+        </p>
+      </div>
+
+      <WatchJournal />
+
+      <div>
+        <h2 className="text-xl font-semibold">Repères réglementaires</h2>
+        <p className="text-sm text-muted-foreground">
+          Textes de base fournis par Tadribe. Ils ne remplacent pas votre propre veille.
         </p>
       </div>
 

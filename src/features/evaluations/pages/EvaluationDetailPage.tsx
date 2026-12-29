@@ -96,8 +96,10 @@ export function EvaluationDetailPage() {
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                 <LinkQRCode url={surveyUrl} size={150} filename="satisfaction.png" />
                 <p className="max-w-prose text-sm text-muted-foreground">
-                  Projetez ce QR code en fin de formation ou envoyez le lien aux participants. Les réponses sont anonymes
-                  et ne demandent pas de compte.
+                  {evaluation.eval_type === 'satisfaction_froid'
+                    ? 'Envoyez ce lien aux participants environ trois mois après la formation.'
+                    : 'Projetez ce QR code en fin de formation ou envoyez le lien aux participants.'}{' '}
+                  Les réponses sont anonymes et ne demandent pas de compte.
                 </p>
               </div>
             )}

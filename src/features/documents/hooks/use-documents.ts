@@ -6,7 +6,7 @@ import { downloadName, extensionOf, mimeTypeOf } from '../lib/files'
 type Document = Tables<'documents'>
 
 export type DocumentLink = Partial<
-  Pick<Document, 'session_id' | 'enrollment_id' | 'beneficiary_id' | 'company_id' | 'trainer_id' | 'funding_dossier_id'>
+  Pick<Document, 'session_id' | 'enrollment_id' | 'beneficiary_id' | 'company_id' | 'trainer_id' | 'funding_dossier_id' | 'subcontractor_id'>
 >
 
 export interface DocumentWithLinks extends Document {
@@ -14,6 +14,7 @@ export interface DocumentWithLinks extends Document {
   beneficiaries: { first_name: string; last_name: string } | null
   companies: { name: string } | null
   trainers: { first_name: string; last_name: string } | null
+  subcontractors: { name: string } | null
 }
 
 export function useDocuments(filter?: DocumentLink) {
@@ -27,7 +28,8 @@ export function useDocuments(filter?: DocumentLink) {
           sessions:session_id (code, formations:formation_id (title)),
           beneficiaries:beneficiary_id (first_name, last_name),
           companies:company_id (name),
-          trainers:trainer_id (first_name, last_name)
+          trainers:trainer_id (first_name, last_name),
+          subcontractors:subcontractor_id (name)
         `)
         .order('created_at', { ascending: false })
       for (const [column, value] of Object.entries(filter ?? {})) {

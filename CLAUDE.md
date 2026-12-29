@@ -554,3 +554,10 @@ tadribe/
 - [x] **Invitation de collaborateurs et de formateurs** (administrateur uniquement) : passe par `invite-user`.
 - [x] **Migration 036** : `is_active = false` retire réellement les accès (les fonctions RLS ignorent les profils inactifs). `opcos` et `certifications`, communs à tous les organismes, ne se modifient que par migration.
 - `fetchAll()` (`src/lib/fetch-all.ts`) pour toute lecture qui peut dépasser 1000 lignes.
+
+### Phase 25 : P1 qualité et relances
+- [x] **Migration 037** : terminer une session crée aussi l'enquête à froid, prévue 3 mois après (envoi du lien à la main, alerte « À traiter » à échéance). `documents.subcontractor_id`, table `subcontractor_evaluations` (un trigger recopie la dernière note sur `subcontractors`).
+- [x] **Sous-traitants** `/dashboard/sous-traitants` (ind. 27) : « en règle » = charte, contrat en cours et évaluation (`missingItems()`).
+- [x] **Journal de veille** sur `/dashboard/veille` (ind. 23 à 25), **revues qualité** `/dashboard/revues` dont chaque décision peut devenir une action d'amélioration (`source_type = 'revue'`).
+- [x] **Relances de factures** : `RemindersCard` sur la facture, 3 niveaux, textes dans `invoicing/lib/reminders.ts`. L'indemnité de 40 € n'est citée que pour une entreprise.
+- [x] Tableau Qualiopi : 15 indicateurs suivis. Une facture est « en retard » d'après son échéance et son solde, jamais d'après son statut (rien ne pose `en_retard`).

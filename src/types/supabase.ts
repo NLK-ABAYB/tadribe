@@ -1054,6 +1054,7 @@ export type Database = {
           organization_id: string
           session_id: string | null
           signed_at: string | null
+          subcontractor_id: string | null
           title: string
           trainer_id: string | null
           uploaded_by: string | null
@@ -1077,6 +1078,7 @@ export type Database = {
           organization_id: string
           session_id?: string | null
           signed_at?: string | null
+          subcontractor_id?: string | null
           title: string
           trainer_id?: string | null
           uploaded_by?: string | null
@@ -1099,6 +1101,7 @@ export type Database = {
           organization_id?: string
           session_id?: string | null
           signed_at?: string | null
+          subcontractor_id?: string | null
           title?: string
           trainer_id?: string | null
           uploaded_by?: string | null
@@ -1152,6 +1155,13 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_subcontractor_id_fkey"
+            columns: ["subcontractor_id"]
+            isOneToOne: false
+            referencedRelation: "subcontractors"
             referencedColumns: ["id"]
           },
           {
@@ -3478,6 +3488,62 @@ export type Database = {
           },
         ]
       }
+      subcontractor_evaluations: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          evaluated_at: string
+          evaluated_by: string | null
+          id: string
+          score: number
+          session_id: string | null
+          subcontractor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          evaluated_at?: string
+          evaluated_by?: string | null
+          id?: string
+          score: number
+          session_id?: string | null
+          subcontractor_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          evaluated_at?: string
+          evaluated_by?: string | null
+          id?: string
+          score?: number
+          session_id?: string | null
+          subcontractor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subcontractor_evaluations_evaluated_by_fkey"
+            columns: ["evaluated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subcontractor_evaluations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subcontractor_evaluations_subcontractor_id_fkey"
+            columns: ["subcontractor_id"]
+            isOneToOne: false
+            referencedRelation: "subcontractors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subcontractors: {
         Row: {
           company_id: string | null
@@ -3971,6 +4037,8 @@ export type Database = {
         | "accord_prise_en_charge"
         | "bpf"
         | "autre"
+        | "contrat_sous_traitance"
+        | "charte_qualite"
       email_event_type: "open" | "click" | "bounce" | "complaint"
       eval_type:
         | "positionnement"
@@ -4226,6 +4294,8 @@ export const Constants = {
         "accord_prise_en_charge",
         "bpf",
         "autre",
+        "contrat_sous_traitance",
+        "charte_qualite",
       ],
       email_event_type: ["open", "click", "bounce", "complaint"],
       eval_type: [

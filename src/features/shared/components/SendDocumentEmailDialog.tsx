@@ -24,6 +24,8 @@ interface SendDocumentEmailDialogProps {
    * document type exposes. When no template is picked, the dialog ignores this.
    */
   variables?: Record<string, unknown>
+  /** Runs once the email has left. */
+  onSent?: () => void
 }
 
 export function SendDocumentEmailDialog({
@@ -37,6 +39,7 @@ export function SendDocumentEmailDialog({
   defaultSubject,
   defaultBody,
   variables,
+  onSent,
 }: SendDocumentEmailDialogProps) {
   const sendEmail = useSendDocumentEmail()
   const { data: templates } = useEmailTemplates(documentType)
@@ -109,6 +112,7 @@ export function SendDocumentEmailDialog({
         variables: templateId ? variables : undefined,
       })
       toast.success('Email envoyé')
+      onSent?.()
       onClose()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Erreur lors de l'envoi")

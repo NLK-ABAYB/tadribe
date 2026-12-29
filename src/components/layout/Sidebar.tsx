@@ -26,6 +26,8 @@ import {
   Mail,
   Banknote,
   FolderOpen,
+  Handshake,
+  UsersRound,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -87,6 +89,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Sessions', href: '/dashboard/sessions', icon: CalendarDays },
         { label: 'Lieux', href: '/dashboard/lieux', icon: MapPin },
         { label: 'Formateurs', href: '/dashboard/formateurs', icon: UserCheck },
+        { label: 'Sous-traitants', href: '/dashboard/sous-traitants', icon: Handshake },
         { label: 'Bénéficiaires', href: '/dashboard/beneficiaires', icon: GraduationCap },
         { label: 'Inscriptions', href: '/dashboard/inscriptions', icon: ClipboardList },
       ],
@@ -110,6 +113,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Qualiopi', href: '/dashboard/qualiopi', icon: Shield },
         { label: 'Réclamations', href: '/dashboard/reclamations', icon: MessageSquareWarning },
         { label: 'Améliorations', href: '/dashboard/ameliorations', icon: TrendingUp },
+        { label: 'Revues qualité', href: '/dashboard/revues', icon: UsersRound },
         { label: 'BPF', href: '/dashboard/bpf', icon: FileSpreadsheet },
         { label: 'Veille', href: '/dashboard/veille', icon: Eye },
         { label: 'Audit trail', href: '/dashboard/audit', icon: ShieldCheck },

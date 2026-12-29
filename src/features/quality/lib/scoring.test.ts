@@ -22,6 +22,9 @@ function emptyInput(overrides: Partial<ScoringInput> = {}): ScoringInput {
     complaintsResolvedCount: 0,
     complaintsCount: 0,
     improvementActionsCount: 0,
+    recentWatch: { legale: 0, metiers: 0, pedagogique: 0, technologique: 0 },
+    activeSubcontractors: 0,
+    subcontractorsInOrder: 0,
     ...overrides,
   }
 }
@@ -38,9 +41,9 @@ describe('statusOf', () => {
 })
 
 describe('computeIndicators', () => {
-  it('returns 11 indicators mapped to 7 RNQ criteria', () => {
+  it('returns 15 indicators mapped to 7 RNQ criteria', () => {
     const inds = computeIndicators(emptyInput())
-    expect(inds).toHaveLength(11)
+    expect(inds).toHaveLength(15)
     const criteriaCovered = new Set(inds.map((i) => i.criterion))
     expect([...criteriaCovered].sort()).toEqual([1, 2, 3, 4, 5, 6, 7])
   })
@@ -50,6 +53,21 @@ describe('computeIndicators', () => {
     const ind26 = inds.find((i) => i.id === 26)
     expect(ind26?.score).toBe(100)
     expect(ind26?.status).toBe('conforme')
+  })
+
+  it('counts pedagogical and technological watch together for ind.25', () => {
+    const inds = computeIndicators(
+      emptyInput({ recentWatch: { legale: 0, metiers: 0, pedagogique: 0, technologique: 1 } }),
+    )
+    expect(inds.find((i) => i.id === 25)?.status).toBe('conforme')
+    expect(inds.find((i) => i.id === 23)?.status).toBe('non_conforme')
+  })
+
+  it('scores ind.27 on active subcontractors only', () => {
+    const score = (activeSubcontractors: number, subcontractorsInOrder: number) =>
+      computeIndicators(emptyInput({ activeSubcontractors, subcontractorsInOrder })).find((i) => i.id === 27)?.score
+    expect(score(0, 0)).toBe(100)
+    expect(score(4, 1)).toBe(25)
   })
 
   it('gives 0% to ind.1 when there are no formations at all', () => {
@@ -102,7 +120,7 @@ describe('computeIndicators', () => {
 })
 
 describe('groupByCriterion', () => {
-  it('groups the 11 indicators under their RNQ criterion with a weighted score', () => {
+  it('groups the indicators under their RNQ criterion with a weighted score', () => {
     const inds = computeIndicators(emptyInput())
     const groups = groupByCriterion(inds)
 

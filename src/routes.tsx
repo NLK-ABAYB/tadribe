@@ -97,6 +97,9 @@ const PublicSurveyPage = lazyNamed(() => import('@/features/evaluations/pages/Pu
 // Qualité
 const ComplaintsPage = lazyNamed(() => import('@/features/quality/pages/ComplaintsPage'), 'ComplaintsPage')
 const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/ComplaintDetailPage'), 'ComplaintDetailPage')
+const QualityReviewsPage = lazyNamed(() => import('@/features/quality/pages/QualityReviewsPage'), 'QualityReviewsPage')
+const SubcontractorsPage = lazyNamed(() => import('@/features/subcontractors/pages/SubcontractorsPage'), 'SubcontractorsPage')
+const SubcontractorDetailPage = lazyNamed(() => import('@/features/subcontractors/pages/SubcontractorDetailPage'), 'SubcontractorDetailPage')
 const ImprovementActionsPage = lazyNamed(() => import('@/features/quality/pages/ImprovementActionsPage'), 'ImprovementActionsPage')
 const QualiopiDashboardPage = lazyNamed(() => import('@/features/quality/pages/QualiopiDashboardPage'), 'QualiopiDashboardPage')
 const VeilleReglementairePage = lazyNamed(() => import('@/features/quality/pages/VeilleReglementairePage'), 'VeilleReglementairePage')
@@ -255,6 +258,9 @@ export const router = createBrowserRouter([
       { path: 'reclamations', element: <ComplaintsPage /> },
       { path: 'reclamations/:id', element: <ComplaintDetailPage /> },
       { path: 'ameliorations', element: <ImprovementActionsPage /> },
+      { path: 'revues', element: <QualityReviewsPage /> },
+      { path: 'sous-traitants', element: <SubcontractorsPage /> },
+      { path: 'sous-traitants/:id', element: <SubcontractorDetailPage /> },
 
       // Veille réglementaire
       { path: 'veille', element: <VeilleReglementairePage /> },

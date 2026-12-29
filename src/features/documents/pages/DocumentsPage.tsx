@@ -13,7 +13,7 @@ import { DocumentUploadForm } from '../components/DocumentUploadForm'
 import { useDocuments, type DocumentWithLinks } from '../hooks/use-documents'
 
 function linksOf(document: DocumentWithLinks): { to: string; label: string }[] {
-  const { sessions, beneficiaries, companies, trainers } = document
+  const { sessions, beneficiaries, companies, trainers, subcontractors } = document
   return [
     sessions && {
       to: `/dashboard/sessions/${document.session_id}`,
@@ -24,6 +24,10 @@ function linksOf(document: DocumentWithLinks): { to: string; label: string }[] {
       label: `${beneficiaries.first_name} ${beneficiaries.last_name}`,
     },
     companies && { to: `/dashboard/entreprises/${document.company_id}`, label: companies.name },
+    subcontractors && {
+      to: `/dashboard/sous-traitants/${document.subcontractor_id}`,
+      label: subcontractors.name,
+    },
     trainers && {
       to: `/dashboard/formateurs/${document.trainer_id}`,
       label: `${trainers.first_name} ${trainers.last_name}`,

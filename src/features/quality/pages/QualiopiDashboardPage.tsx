@@ -174,7 +174,7 @@ export function QualiopiDashboardPage() {
             Prêt pour l'audit Qualiopi
           </h1>
           <p className="text-muted-foreground">
-            Conformité au Référentiel National Qualité (7 critères, 11 indicateurs suivis sur 32)
+            Conformité au Référentiel National Qualité (7 critères, {indicators.length || 15} indicateurs suivis sur 32)
           </p>
         </div>
         <Button onClick={handleExportPDF} disabled={generating || !organization}>
@@ -189,7 +189,7 @@ export function QualiopiDashboardPage() {
 
       {/* Global score + status overview */}
       <div className="grid gap-4 md:grid-cols-4">
-        <Card className="md:col-span-2 flex items-center justify-between p-6">
+        <Card className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center md:col-span-2">
           <div>
             <p className="text-sm font-medium text-muted-foreground">Score global</p>
             <p className={`text-4xl font-bold mt-1 ${scoreColor(score)}`}>{verdict}</p>

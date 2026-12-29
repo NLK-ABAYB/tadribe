@@ -68,12 +68,13 @@ export function useDashboardStats() {
         fundingRes,
         complaintsRes,
         lateActionsRes,
+        coldSurveysRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
         supabase.from('sessions').select('id').gte('start_date', weekStart).lte('start_date', weekEnd),
         supabase.from('enrollments').select('id, status, session_id'),
-        supabase.from('invoices').select('id, invoice_type, status, total_ttc, amount_paid'),
+        supabase.from('invoices').select('id, invoice_type, status, total_ttc, amount_paid, due_date'),
         supabase.from('invoices').select('id, invoice_type, amount_paid').gte('payment_date', monthStart).lte('payment_date', monthEnd),
         supabase.from('formations').select('id, is_active'),
         supabase.from('trainers').select('id'),
@@ -85,6 +86,12 @@ export function useDashboardStats() {
           .select('id', { count: 'exact', head: true })
           .in('status', ['planifie', 'en_cours'])
           .lt('due_date', toIsoDay(now)),
+        supabase
+          .from('evaluations')
+          .select('id, evaluation_responses (id)')
+          .eq('eval_type', 'satisfaction_froid')
+          .eq('is_active', true)
+          .lte('scheduled_date', toIsoDay(now)),
       ])
 
       const companies = companiesRes.data ?? []
@@ -99,7 +106,7 @@ export function useDashboardStats() {
       const funding = fundingRes.data ?? []
 
       const unpaidInvoices = invoices.filter((i) => amountDue(i) > 0)
-      const lateInvoices = invoices.filter((i) => i.status === 'en_retard')
+      const lateInvoices = unpaidInvoices.filter((i) => i.due_date < toIsoDay(now))
 
       const caMoisEnCours = invoicesMonth.reduce((sum, i) => sum + signed(i, i.amount_paid), 0)
 
@@ -108,7 +115,7 @@ export function useDashboardStats() {
       if (lateInvoices.length > 0) {
         alertes.push({
           label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,
-          href: '/dashboard/factures',
+          href: '/dashboard/paiements',
         })
       }
       const newComplaints = complaintsRes.count ?? 0
@@ -123,6 +130,13 @@ export function useDashboardStats() {
         alertes.push({
           label: `${lateActions} action${lateActions > 1 ? 's' : ''} d’amélioration en retard`,
           href: '/dashboard/ameliorations',
+        })
+      }
+      const coldSurveys = (coldSurveysRes.data ?? []).filter((e) => e.evaluation_responses.length === 0).length
+      if (coldSurveys > 0) {
+        alertes.push({
+          label: `${coldSurveys} questionnaire${coldSurveys > 1 ? 's' : ''} à froid à envoyer`,
+          href: '/dashboard/evaluations?type=satisfaction_froid',
         })
       }
       const sessionsEnCours = sessions.filter((s) => s.status === 'en_cours')
