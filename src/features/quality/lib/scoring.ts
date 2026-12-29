@@ -68,6 +68,9 @@ export interface ScoringInput {
   /** Enrollments whose needs analysis asks for an adaptation, and those that got one. */
   adaptationsNeeded: number
   adaptationsDone: number
+  /** Finished enrollments, and those with an answered formative or final quiz. */
+  finishedEnrollments: number
+  assessedEnrollments: number
   /** Null when the reader may not see the whole team's trainings. */
   team: { members: number; trained: number } | null
 }
@@ -177,6 +180,20 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
       details: 'Contenus, rythme, supports et accompagnement adaptés à chaque bénéficiaire.',
       weight: 1,
       actions: ['Enregistrer l\'adaptation mise en place dans chaque inscription concernée'],
+    },
+    {
+      id: 11,
+      criterion: 3,
+      title: 'Évaluation de l\'atteinte des objectifs',
+      score: input.finishedEnrollments > 0 ? pct(input.assessedEnrollments, input.finishedEnrollments) : 100,
+      status: 'partiel',
+      evidence:
+        input.finishedEnrollments > 0
+          ? `${input.assessedEnrollments}/${input.finishedEnrollments} parcours terminés avec une évaluation des acquis`
+          : 'Aucun parcours terminé à ce jour',
+      details: 'Acquis évalués pendant ou à la fin de la formation, par quiz ou mise en situation.',
+      weight: 2,
+      actions: ['Créer une évaluation sommative pour chaque session et la faire remplir avant la fin'],
     },
     {
       id: 12,

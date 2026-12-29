@@ -9,7 +9,7 @@ import { formatDay, toIsoDay } from '@/lib/dates'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { SurveyForm } from '@/features/evaluations/components/SurveyForm'
 import { useSubmitResponse } from '@/features/evaluations/hooks/use-evaluations'
-import { parseQuestions, responseRating, type Answers, type Question } from '@/features/evaluations/lib/survey'
+import { formatScore, isQuiz, parseQuestions, responseRating, type Answers, type Question } from '@/features/evaluations/lib/survey'
 import { useMyBeneficiaryProfile, useMyEvaluations } from '../hooks/use-my-enrollments'
 
 export function LearnerEvaluationsPage() {
@@ -49,7 +49,7 @@ export function LearnerEvaluationsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Mes évaluations</h1>
-        <p className="text-muted-foreground">Questionnaires de satisfaction et positionnement</p>
+        <p className="text-muted-foreground">Quiz, positionnement et questionnaires de satisfaction</p>
       </div>
 
       {!evaluations?.length ? (
@@ -81,6 +81,9 @@ export function LearnerEvaluationsPage() {
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
                       <CheckCircle2 className="h-4 w-4 text-primary" />
                       Vous avez répondu, merci
+                      {isQuiz(questions) && evaluation.score !== null && (
+                        <strong className="font-semibold text-foreground">Résultat : {formatScore(evaluation.score)}</strong>
+                      )}
                     </p>
                   ) : questions.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Ce questionnaire est en préparation</p>

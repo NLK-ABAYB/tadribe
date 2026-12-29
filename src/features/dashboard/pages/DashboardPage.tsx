@@ -26,7 +26,7 @@ function formatToday(): string {
 
 export function DashboardPage() {
   const { profile, role } = useAuthContext()
-  const { data: stats, isLoading } = useDashboardStats()
+  const { data: stats, isLoading, isError } = useDashboardStats()
 
   if (role.isApprenant) return <Navigate to="/mon-espace" replace />
   if (role.isEntreprise) return <Navigate to="/espace-entreprise" replace />
@@ -42,6 +42,11 @@ export function DashboardPage() {
       </div>
 
       {isLoading && <DashboardSkeleton />}
+      {isError && (
+        <p className="py-12 text-center text-destructive">
+          Impossible de charger le tableau de bord. Rechargez la page pour réessayer.
+        </p>
+      )}
 
       {stats && (
         <>

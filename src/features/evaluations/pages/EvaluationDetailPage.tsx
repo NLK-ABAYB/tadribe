@@ -6,12 +6,17 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EVAL_TYPES } from '@/lib/constants'
-import type { Json } from '@/types/supabase'
 import { LinkQRCode } from '@/components/shared/LinkQRCode'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { QuestionResults } from '../components/QuestionResults'
-import { useEvaluation, useEvaluationResponses, useUpdateEvaluation } from '../hooks/use-evaluations'
-import { formatRating, parseQuestions, responseRating, surveySummary } from '../lib/survey'
+import {
+  useAnswerKey,
+  useEvaluation,
+  useEvaluationResponses,
+  useSaveQuiz,
+  useUpdateEvaluation,
+} from '../hooks/use-evaluations'
+import { average as averageOf, formatRating, formatScore, isQuiz, parseQuestions, responseRating, surveySummary, type AnswerKey, type Question } from '../lib/survey'
 
 const formatNullable = (rating: number | null) => (rating === null ? '—' : formatRating(rating))
 
@@ -19,7 +24,9 @@ export function EvaluationDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: evaluation, isLoading } = useEvaluation(id)
   const { data: responses } = useEvaluationResponses(id)
+  const { data: answerKey } = useAnswerKey(id)
   const updateEvaluation = useUpdateEvaluation()
+  const saveQuiz = useSaveQuiz()
 
   if (isLoading) {
     return (
@@ -39,6 +46,8 @@ export function EvaluationDetailPage() {
 
   const questions = parseQuestions(evaluation.questions)
   const { average } = surveySummary([{ questions: evaluation.questions, evaluation_responses: responses }])
+  const quiz = isQuiz(questions)
+  const averageScore = averageOf((responses ?? []).flatMap((r) => (r.score === null ? [] : [r.score])))
   const hasResponses = (responses?.length ?? 0) > 0
   const isSatisfaction = evaluation.eval_type.startsWith('satisfaction')
   const surveyUrl = `${window.location.origin}/satisfaction/${evaluation.public_token}`
@@ -49,6 +58,15 @@ export function EvaluationDetailPage() {
       toast.success(message)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'La modification n’a pas été enregistrée')
+    }
+  }
+
+  async function handleSaveQuestions(list: Question[], key: AnswerKey) {
+    try {
+      await saveQuiz.mutateAsync({ id: id!, questions: list, answerKey: key })
+      toast.success('Questions enregistrées')
+    } catch {
+      toast.error('Les questions n’ont pas été enregistrées. Elles ne sont plus modifiables après la première réponse.')
     }
   }
 
@@ -118,7 +136,7 @@ export function EvaluationDetailPage() {
         <Card>
           <CardContent className="pt-6">
             <p className="text-xs font-medium text-muted-foreground uppercase">Note moyenne</p>
-            <p className="text-2xl font-bold">{average !== null ? formatRating(average) : '—'}</p>
+            <p className="text-2xl font-bold">{quiz ? (averageScore === null ? '—' : formatScore(averageScore)) : formatNullable(average)}</p>
           </CardContent>
         </Card>
         <Card>
@@ -161,16 +179,16 @@ export function EvaluationDetailPage() {
             <CardTitle className="text-base">{hasResponses ? 'Résultats par question' : 'Questions'}</CardTitle>
           </CardHeader>
           <CardContent>
-            {responses === undefined ? null : hasResponses ? (
-              <QuestionResults questions={questions} answers={responses.map((r) => r.answers)} />
+            {responses === undefined || answerKey === undefined ? null : hasResponses ? (
+              <QuestionResults questions={questions} answers={responses.map((r) => r.answers)} answerKey={answerKey} />
             ) : (
               <QuestionEditor
                 key={evaluation.id}
                 questions={questions}
-                isSaving={updateEvaluation.isPending}
-                onSave={(list) =>
-                  save({ id: evaluation.id, questions: list as unknown as NonNullable<Json> }, 'Questions enregistrées')
-                }
+                answerKey={answerKey}
+                allowChoice={!isSatisfaction}
+                isSaving={saveQuiz.isPending}
+                onSave={handleSaveQuestions}
               />
             )}
           </CardContent>
@@ -208,7 +226,9 @@ export function EvaluationDetailPage() {
                         {r.respondent_type ?? '—'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2 text-sm font-medium">
-                        {formatNullable(responseRating(questions, r.answers))}
+                        {quiz
+                          ? r.score === null ? '—' : formatScore(r.score)
+                          : formatNullable(responseRating(questions, r.answers))}
                       </td>
                       <td className="px-4 py-2 text-sm text-muted-foreground">
                         {r.submitted_at ? new Date(r.submitted_at).toLocaleDateString('fr-FR') : '—'}

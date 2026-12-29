@@ -3,9 +3,14 @@ import type { Json } from '@/types/supabase'
 export interface Question {
   id: string
   text: string
-  type: 'rating' | 'text'
+  type: 'rating' | 'text' | 'choice'
   scale: number
+  /** Choice questions only. The answer is the index of the chosen option. */
+  options?: string[]
 }
+
+/** Index of the right option, by question id. Never sent to learners. */
+export type AnswerKey = Record<string, number>
 
 export type Answers = Record<string, string | number>
 
@@ -18,8 +23,9 @@ export function parseQuestions(json: Json | undefined): Question[] {
     return {
       id: typeof q.id === 'string' ? q.id : `q${index + 1}`,
       text: String(q.text ?? q.question ?? `Question ${index + 1}`),
-      type: q.type === 'rating' ? 'rating' : 'text',
+      type: q.type === 'rating' || q.type === 'choice' ? q.type : 'text',
       scale: typeof q.scale === 'number' ? q.scale : DEFAULT_SCALE,
+      ...(q.type === 'choice' && { options: Array.isArray(q.options) ? q.options.map(String) : [] }),
     }
   })
 }
@@ -74,6 +80,24 @@ export function formatRating(rating: number): string {
   return `${rating.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 5`
 }
 
-export function missingRatings(questions: Question[], answers: Answers): Question[] {
-  return questions.filter((q) => q.type === 'rating' && answers[q.id] === undefined)
+export function missingAnswers(questions: Question[], answers: Answers): Question[] {
+  return questions.filter((q) => q.type !== 'text' && answers[q.id] === undefined)
+}
+
+export const isQuiz = (questions: Question[]) => questions.some((q) => q.type === 'choice')
+
+export function choiceCounts(question: Question, answers: Json[]): number[] {
+  const chosen = answers.map((a) => answerOf(a, question.id))
+  return (question.options ?? []).map((_, index) => chosen.filter((value) => value === index).length)
+}
+
+export function formatScore(score: number): string {
+  return `${score.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} %`
+}
+
+export function isComplete(question: Question, key: AnswerKey): boolean {
+  if (!question.text.trim()) return false
+  if (question.type !== 'choice') return true
+  const options = question.options ?? []
+  return options.length >= 2 && options.every((o) => o.trim()) && key[question.id] !== undefined
 }

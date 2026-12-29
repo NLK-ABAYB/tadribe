@@ -10,7 +10,7 @@ import type { ScoringInput } from '../lib/scoring'
  * feature hooks already expose (formations, trainers, enrollments, evaluations).
  */
 export interface QualiopiMetrics
-  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'team'> {
+  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'finishedEnrollments' | 'assessedEnrollments' | 'team'> {
   attendancesCount: number
   enrollmentsWithAttendance: number
   disabilityConsentCount: number
@@ -44,6 +44,8 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         adaptationsRes,
         membersRes,
         trainingRes,
+        finishedRes,
+        assessedRes,
       ] = await Promise.all([
         supabase.from('attendances').select('id', { count: 'exact', head: true }),
         supabase.from('attendances').select('enrollment_id', { count: 'exact', head: false }),
@@ -70,6 +72,11 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           .eq('is_active', true)
           .in('role', ['admin_of', 'gestionnaire', 'commercial', 'formateur']),
         supabase.from('staff_training').select('profile_id').gte('start_date', twoYearsAgo).lte('start_date', today),
+        supabase.from('enrollments').select('session_id, beneficiary_id').eq('status', 'termine'),
+        supabase
+          .from('evaluation_responses')
+          .select('beneficiary_id, evaluations!inner (session_id, eval_type)')
+          .in('evaluations.eval_type', ['formative', 'sommative']),
       ])
 
       // For enrollments with at least one attendance, deduplicate client-side —
@@ -88,7 +95,12 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const trained = new Set((trainingRes.data ?? []).map((t) => t.profile_id))
       const members = membersRes.data ?? []
 
+      const assessed = new Set((assessedRes.data ?? []).map((r) => `${r.evaluations.session_id}|${r.beneficiary_id}`))
+      const finished = finishedRes.data ?? []
+
       return {
+        finishedEnrollments: finished.length,
+        assessedEnrollments: finished.filter((e) => assessed.has(`${e.session_id}|${e.beneficiary_id}`)).length,
         adaptationsNeeded: needs.length,
         adaptationsDone: needs.filter((n) => adapted.has(n.enrollment_id)).length,
         team: seesTeam ? { members: members.length, trained: members.filter((m) => trained.has(m.id)).length } : null,

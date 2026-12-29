@@ -1401,6 +1401,30 @@ export type Database = {
           },
         ]
       }
+      evaluation_answer_keys: {
+        Row: {
+          answers: NonNullable<Json>
+          evaluation_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          evaluation_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          evaluation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evaluation_answer_keys_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: true
+            referencedRelation: "evaluations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       evaluation_responses: {
         Row: {
           answers: NonNullable<Json>
@@ -3248,6 +3272,66 @@ export type Database = {
           },
         ]
       }
+      session_waitlist: {
+        Row: {
+          beneficiary_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          session_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          beneficiary_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          session_id: string
+          status?: string
+        }
+        Update: {
+          beneficiary_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          session_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_waitlist_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_waitlist_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_waitlist_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_waitlist_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
           alternance_calendar: Json | null
@@ -3940,6 +4024,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      enroll_from_waitlist: { Args: { p_entry: string }; Returns: string }
       entreprise_company_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -3969,6 +4054,10 @@ export type Database = {
         Returns: string[]
       }
       organization_id: { Args: Record<PropertyKey, never>; Returns: string }
+      save_quiz: {
+        Args: { p_answers: Json; p_evaluation: string; p_questions: Json }
+        Returns: undefined
+      }
       submit_public_survey: {
         Args: { answers: Json; token: string }
         Returns: undefined

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { toIsoDay } from '@/lib/dates'
+import { holdsSeat } from '@/features/sessions/lib/seats'
 import { amountDue, signed } from '@/features/invoicing/lib/calculations'
 
 export interface DashboardAlert {
@@ -71,6 +72,7 @@ export function useDashboardStats() {
         lateActionsRes,
         coldSurveysRes,
         recentCvsRes,
+        waitlistRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
@@ -95,6 +97,7 @@ export function useDashboardStats() {
           .eq('is_active', true)
           .lte('scheduled_date', toIsoDay(now)),
         supabase.from('documents').select('trainer_id').eq('document_type', 'cv_formateur').gte('created_at', yearAgo),
+        supabase.from('session_waitlist').select('session_id').eq('status', 'en_attente'),
       ])
 
       const companies = companiesRes.data ?? []
@@ -140,6 +143,22 @@ export function useDashboardStats() {
         alertes.push({
           label: `${coldSurveys} questionnaire${coldSurveys > 1 ? 's' : ''} à froid à envoyer`,
           href: '/dashboard/evaluations?type=satisfaction_froid',
+        })
+      }
+      const waiting = new Set((waitlistRes.data ?? []).map((w) => w.session_id))
+      const reopened = sessions.filter(
+        (s) =>
+          waiting.has(s.id) &&
+          (s.status === 'planifiee' || s.status === 'confirmee') &&
+          enrollments.filter((e) => e.session_id === s.id && holdsSeat(e)).length < (s.max_participants ?? Infinity),
+      )
+      if (reopened.length > 0) {
+        alertes.push({
+          label:
+            reopened.length > 1
+              ? `${reopened.length} sessions ont une place à proposer à la liste d’attente`
+              : 'Une session a une place à proposer à la liste d’attente',
+          href: reopened.length > 1 ? '/dashboard/sessions' : `/dashboard/sessions/${reopened[0].id}`,
         })
       }
       // Without this answer every CV would look outdated.

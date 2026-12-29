@@ -568,3 +568,9 @@ tadribe/
 - [x] **Import/export CSV** des entreprises et contacts : lecture dans `src/lib/csv.ts`, règles et doublons dans `commercial/lib/csv-import.ts`. Un import passe en un seul insert.
 - [x] **Duplication** d'une formation (`copyFormation()`) et d'une session avec ses créneaux. Alerte CV de formateur de plus d'un an.
 - [x] Tableau Qualiopi : 17 indicateurs suivis. Le 22 est masqué au commercial, qui ne voit pas les formations de ses collègues.
+
+### Phase 27 : P1 liste d'attente, statistiques et quiz
+- [x] **Migration 039** : `session_waitlist` (table à part, pour ne pas fausser émargement, enquêtes et BPF), RPC `enroll_from_waitlist`. `WaitlistCard` sur la fiche session, alerte quand une place se libère.
+- [x] **Quiz** (ind. 8 et 11) : question `type: 'choice'`, réponse = index de l'option. Le corrigé est dans `evaluation_answer_keys`, jamais dans `evaluations.questions` que les apprenants lisent. La note sur 100 est calculée par trigger. Questions et corrigé s'enregistrent par la RPC `save_quiz`, refusée après la première réponse.
+- [x] **Statistiques** `/dashboard/statistiques` : CA HT par mois, formation, client et financeur ; prévisionnel et conversion ; satisfaction par formation et formateur. Calculs dans `statistics/lib/statistics.ts`.
+- [x] Tableau Qualiopi : 18 indicateurs suivis (ajout du 11). Le nombre est aussi écrit sur la landing.

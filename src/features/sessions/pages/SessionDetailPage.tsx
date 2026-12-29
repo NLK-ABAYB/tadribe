@@ -10,8 +10,10 @@ import { Separator } from '@/components/ui/separator'
 import { useSession, useUpdateSession } from '../hooks/use-sessions'
 import { useSessionSlots } from '@/features/attendance/hooks/use-attendance'
 import { buildICalendar, icsFilename, type ICalEvent } from '@/features/calendar/lib/ical'
+import { useAuthContext } from '@/features/auth/auth-context'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { DuplicateSessionCard } from '../components/DuplicateSessionCard'
+import { WaitlistCard } from '../components/WaitlistCard'
 import { SessionForm, type SessionFormData } from '../components/SessionForm'
 import { SESSION_STATUSES } from '@/lib/constants'
 import type { SessionStatus } from '@/lib/types/database'
@@ -33,6 +35,7 @@ const STATUS_COLORS: Record<string, string> = {
 export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: session, isLoading } = useSession(id)
+  const { role } = useAuthContext()
   const { data: slots } = useSessionSlots(id)
   const updateSession = useUpdateSession()
   const [editing, setEditing] = useState(false)
@@ -347,8 +350,10 @@ export function SessionDetailPage() {
             Participants
           </CardTitle>
           <div className="text-sm text-muted-foreground">
-            {session.min_participants && `Min: ${session.min_participants}`}
-            {session.max_participants && ` / Max: ${session.max_participants}`}
+            {[
+              session.min_participants && `Min : ${session.min_participants}`,
+              session.max_participants && `Max : ${session.max_participants}`,
+            ].filter(Boolean).join(' / ')}
           </div>
         </CardHeader>
         <CardContent>
@@ -368,6 +373,10 @@ export function SessionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {role.isStaff && (session.status === 'planifiee' || session.status === 'confirmee' || session.status === 'en_cours') && (
+        <WaitlistCard session={session} />
+      )}
 
       <DocumentsCard
         filter={{ session_id: session.id }}

@@ -163,12 +163,12 @@ export function useMyEvaluations(beneficiaryId: string | undefined) {
 
       const { data: responses, error: responsesError } = await supabase
         .from('evaluation_responses')
-        .select('evaluation_id')
+        .select('evaluation_id, score')
         .eq('beneficiary_id', beneficiaryId!)
       if (responsesError) throw responsesError
-      const answered = new Set(responses.map((r) => r.evaluation_id))
+      const scores = new Map(responses.map((r) => [r.evaluation_id, r.score]))
 
-      return data.map((evaluation) => ({ ...evaluation, answered: answered.has(evaluation.id) }))
+      return data.map((evaluation) => ({ ...evaluation, answered: scores.has(evaluation.id), score: scores.get(evaluation.id) ?? null }))
     },
     enabled: !!beneficiaryId,
   })

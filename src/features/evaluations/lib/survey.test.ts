@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatRating, missingRatings, parseQuestions, questionTexts, responseRating, surveySummary } from './survey'
+import { choiceCounts, formatRating, isComplete, missingAnswers, parseQuestions, questionTexts, responseRating, surveySummary } from './survey'
 
 const questions = [
   { id: 'q1', text: 'Contenu', type: 'rating', scale: 5 },
@@ -35,6 +35,26 @@ describe('ratings', () => {
   })
   it('lists comments and unanswered ratings', () => {
     expect(questionTexts(parsed[2], [{ q3: 'Bien' }, { q3: '' }, {}])).toEqual(['Bien'])
-    expect(missingRatings(parsed, { q1: 3 }).map((q) => q.id)).toEqual(['q2'])
+    expect(missingAnswers(parsed, { q1: 3 }).map((q) => q.id)).toEqual(['q2'])
+  })
+})
+
+describe('quiz', () => {
+  const [quiz] = parseQuestions([{ id: 'c', text: 'Capitale ?', type: 'choice', options: ['Lyon', 'Paris'] }])
+
+  it('counts each option and requires an answer', () => {
+    expect(choiceCounts(quiz, [{ c: 1 }, { c: 1 }, { c: 0 }, {}])).toEqual([1, 2])
+    expect(missingAnswers([quiz], {})).toEqual([quiz])
+    expect(missingAnswers([quiz], { c: 0 })).toEqual([])
+  })
+
+  it('never counts as a satisfaction rating', () => {
+    expect(responseRating([quiz], { c: 1 })).toBeNull()
+  })
+
+  it('needs two filled options and a right answer', () => {
+    expect(isComplete(quiz, { c: 0 })).toBe(true)
+    expect(isComplete(quiz, {})).toBe(false)
+    expect(isComplete({ ...quiz, options: ['Lyon', ' '] }, { c: 0 })).toBe(false)
   })
 })

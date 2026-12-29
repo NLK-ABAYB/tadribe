@@ -29,6 +29,7 @@ import {
   Handshake,
   UsersRound,
   Lightbulb,
+  ChartColumn,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -71,6 +72,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
     {
       items: [
         { label: 'Tableau de bord', href: '/dashboard', icon: LayoutDashboard },
+        { label: 'Statistiques', href: '/dashboard/statistiques', icon: ChartColumn },
       ],
     },
     {

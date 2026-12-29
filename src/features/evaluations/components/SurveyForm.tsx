@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { missingRatings, type Answers, type Question } from '../lib/survey'
+import { missingAnswers, type Answers, type Question } from '../lib/survey'
 
 interface SurveyFormProps {
   questions: Question[]
@@ -14,7 +14,7 @@ interface SurveyFormProps {
 export function SurveyForm({ questions, onSubmit, onCancel, isSubmitting }: SurveyFormProps) {
   const [answers, setAnswers] = useState<Answers>({})
   const [submitted, setSubmitted] = useState(false)
-  const missing = missingRatings(questions, answers)
+  const missing = missingAnswers(questions, answers)
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -48,6 +48,27 @@ export function SurveyForm({ questions, onSubmit, onCancel, isSubmitting }: Surv
             </div>
             <p className="text-xs text-muted-foreground">1 : pas du tout d’accord, {q.scale} : tout à fait d’accord</p>
             {submitted && missing.includes(q) && <p className="text-sm text-destructive">Choisissez une note</p>}
+          </fieldset>
+        ) : q.type === 'choice' ? (
+          <fieldset key={q.id} className="space-y-2">
+            <legend className="text-sm font-medium">{q.text}</legend>
+            {q.options?.map((option, index) => (
+              <label
+                key={index}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-card px-3 py-2 text-sm transition-colors hover:bg-accent has-[:checked]:border-primary has-[:checked]:bg-accent"
+              >
+                <input
+                  type="radio"
+                  name={q.id}
+                  value={index}
+                  className="h-4 w-4 shrink-0"
+                  checked={answers[q.id] === index}
+                  onChange={() => setAnswers((prev) => ({ ...prev, [q.id]: index }))}
+                />
+                {option}
+              </label>
+            ))}
+            {submitted && missing.includes(q) && <p className="text-sm text-destructive">Choisissez une réponse</p>}
           </fieldset>
         ) : (
           <div key={q.id} className="space-y-2">

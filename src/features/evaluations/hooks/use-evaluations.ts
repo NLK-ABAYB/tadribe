@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import type { AnswerKey, Question } from '../lib/survey'
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase'
 
 type Evaluation = Tables<'evaluations'>
@@ -115,6 +116,42 @@ export function useSubmitResponse() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['evaluation-responses'] })
       queryClient.invalidateQueries({ queryKey: ['my-evaluations'] })
+    },
+  })
+}
+
+export function useAnswerKey(evaluationId: string | undefined) {
+  return useQuery({
+    queryKey: ['answer-key', evaluationId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('evaluation_answer_keys')
+        .select('answers')
+        .eq('evaluation_id', evaluationId!)
+        .maybeSingle()
+      if (error) throw error
+      return (data?.answers ?? {}) as AnswerKey
+    },
+    enabled: !!evaluationId,
+  })
+}
+
+export function useSaveQuiz() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, questions, answerKey }: { id: string; questions: Question[]; answerKey: AnswerKey }) => {
+      const { error } = await supabase.rpc('save_quiz', {
+        p_evaluation: id,
+        p_questions: questions as unknown as Json,
+        p_answers: answerKey,
+      })
+      if (error) throw error
+    },
+    onSuccess: async (_data, { id }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['evaluations'] }),
+        queryClient.invalidateQueries({ queryKey: ['answer-key', id] }),
+      ])
     },
   })
 }
