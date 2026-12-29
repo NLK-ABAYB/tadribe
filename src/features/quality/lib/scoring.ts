@@ -96,7 +96,7 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
 
   const totalEvaluations = input.evaluations.length
   const activeSatisfactionEvals = input.evaluations.filter(
-    (e) => (e.eval_type === 'satisfaction_chaud' || e.eval_type === 'satisfaction_froid') && e.is_active !== false,
+    (e) => e.eval_type.startsWith('satisfaction') && e.is_active !== false,
   ).length
 
   const attendanceCoverage = pct(input.enrollmentsWithAttendance, totalEnrollments)
@@ -326,7 +326,7 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
       score: pct(activeSatisfactionEvals, totalEvaluations),
       status: 'partiel',
       evidence: `${activeSatisfactionEvals}/${totalEvaluations} enquêtes de satisfaction actives`,
-      details: 'Enquêtes à chaud et à froid, analyse et exploitation des résultats.',
+      details: 'Enquêtes auprès des stagiaires, entreprises et financeurs, analyse et exploitation des résultats.',
       weight: 2,
       actions: [
         'Créer une enquête de satisfaction à chaud et à froid',

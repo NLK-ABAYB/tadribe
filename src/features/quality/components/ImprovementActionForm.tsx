@@ -26,12 +26,14 @@ export type ImprovementActionFormData = z.infer<typeof schema>
 
 interface ImprovementActionFormProps {
   action?: ImprovementAction
+  /** Prefills a new action. */
+  initial?: Partial<ImprovementActionFormData>
   onSubmit: (data: ImprovementActionFormData) => Promise<void>
   onCancel: () => void
   isSubmitting: boolean
 }
 
-export function ImprovementActionForm({ action, onSubmit, onCancel, isSubmitting }: ImprovementActionFormProps) {
+export function ImprovementActionForm({ action, initial, onSubmit, onCancel, isSubmitting }: ImprovementActionFormProps) {
   const {
     register,
     handleSubmit,
@@ -39,13 +41,13 @@ export function ImprovementActionForm({ action, onSubmit, onCancel, isSubmitting
   } = useForm<ImprovementActionFormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      title: action?.title ?? '',
-      description: action?.description ?? '',
+      title: action?.title ?? initial?.title ?? '',
+      description: action?.description ?? initial?.description ?? '',
       status: action?.status ?? 'planifie',
       priority: (action?.priority as ImprovementActionFormData['priority'] | null) ?? 'normale',
       due_date: action?.due_date ?? '',
       assigned_to: action?.assigned_to ?? '',
-      indicator_before: action?.indicator_before ?? '',
+      indicator_before: action?.indicator_before ?? initial?.indicator_before ?? '',
       indicator_after: action?.indicator_after ?? '',
     },
   })

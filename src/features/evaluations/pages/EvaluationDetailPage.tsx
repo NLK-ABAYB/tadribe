@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { EVAL_TYPES } from '@/lib/constants'
+import type { EvalType } from '@/lib/types/database'
 import { LinkQRCode } from '@/components/shared/LinkQRCode'
+import { ImprovementsCard } from '../components/ImprovementsCard'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { QuestionResults } from '../components/QuestionResults'
 import {
@@ -16,7 +18,23 @@ import {
   useSaveQuiz,
   useUpdateEvaluation,
 } from '../hooks/use-evaluations'
-import { average as averageOf, formatRating, formatScore, isQuiz, parseQuestions, responseRating, surveySummary, type AnswerKey, type Question } from '../lib/survey'
+import {
+  average as averageOf, formatRating, formatScore, isOneOf, isQuiz, STAKEHOLDER_SURVEYS, TRAINEE_SURVEYS,
+  parseQuestions, responseRating, surveySummary, type AnswerKey, type Question,
+} from '../lib/survey'
+
+const SHARING_HINTS: Partial<Record<EvalType, string>> = {
+  satisfaction_chaud: 'Projetez ce QR code en fin de formation ou envoyez le lien aux participants.',
+  satisfaction_froid: 'Envoyez ce lien aux participants environ trois mois après la formation.',
+  satisfaction_entreprise: 'Envoyez ce lien aux entreprises des participants. Chacune peut répondre une fois.',
+  satisfaction_financeur: 'Envoyez ce lien aux financeurs de la session. Une réponse est acceptée par dossier.',
+}
+
+const RESPONDENTS: Record<string, string> = {
+  beneficiaire: 'Stagiaire',
+  entreprise: 'Entreprise',
+  financeur: 'Financeur',
+}
 
 const formatNullable = (rating: number | null) => (rating === null ? '—' : formatRating(rating))
 
@@ -114,10 +132,10 @@ export function EvaluationDetailPage() {
               <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
                 <LinkQRCode url={surveyUrl} size={150} filename="satisfaction.png" />
                 <p className="max-w-prose text-sm text-muted-foreground">
-                  {evaluation.eval_type === 'satisfaction_froid'
-                    ? 'Envoyez ce lien aux participants environ trois mois après la formation.'
-                    : 'Projetez ce QR code en fin de formation ou envoyez le lien aux participants.'}{' '}
-                  Les réponses sont anonymes et ne demandent pas de compte.
+                  {SHARING_HINTS[evaluation.eval_type]}{' '}
+                  {isOneOf(STAKEHOLDER_SURVEYS, evaluation.eval_type)
+                    ? 'Aucun compte n’est nécessaire et chacun peut indiquer son nom ou rester anonyme.'
+                    : 'Les réponses sont anonymes et ne demandent pas de compte.'}
                 </p>
               </div>
             )}
@@ -187,6 +205,7 @@ export function EvaluationDetailPage() {
                 questions={questions}
                 answerKey={answerKey}
                 allowChoice={!isSatisfaction}
+                allowTrainer={isOneOf(TRAINEE_SURVEYS, evaluation.eval_type)}
                 isSaving={saveQuiz.isPending}
                 onSave={handleSaveQuestions}
               />
@@ -194,6 +213,14 @@ export function EvaluationDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {isSatisfaction && hasResponses && (
+        <ImprovementsCard
+          evaluation={evaluation}
+          questions={questions}
+          answers={responses!.map((r) => r.answers)}
+        />
+      )}
 
       {/* Responses */}
       <Card>
@@ -223,7 +250,7 @@ export function EvaluationDetailPage() {
                             : r.respondent_name ?? '—'}
                       </td>
                       <td className="px-4 py-2 text-sm text-muted-foreground">
-                        {r.respondent_type ?? '—'}
+                        {(r.respondent_type && RESPONDENTS[r.respondent_type]) ?? '—'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2 text-sm font-medium">
                         {quiz

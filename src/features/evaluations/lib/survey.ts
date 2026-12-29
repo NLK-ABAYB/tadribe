@@ -7,6 +7,8 @@ export interface Question {
   scale: number
   /** Choice questions only. The answer is the index of the chosen option. */
   options?: string[]
+  /** Marks the questions that rate the trainer. */
+  topic?: 'formateur'
 }
 
 /** Index of the right option, by question id. Never sent to learners. */
@@ -25,6 +27,7 @@ export function parseQuestions(json: Json | undefined): Question[] {
       text: String(q.text ?? q.question ?? `Question ${index + 1}`),
       type: q.type === 'rating' || q.type === 'choice' ? q.type : 'text',
       scale: typeof q.scale === 'number' ? q.scale : DEFAULT_SCALE,
+      ...(q.topic === 'formateur' && { topic: 'formateur' as const }),
       ...(q.type === 'choice' && { options: Array.isArray(q.options) ? q.options.map(String) : [] }),
     }
   })
@@ -74,6 +77,61 @@ export function surveySummary(
     }
   }
   return { average: average(ratings), responses }
+}
+
+export const TRAINEE_SURVEYS = ['satisfaction_chaud', 'satisfaction_froid'] as const
+/** Sent to companies and funders, who may sign their answer. */
+export const STAKEHOLDER_SURVEYS = ['satisfaction_entreprise', 'satisfaction_financeur'] as const
+
+export const isOneOf = <T extends string>(types: readonly T[], type: string): type is T =>
+  (types as readonly string[]).includes(type)
+
+export const trainerQuestions = (questions: Question[]) => questions.filter((q) => q.topic === 'formateur')
+
+/** Below this average, a question deserves an improvement action. */
+export const WEAK_RATING = 3.5
+
+export function weakPoints(questions: Question[], answers: Json[]): { question: Question; rating: number }[] {
+  return questions
+    .flatMap((question) => {
+      const rating = average(questionRatings(question, answers))
+      return rating !== null && rating < WEAK_RATING ? [{ question, rating }] : []
+    })
+    .sort((a, b) => a.rating - b.rating)
+}
+
+export interface TrainerSurvey {
+  id: string
+  title: string
+  questions: Json
+  evaluation_responses: { answers: Json }[]
+  sessions: { start_date: string; formations: { title: string } | null } | null
+}
+
+/** Ratings of one trainer, by question wording and by session. */
+export function trainerResults(surveys: TrainerSurvey[]) {
+  const byQuestion = new Map<string, number[]>()
+  const all: number[] = []
+  const sessions = surveys.flatMap((survey) => {
+    const questions = trainerQuestions(parseQuestions(survey.questions))
+    const answers = survey.evaluation_responses.map((r) => r.answers)
+    for (const q of questions) {
+      byQuestion.set(q.text, [...(byQuestion.get(q.text) ?? []), ...questionRatings(q, answers)])
+    }
+    const ratings = answers.map((a) => responseRating(questions, a)).filter((r) => r !== null)
+    all.push(...ratings)
+    const rating = average(ratings)
+    return rating === null ? [] : [{ survey, rating, responses: ratings.length }]
+  })
+  return {
+    rating: average(all),
+    responses: all.length,
+    questions: [...byQuestion].flatMap(([text, ratings]) => {
+      const rating = average(ratings)
+      return rating === null ? [] : [{ text, rating }]
+    }),
+    sessions,
+  }
 }
 
 export function formatRating(rating: number): string {

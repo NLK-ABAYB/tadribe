@@ -189,7 +189,7 @@ describe('EvaluationsListPage', () => {
 
     renderPage()
 
-    expect(screen.getByText(/satisfaction moyenne/i)).toHaveTextContent('4,5 / 5')
+    expect(screen.getByText('Stagiaires').parentElement).toHaveTextContent('4,5 / 5')
     expect(screen.getAllByText(/2 réponses/)).toHaveLength(2)
   })
 })

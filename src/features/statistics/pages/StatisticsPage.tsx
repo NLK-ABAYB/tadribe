@@ -4,7 +4,7 @@ import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
-import { formatRating } from '@/features/evaluations/lib/survey'
+import { formatRating, trainerQuestions } from '@/features/evaluations/lib/survey'
 import { MonthlyRevenue } from '../components/MonthlyRevenue'
 import { RankingCard } from '../components/RankingCard'
 import { useStatInvoices, useStatOpportunities, useStatSurveys } from '../hooks/use-statistics'
@@ -114,8 +114,8 @@ export function StatisticsPage() {
               empty={`Aucun avis sur les sessions terminées en ${year}.`}
             />
             <RankingCard
-              title="Satisfaction par formateur"
-              rows={satisfactionBy(surveys, year, (s) => s.trainers && `${s.trainers.first_name} ${s.trainers.last_name}`)}
+              title="Note des formateurs"
+              rows={satisfactionBy(surveys, year, (s) => s.trainers && `${s.trainers.first_name} ${s.trainers.last_name}`, trainerQuestions)}
               format={formatRating}
               max={5}
               empty={`Aucun avis sur les sessions terminées en ${year}.`}

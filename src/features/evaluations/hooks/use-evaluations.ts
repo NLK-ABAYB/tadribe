@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { AnswerKey, Question } from '../lib/survey'
+import { fetchAll } from '@/lib/fetch-all'
+import { TRAINEE_SURVEYS, type AnswerKey, type Question } from '../lib/survey'
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase'
 
 type Evaluation = Tables<'evaluations'>
@@ -66,6 +67,26 @@ export function useEvaluationResponses(evaluationId: string | undefined) {
       })[]
     },
     enabled: !!evaluationId,
+  })
+}
+
+export function useTrainerSurveys(trainerId: string) {
+  return useQuery({
+    queryKey: ['evaluations', 'trainer', trainerId],
+    queryFn: () =>
+      fetchAll((from, to) =>
+        supabase
+          .from('evaluations')
+          .select(`
+            id, title, questions, evaluation_responses (answers),
+            sessions:session_id!inner (start_date, trainer_id, formations:formation_id (title))
+          `)
+          .eq('sessions.trainer_id', trainerId)
+          .in('eval_type', TRAINEE_SURVEYS)
+          .order('scheduled_date', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ),
   })
 }
 

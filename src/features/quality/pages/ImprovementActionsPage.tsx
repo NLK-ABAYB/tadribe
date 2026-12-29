@@ -16,7 +16,7 @@ import {
   useUpdateImprovementAction,
   type ImprovementAction,
 } from '../hooks/use-registers'
-import { isOverdue } from '../lib/registers'
+import { actionValues, isOverdue } from '../lib/registers'
 import { IMPROVEMENT_STATUS_VARIANT } from '../lib/status-variants'
 
 export function ImprovementActionsPage() {
@@ -29,17 +29,7 @@ export function ImprovementActionsPage() {
 
   async function handleSubmit(data: ImprovementActionFormData, action?: ImprovementAction) {
     if (!profile?.organization_id) return
-    const values = {
-      title: data.title,
-      description: data.description || null,
-      status: data.status,
-      priority: data.priority,
-      due_date: data.due_date || null,
-      assigned_to: data.assigned_to || null,
-      indicator_before: data.indicator_before || null,
-      indicator_after: data.indicator_after || null,
-      completed_at: data.status === 'realise' ? (action?.completed_at ?? today) : null,
-    }
+    const values = actionValues(data, today, action?.completed_at)
     try {
       if (action) {
         await updateAction.mutateAsync({ id: action.id, ...values })
@@ -138,6 +128,11 @@ export function ImprovementActionsPage() {
                               className="text-primary hover:underline"
                             >
                               Réclamation d’origine
+                            </Link>
+                          )}
+                          {action.source_type === 'evaluation' && action.source_id && (
+                            <Link to={`/dashboard/evaluations/${action.source_id}`} className="text-primary hover:underline">
+                              Enquête d’origine
                             </Link>
                           )}
                         </div>

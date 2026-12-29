@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { missingAnswers, type Answers, type Question } from '../lib/survey'
 
@@ -9,9 +10,11 @@ interface SurveyFormProps {
   onSubmit: (answers: Answers) => Promise<void>
   onCancel?: () => void
   isSubmitting: boolean
+  /** Lets companies and funders sign their answer. */
+  askName?: boolean
 }
 
-export function SurveyForm({ questions, onSubmit, onCancel, isSubmitting }: SurveyFormProps) {
+export function SurveyForm({ questions, onSubmit, onCancel, isSubmitting, askName }: SurveyFormProps) {
   const [answers, setAnswers] = useState<Answers>({})
   const [submitted, setSubmitted] = useState(false)
   const missing = missingAnswers(questions, answers)
@@ -81,6 +84,17 @@ export function SurveyForm({ questions, onSubmit, onCancel, isSubmitting }: Surv
             />
           </div>
         ),
+      )}
+      {askName && (
+        <div className="space-y-2">
+          <label htmlFor="respondent_name" className="text-sm font-medium">Votre nom ou votre organisme (facultatif)</label>
+          <Input
+            id="respondent_name"
+            maxLength={200}
+            value={answers.respondent_name ?? ''}
+            onChange={(e) => setAnswers((prev) => ({ ...prev, respondent_name: e.target.value }))}
+          />
+        </div>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting}>

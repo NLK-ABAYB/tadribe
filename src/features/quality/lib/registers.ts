@@ -26,6 +26,34 @@ export function complaintStatusPatch(
   }
 }
 
+/** Form values as stored; the completion date already set is kept. */
+export function actionValues(
+  data: {
+    title: string
+    description: string
+    status: Enums<'improvement_status'>
+    priority: string
+    due_date: string
+    assigned_to: string
+    indicator_before: string
+    indicator_after: string
+  },
+  today: string,
+  completedAt?: string | null,
+) {
+  return {
+    title: data.title,
+    description: data.description || null,
+    status: data.status,
+    priority: data.priority,
+    due_date: data.due_date || null,
+    assigned_to: data.assigned_to || null,
+    indicator_before: data.indicator_before || null,
+    indicator_after: data.indicator_after || null,
+    completed_at: data.status === 'realise' ? (completedAt ?? today) : null,
+  }
+}
+
 export function isOverdue(
   action: { due_date: string | null; status: Enums<'improvement_status'> | null },
   today: string,

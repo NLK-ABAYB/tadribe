@@ -1,5 +1,5 @@
 import { signed } from '@/features/invoicing/lib/calculations'
-import { parseQuestions, responseRating } from '@/features/evaluations/lib/survey'
+import { parseQuestions, responseRating, type Question } from '@/features/evaluations/lib/survey'
 import type { Json, Tables } from '@/types/supabase'
 
 export interface StatInvoice
@@ -96,13 +96,14 @@ export function satisfactionBy(
   surveys: StatSurvey[],
   year: number,
   labelOf: (session: NonNullable<StatSurvey['sessions']>) => string | null,
+  keep: (questions: Question[]) => Question[] = (questions) => questions,
 ): Ranked[] {
   const groups = new Map<string, number[]>()
   for (const survey of surveys) {
     if (!survey.sessions || !inYear(survey.sessions.end_date, year)) continue
     const label = labelOf(survey.sessions)
     if (!label) continue
-    const questions = parseQuestions(survey.questions)
+    const questions = keep(parseQuestions(survey.questions))
     for (const { answers } of survey.evaluation_responses) {
       const rating = responseRating(questions, answers)
       if (rating !== null) groups.set(label, [...(groups.get(label) ?? []), rating])

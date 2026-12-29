@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceCounts, formatRating, isComplete, missingAnswers, parseQuestions, questionTexts, responseRating, surveySummary } from './survey'
+import { choiceCounts, formatRating, isComplete, missingAnswers, parseQuestions, questionTexts, responseRating, surveySummary, trainerResults, weakPoints } from './survey'
 
 const questions = [
   { id: 'q1', text: 'Contenu', type: 'rating', scale: 5 },
@@ -56,5 +56,31 @@ describe('quiz', () => {
     expect(isComplete(quiz, { c: 0 })).toBe(true)
     expect(isComplete(quiz, {})).toBe(false)
     expect(isComplete({ ...quiz, options: ['Lyon', ' '] }, { c: 0 })).toBe(false)
+  })
+})
+
+describe('trainer questions and weak points', () => {
+  const survey = {
+    id: 's',
+    title: 'Satisfaction',
+    questions: [
+      { id: 'q1', text: 'Contenu', type: 'rating', scale: 5 },
+      { id: 'q2', text: 'Pédagogie', type: 'rating', scale: 5, topic: 'formateur' },
+    ],
+    evaluation_responses: [{ answers: { q1: 2, q2: 5 } }, { answers: { q1: 3, q2: 4 } }],
+    sessions: null,
+  }
+
+  it('rates the trainer only on the questions about the trainer', () => {
+    const results = trainerResults([survey, { ...survey, id: 'none', questions: [survey.questions[0]] }])
+    expect(results).toMatchObject({ rating: 4.5, responses: 2, questions: [{ text: 'Pédagogie', rating: 4.5 }] })
+    expect(results.sessions.map((s) => s.survey.id)).toEqual(['s'])
+    expect(trainerResults([]).rating).toBeNull()
+  })
+
+  it('lists the questions rated below 3.5, lowest first', () => {
+    const answers = survey.evaluation_responses.map((r) => r.answers)
+    expect(weakPoints(parseQuestions(survey.questions), answers).map((w) => [w.question.id, w.rating])).toEqual([['q1', 2.5]])
+    expect(weakPoints(parseQuestions(survey.questions), [])).toEqual([])
   })
 })

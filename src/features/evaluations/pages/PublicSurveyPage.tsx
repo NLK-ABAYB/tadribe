@@ -6,12 +6,13 @@ import { Card, CardContent } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/types/supabase'
 import { SurveyForm } from '../components/SurveyForm'
-import { parseQuestions, type Answers } from '../lib/survey'
+import { isOneOf, parseQuestions, STAKEHOLDER_SURVEYS, type Answers } from '../lib/survey'
 
 interface PublicSurvey {
   title: string
   description: string | null
   questions: Json
+  eval_type: string
   formation: string
   organization: string
 }
@@ -33,6 +34,8 @@ export function PublicSurveyPage() {
       if (error) throw new Error(error.message)
     },
   })
+
+  const fromStakeholder = !!survey && isOneOf(STAKEHOLDER_SURVEYS, survey.eval_type)
 
   async function handleSubmit(answers: Answers) {
     try {
@@ -70,9 +73,9 @@ export function PublicSurveyPage() {
           <>
             <header className="space-y-2">
               <p className="text-sm text-muted-foreground">{survey.organization}</p>
-              <h1 className="text-3xl font-semibold tracking-tight">Votre avis sur la formation</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{survey.eval_type === 'satisfaction_financeur' ? 'Votre avis sur notre collaboration' : 'Votre avis sur la formation'}</h1>
               <p className="text-muted-foreground">{survey.formation}</p>
-              <p className="text-sm text-muted-foreground">Vos réponses sont anonymes.</p>
+              {!fromStakeholder && <p className="text-sm text-muted-foreground">Vos réponses sont anonymes.</p>}
             </header>
             <Card>
               <CardContent className="pt-6">
@@ -80,6 +83,7 @@ export function PublicSurveyPage() {
                   questions={parseQuestions(survey.questions)}
                   onSubmit={handleSubmit}
                   isSubmitting={submit.isPending}
+                  askName={fromStakeholder}
                 />
               </CardContent>
             </Card>

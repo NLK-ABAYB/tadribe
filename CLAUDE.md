@@ -589,3 +589,8 @@ tadribe/
 - [x] **Ressources pédagogiques** `/dashboard/ressources` (ind. 19) : fichier (bucket `documents`) ou lien. `is_public` = partagée avec les apprenants de la formation. `ResourcesCard` sur la fiche formation et dans l'espace apprenant.
 - [x] **Disponibilités** : table `trainer_unavailabilities`, saisie sur la fiche formateur ou par le formateur dans son profil. Vue « Formateurs » du planning. Le formulaire de session signale les conflits (`trainerConflicts()`) sans bloquer.
 - [x] Tableau Qualiopi : 20 indicateurs suivis (ajout du 19).
+
+### Phase 30 : P1 avis des formateurs, entreprises et financeurs
+- [x] **Migrations 042 et 043** : types `satisfaction_entreprise` et `satisfaction_financeur` (une valeur d'enum ne peut pas servir dans la transaction qui l'ajoute, d'où deux fichiers). Terminer une session crée ces enquêtes, prévues un mois après, si une entreprise ou un financement accordé y est rattaché. Même page publique `/satisfaction/:token` ; ces répondants peuvent signer (`answers.respondent_name`), les stagiaires jamais. Seule l'équipe lit ces enquêtes.
+- [x] **Note des formateurs** (ind. 21) : questions marquées `topic: 'formateur'`, calcul par `trainerResults()`, carte « Avis des stagiaires » sur la fiche formateur et classement des statistiques. Un formateur ou une entreprise ne peut plus écrire dans `evaluation_responses` avec son compte.
+- [x] **Action depuis une enquête** (ind. 32) : `ImprovementsCard` liste les questions sous 3,5 / 5 (`WEAK_RATING`) et préremplit l'action, `source_type = 'evaluation'`.

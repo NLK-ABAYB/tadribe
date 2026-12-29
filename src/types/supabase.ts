@@ -4177,6 +4177,13 @@ export type Database = {
         Args: { p_answers: Json; p_evaluation: string; p_questions: Json }
         Returns: undefined
       }
+      session_stakeholders: {
+        Args: {
+          p_session: string
+          p_type: Database["public"]["Enums"]["eval_type"]
+        }
+        Returns: number
+      }
       submit_public_survey: {
         Args: { answers: Json; token: string }
         Returns: undefined
@@ -4257,6 +4264,8 @@ export type Database = {
         | "insertion_3m"
         | "insertion_6m"
         | "insertion_12m"
+        | "satisfaction_entreprise"
+        | "satisfaction_financeur"
       funding_status:
         | "brouillon"
         | "depose"
@@ -4515,6 +4524,8 @@ export const Constants = {
         "insertion_3m",
         "insertion_6m",
         "insertion_12m",
+        "satisfaction_entreprise",
+        "satisfaction_financeur",
       ],
       funding_status: [
         "brouillon",

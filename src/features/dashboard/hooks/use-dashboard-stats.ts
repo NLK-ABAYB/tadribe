@@ -1,3 +1,4 @@
+import { STAKEHOLDER_SURVEYS } from '@/features/evaluations/lib/survey'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { toIsoDay } from '@/lib/dates'
@@ -72,7 +73,7 @@ export function useDashboardStats() {
         fundingRes,
         complaintsRes,
         lateActionsRes,
-        coldSurveysRes,
+        dueSurveysRes,
         recentCvsRes,
         waitlistRes,
         absencesRes,
@@ -98,8 +99,8 @@ export function useDashboardStats() {
           .lt('due_date', toIsoDay(now)),
         supabase
           .from('evaluations')
-          .select('id, evaluation_responses (id)')
-          .eq('eval_type', 'satisfaction_froid')
+          .select('eval_type, evaluation_responses (id)')
+          .in('eval_type', ['satisfaction_froid', ...STAKEHOLDER_SURVEYS])
           .eq('is_active', true)
           .lte('scheduled_date', toIsoDay(now)),
         supabase.from('documents').select('trainer_id').eq('document_type', 'cv_formateur').gte('created_at', yearAgo),
@@ -166,12 +167,19 @@ export function useDashboardStats() {
           href: '/dashboard/ameliorations',
         })
       }
-      const coldSurveys = (coldSurveysRes.data ?? []).filter((e) => e.evaluation_responses.length === 0).length
-      if (coldSurveys > 0) {
-        alertes.push({
-          label: `${coldSurveys} questionnaire${coldSurveys > 1 ? 's' : ''} à froid à envoyer`,
-          href: '/dashboard/evaluations?type=satisfaction_froid',
-        })
+      const unanswered = (dueSurveysRes.data ?? []).filter((e) => e.evaluation_responses.length === 0)
+      for (const [type, label] of [
+        ['satisfaction_froid', 'à froid à envoyer'],
+        ['satisfaction_entreprise', 'à envoyer aux entreprises'],
+        ['satisfaction_financeur', 'à envoyer aux financeurs'],
+      ]) {
+        const count = unanswered.filter((e) => e.eval_type === type).length
+        if (count > 0) {
+          alertes.push({
+            label: `${count} questionnaire${count > 1 ? 's' : ''} ${label}`,
+            href: `/dashboard/evaluations?type=${type}`,
+          })
+        }
       }
       const waiting = new Set((waitlistRes.data ?? []).map((w) => w.session_id))
       const reopened = sessions.filter(

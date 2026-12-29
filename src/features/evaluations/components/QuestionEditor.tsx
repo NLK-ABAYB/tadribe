@@ -10,11 +10,13 @@ interface QuestionEditorProps {
   answerKey: AnswerKey
   /** Satisfaction surveys are anonymous and have no right answer. */
   allowChoice: boolean
+  /** Trainee surveys can mark the questions that rate the trainer. */
+  allowTrainer?: boolean
   onSave: (questions: Question[], answerKey: AnswerKey) => void
   isSaving: boolean
 }
 
-export function QuestionEditor({ questions, answerKey, allowChoice, onSave, isSaving }: QuestionEditorProps) {
+export function QuestionEditor({ questions, answerKey, allowChoice, allowTrainer, onSave, isSaving }: QuestionEditorProps) {
   const [draft, setDraft] = useState(questions)
   const [key, setKey] = useState(answerKey)
   const complete = draft.every((q) => isComplete(q, key))
@@ -25,7 +27,7 @@ export function QuestionEditor({ questions, answerKey, allowChoice, onSave, isSa
   }
 
   function changeType(question: Question, type: Question['type']) {
-    change(question.id, { type, options: type === 'choice' ? question.options ?? ['', ''] : undefined })
+    change(question.id, { type, topic: undefined, options: type === 'choice' ? question.options ?? ['', ''] : undefined })
   }
 
   function removeOption(question: Question, index: number) {
@@ -83,6 +85,17 @@ export function QuestionEditor({ questions, answerKey, allowChoice, onSave, isSa
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>
+            {allowTrainer && q.type === 'rating' && (
+              <label className="flex w-fit items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={q.topic === 'formateur'}
+                  onChange={(e) => change(q.id, { topic: e.target.checked ? 'formateur' : undefined })}
+                />
+                Compte dans la note du formateur
+              </label>
+            )}
             {q.type === 'choice' && (
               <ul className="space-y-2 border-l-2 pl-3">
                 {q.options?.map((option, index) => (

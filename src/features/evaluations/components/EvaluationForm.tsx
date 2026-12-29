@@ -60,8 +60,8 @@ export function EvaluationForm({ onSubmit, isSubmitting }: EvaluationFormProps) 
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        Les questionnaires de satisfaction sont préremplis. Une enquête à chaud est aussi créée automatiquement quand
-        vous terminez une session.
+        Les questionnaires de satisfaction sont préremplis. Quand vous terminez une session, ceux des stagiaires,
+        des entreprises et des financeurs concernés sont créés automatiquement.
       </p>
       <Button type="submit" disabled={!title.trim() || !sessionId || isSubmitting}>
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

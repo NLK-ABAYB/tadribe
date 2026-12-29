@@ -10,7 +10,7 @@ import { EVAL_TYPES } from '@/lib/constants'
 import { useEvaluations, useCreateEvaluation, type EvaluationWithRelations } from '../hooks/use-evaluations'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { EvaluationForm, type EvaluationFormData } from '../components/EvaluationForm'
-import { formatRating, surveySummary } from '../lib/survey'
+import { formatRating, surveySummary, TRAINEE_SURVEYS } from '../lib/survey'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 
 const TYPE_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warning' | 'outline'> = {
@@ -19,6 +19,8 @@ const TYPE_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warnin
   sommative: 'default',
   satisfaction_chaud: 'warning',
   satisfaction_froid: 'outline',
+  satisfaction_entreprise: 'secondary',
+  satisfaction_financeur: 'secondary',
   insertion_3m: 'success',
   insertion_6m: 'success',
   insertion_12m: 'success',
@@ -43,8 +45,14 @@ export function EvaluationsListPage() {
     return matchesSearch && matchesType
   })
 
-  const measured = evaluations?.filter((e) => e.eval_type.startsWith('satisfaction')) ?? []
-  const overall = surveySummary(measured)
+  const audiences = [
+    { label: 'Stagiaires', types: TRAINEE_SURVEYS },
+    { label: 'Entreprises', types: ['satisfaction_entreprise'] },
+    { label: 'Financeurs', types: ['satisfaction_financeur'] },
+  ].map(({ label, types }) => ({
+    label,
+    ...surveySummary(evaluations?.filter((e) => (types as readonly string[]).includes(e.eval_type)) ?? []),
+  }))
 
   async function handleCreate(data: EvaluationFormData) {
     if (!profile?.organization_id) return
@@ -90,12 +98,20 @@ export function EvaluationsListPage() {
         </Card>
       )}
 
-      {overall.average !== null && (
-        <p className="text-sm text-muted-foreground">
-          Satisfaction moyenne :{' '}
-          <strong className="text-lg font-semibold text-foreground">{formatRating(overall.average)}</strong>, sur{' '}
-          {overall.responses} réponse{overall.responses > 1 ? 's' : ''}
-        </p>
+      {audiences.some((a) => a.average !== null) && (
+        <dl className="flex flex-wrap gap-x-10 gap-y-3">
+          {audiences.map(({ label, average, responses }) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="text-lg font-semibold">
+                {average === null ? '—' : formatRating(average)}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  {responses === 0 ? 'aucune réponse' : `${responses} réponse${responses > 1 ? 's' : ''}`}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row">

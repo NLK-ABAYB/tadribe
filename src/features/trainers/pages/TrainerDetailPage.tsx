@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { useTrainer, useUpdateTrainer } from '../hooks/use-trainers'
 import { CompetenciesCard } from '../components/CompetenciesCard'
 import { TrainerForm } from '../components/TrainerForm'
+import { TrainerRatingCard } from '@/features/evaluations/components/TrainerRatingCard'
 import { UnavailabilityCard } from '@/features/calendar/components/UnavailabilityCard'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 
@@ -152,6 +153,8 @@ export function TrainerDetailPage() {
           </Card>
 
           <CompetenciesCard trainerId={trainer.id} />
+
+          <TrainerRatingCard trainerId={trainer.id} />
 
           <UnavailabilityCard trainerId={trainer.id} />
 
