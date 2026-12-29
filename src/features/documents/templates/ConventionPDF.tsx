@@ -3,7 +3,7 @@ import { PDFHeader, type PDFOrgInfo } from '@/features/shared/pdf/PDFHeader'
 import { PDFFooter } from '@/features/shared/pdf/PDFFooter'
 
 const styles = StyleSheet.create({
-  page: { padding: 40, paddingBottom: 90, fontSize: 10, fontFamily: 'Helvetica' },
+  page: { padding: 40, paddingBottom: 125, fontSize: 10, fontFamily: 'Helvetica' },
   subtitle: { fontSize: 11, textAlign: 'center', marginBottom: 18, color: '#555' },
   section: { marginBottom: 14 },
   sectionTitle: { fontSize: 11, fontWeight: 'bold', marginBottom: 5, borderBottom: '1 solid #333', paddingBottom: 3 },
@@ -15,7 +15,9 @@ const styles = StyleSheet.create({
   paragraph: { lineHeight: 1.4, marginBottom: 5 },
   signatureBlock: { flexDirection: 'row', marginTop: 30 },
   signatureColumn: { width: '50%', padding: 10 },
-  signatureLine: { borderBottom: '1 solid #333', marginTop: 40, marginBottom: 5 },
+  signatureLine: { borderBottom: '1 solid #333', height: 60, justifyContent: 'flex-end', marginBottom: 5 },
+  // Found by Docusign to place the signature; see request-signature/docusign.ts
+  anchor: { fontSize: 6, color: '#ffffff' },
 })
 
 interface ConventionData {
@@ -153,17 +155,21 @@ export function ConventionPDF({ data }: { data: ConventionData }) {
           ) : null}
         </View>
 
-        <View style={styles.signatureBlock}>
+        <View style={styles.signatureBlock} wrap={false}>
           <View style={styles.signatureColumn}>
             <Text>Fait à __________, le {fmtDate(data.convention_date)}</Text>
             <Text style={{ marginTop: 5 }}>Pour l'organisme de formation</Text>
-            <View style={styles.signatureLine} />
+            <View style={styles.signatureLine}>
+              <Text style={styles.anchor}>/sig_organisme/</Text>
+            </View>
             <Text>{data.organization.name}</Text>
           </View>
           <View style={styles.signatureColumn}>
             <Text>Fait à __________, le {fmtDate(data.convention_date)}</Text>
             <Text style={{ marginTop: 5 }}>Pour l'entreprise</Text>
-            <View style={styles.signatureLine} />
+            <View style={styles.signatureLine}>
+              <Text style={styles.anchor}>/sig_client/</Text>
+            </View>
             <Text>{data.company.name}</Text>
           </View>
         </View>

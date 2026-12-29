@@ -543,7 +543,7 @@ tadribe/
 - [x] **Avoirs** : montants stockés en positif. Utiliser `amountDue()` et `signed()` (`invoicing/lib/calculations.ts`) pour tout total.
 - [x] **Migration 032** : dans une fonction SECURITY DEFINER, écrire `IF (condition) IS NOT TRUE THEN RAISE`. Avec `<>` ou `NOT`, un visiteur anonyme donne NULL et passe. Ajouter `REVOKE ... FROM PUBLIC, anon` si la fonction n'est pas publique.
 - [x] **Migration 034** : trigger `protect_profile_privileges`. Rôle, organisme et rattachements d'un profil ne sont pas modifiables par son titulaire.
-- Fonctions Supabase déployées depuis le dépôt : `invite-user`, `send-document-email`, `email-track` (`verify_jwt = false`, elles contrôlent elles-mêmes l’accès). `request-signature` n’est pas déployée : elle attend un compte YouSign.
+- Fonctions Supabase déployées depuis le dépôt : `invite-user`, `send-document-email`, `email-track` (`verify_jwt = false`, elles contrôlent elles-mêmes l’accès). `request-signature` : voir phase 31.
 
 ### Phase 24 : P0 du cahier des charges terminés
 - [x] **GED** (migration 035) : `/dashboard/documents` et `DocumentsCard` sur les fiches session, inscription, bénéficiaire, entreprise, formateur et financement. `documents.file_url` contient le **chemin** dans le bucket privé `documents`, jamais une URL : passer par `downloadDocument()`. Un fichier est lisible par ceux qui peuvent lire sa ligne dans `documents`. Suppression réservée à l'administrateur.
@@ -594,3 +594,10 @@ tadribe/
 - [x] **Migrations 042 et 043** : types `satisfaction_entreprise` et `satisfaction_financeur` (une valeur d'enum ne peut pas servir dans la transaction qui l'ajoute, d'où deux fichiers). Terminer une session crée ces enquêtes, prévues un mois après, si une entreprise ou un financement accordé y est rattaché. Même page publique `/satisfaction/:token` ; ces répondants peuvent signer (`answers.respondent_name`), les stagiaires jamais. Seule l'équipe lit ces enquêtes.
 - [x] **Note des formateurs** (ind. 21) : questions marquées `topic: 'formateur'`, calcul par `trainerResults()`, carte « Avis des stagiaires » sur la fiche formateur et classement des statistiques. Un formateur ou une entreprise ne peut plus écrire dans `evaluation_responses` avec son compte.
 - [x] **Action depuis une enquête** (ind. 32) : `ImprovementsCard` liste les questions sous 3,5 / 5 (`WEAK_RATING`) et préremplit l'action, `source_type = 'evaluation'`.
+
+### Phase 31 : Signature électronique Docusign
+- [x] **Fonction `request-signature`** (`send`, `sync`, `cancel`, et `?hook=1` appelé par Docusign). Appels Docusign dans `docusign.ts`, sans dépendance à Deno pour être testés par Vitest. Le message reçu de Docusign n'est jamais cru : il indique seulement quelle enveloppe relire.
+- [x] **Migration 044** : `signature_requests` est en lecture seule pour l'équipe, seule la fonction y écrit. Une seule demande ouverte par document (index unique).
+- [x] **PDF** : la signature est placée grâce à des repères écrits en blanc (`/sig_client/`, `/sig_organisme/`, `/date_client/`). Ne pas les retirer de `QuotePDF` et `ConventionPDF`.
+- [x] Document signé : rangé dans le bucket `documents` avec le certificat Docusign, devis passé à `accepted`, convention à `signed`.
+- Secrets Supabase : `DOCUSIGN_INTEGRATION_KEY`, `DOCUSIGN_USER_ID`, `DOCUSIGN_PRIVATE_KEY`, `DOCUSIGN_ENV=production` une fois l'application validée par Docusign (sinon environnement de test), `DOCUSIGN_ACCOUNT_ID` facultatif. Un seul compte Docusign envoie pour tous les organismes.

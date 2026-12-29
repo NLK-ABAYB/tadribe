@@ -152,7 +152,7 @@ export function ConventionDetailPage() {
           {convention.status === 'draft' && (
             <Button size="sm" onClick={() => handleStatusChange('sent')}>
               <Send className="mr-2 h-4 w-4" />
-              Envoyer pour signature
+              Marquer envoyée
             </Button>
           )}
           {convention.status === 'sent' && (
@@ -235,6 +235,7 @@ export function ConventionDetailPage() {
         documentType="convention"
         documentId={convention.id}
         documentName={`Convention ${convention.reference}`}
+        companyId={convention.company_id}
         buildPdfBlob={buildConventionPdfBlob}
       />
 

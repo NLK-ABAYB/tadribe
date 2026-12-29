@@ -1,90 +1,83 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import type { Tables, TablesInsert, TablesUpdate } from '@/types/supabase'
+import { blobToBase64 } from '@/features/shared/hooks/use-send-document-email'
+import type { Enums, Tables } from '@/types/supabase'
+import type { Signatory } from '../../../../supabase/functions/request-signature/docusign'
 
+export type { Signatory }
 export type SignatureRequest = Tables<'signature_requests'>
+export type SignableType = 'devis' | 'convention'
+export type SignatureStatus = Enums<'signature_status'>
 
-export interface Signatory {
-  first_name: string
-  last_name: string
-  email: string
-  phone?: string | null
-  role?: 'signer' | 'witness'
-  signed_at?: string | null
-  status?: 'pending' | 'signed' | 'declined'
-}
+export const OPEN_STATUSES: SignatureStatus[] = ['draft', 'pending', 'in_progress']
 
-/**
- * All signature requests for a given document (devis, convention, etc.).
- * Returned most-recent-first so the UI shows the live attempt on top.
- */
-export function useSignatureRequestsForDocument(
-  documentType: string | null | undefined,
-  documentId: string | null | undefined,
-) {
+/** Most recent first. */
+export function useSignatureRequests(documentType: SignableType, documentId: string) {
   return useQuery({
     queryKey: ['signature-requests', documentType, documentId],
-    queryFn: async (): Promise<SignatureRequest[]> => {
+    queryFn: async () => {
       const { data, error } = await supabase
         .from('signature_requests')
         .select('*')
-        .eq('document_type', documentType!)
-        .eq('document_id', documentId!)
+        .eq('document_type', documentType)
+        .eq('document_id', documentId)
         .order('created_at', { ascending: false })
       if (error) throw error
       return data
     },
-    enabled: !!documentType && !!documentId,
   })
 }
 
-/**
- * Creates a signature request in `draft` status. The edge function
- * `request-signature` (when configured with a provider API key) picks it
- * up, calls the provider, flips the status to `pending` and stores
- * `provider_request_id`. Without the function/key, the row stays `draft`
- * and the UI shows a helpful "provider not configured" line.
- */
-export function useCreateSignatureRequest() {
-  const qc = useQueryClient()
+async function callSignature(body: Record<string, unknown>): Promise<SignatureStatus> {
+  const { data, error } = await supabase.functions.invoke<{ status: SignatureStatus }>('request-signature', { body })
+  if (error instanceof FunctionsHttpError) {
+    const answer = await error.context.json().catch(() => null)
+    throw new Error(answer?.error ?? 'La demande n’a pas pu aboutir')
+  }
+  if (error || !data) throw new Error('Le service de signature ne répond pas')
+  return data.status
+}
+
+/** Requests are only written by the edge function; signing also changes the quote or convention. */
+function useRefresh() {
+  const queryClient = useQueryClient()
+  return () => {
+    for (const key of ['signature-requests', 'quotes', 'conventions', 'documents']) {
+      queryClient.invalidateQueries({ queryKey: [key] })
+    }
+  }
+}
+
+export interface SendForSignatureArgs {
+  documentType: SignableType
+  documentId: string
+  documentName: string
+  pdf: Blob
+  signatories: Signatory[]
+}
+
+export function useSendForSignature() {
+  const refresh = useRefresh()
   return useMutation({
-    mutationFn: async (input: TablesInsert<'signature_requests'>): Promise<SignatureRequest> => {
-      const { data, error } = await supabase
-        .from('signature_requests')
-        .insert(input)
-        .select()
-        .single()
-      if (error) throw error
-      return data
-    },
-    onSuccess: (row) => {
-      qc.invalidateQueries({
-        queryKey: ['signature-requests', row.document_type, row.document_id],
-      })
-    },
+    mutationFn: async ({ documentType, documentId, documentName, pdf, signatories }: SendForSignatureArgs) =>
+      callSignature({
+        action: 'send',
+        document_type: documentType,
+        document_id: documentId,
+        document_name: documentName,
+        pdf_base64: await blobToBase64(pdf),
+        signatories,
+      }),
+    onSettled: refresh,
   })
 }
 
-export function useUpdateSignatureRequest() {
-  const qc = useQueryClient()
+export function useUpdateSignature() {
+  const refresh = useRefresh()
   return useMutation({
-    mutationFn: async ({
-      id,
-      ...patch
-    }: TablesUpdate<'signature_requests'> & { id: string }): Promise<SignatureRequest> => {
-      const { data, error } = await supabase
-        .from('signature_requests')
-        .update(patch)
-        .eq('id', id)
-        .select()
-        .single()
-      if (error) throw error
-      return data
-    },
-    onSuccess: (row) => {
-      qc.invalidateQueries({
-        queryKey: ['signature-requests', row.document_type, row.document_id],
-      })
-    },
+    mutationFn: ({ id, action }: { id: string; action: 'sync' | 'cancel' }) =>
+      callSignature({ action, request_id: id }),
+    onSettled: refresh,
   })
 }

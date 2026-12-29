@@ -3,7 +3,7 @@ import { PDFHeader, type PDFOrgInfo } from '@/features/shared/pdf/PDFHeader'
 import { PDFFooter } from '@/features/shared/pdf/PDFFooter'
 
 const styles = StyleSheet.create({
-  page: { padding: 40, paddingBottom: 90, fontSize: 10, fontFamily: 'Helvetica' },
+  page: { padding: 40, paddingBottom: 125, fontSize: 10, fontFamily: 'Helvetica' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, fontSize: 9, color: '#666' },
   partyBlock: { marginBottom: 16 },
   partyTitle: { fontSize: 9, color: '#666', marginBottom: 3, textTransform: 'uppercase' },
@@ -20,6 +20,10 @@ const styles = StyleSheet.create({
   totalsRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 4, fontSize: 10 },
   totalsRowStrong: { flexDirection: 'row', justifyContent: 'space-between', padding: 6, fontSize: 12, fontWeight: 'bold', borderTop: '1 solid #333', marginTop: 4 },
   terms: { marginTop: 16, fontSize: 9, color: '#555', lineHeight: 1.4 },
+  signature: { marginTop: 24, alignSelf: 'flex-end', width: '50%', fontSize: 9 },
+  signatureSpace: { height: 60, justifyContent: 'flex-end' },
+  // Found by Docusign to place the signature; see request-signature/docusign.ts
+  anchor: { fontSize: 6, color: '#ffffff' },
   termsTitle: { fontSize: 10, fontWeight: 'bold', marginBottom: 4 },
 })
 
@@ -99,6 +103,17 @@ export function QuotePDF({ quote, lines, organization, company, legalMentions }:
             <Text>{quote.terms}</Text>
           </View>
         )}
+
+        <View style={styles.signature} wrap={false}>
+          <Text>Bon pour accord, pour {company.name}</Text>
+          <View style={styles.signatureSpace}>
+            <Text style={styles.anchor}>/sig_client/</Text>
+          </View>
+          <View style={{ flexDirection: 'row', marginTop: 8 }}>
+            <Text>Date : </Text>
+            <Text style={styles.anchor}>/date_client/</Text>
+          </View>
+        </View>
 
         <PDFFooter organization={organization} docType="devis" legalMentions={legalMentions ?? null} />
       </Page>

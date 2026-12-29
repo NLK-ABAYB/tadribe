@@ -306,6 +306,8 @@ export function QuoteDetailPage() {
         documentType="devis"
         documentId={quote.id}
         documentName={`Devis ${quote.quote_number}`}
+        companyId={quote.company_id}
+        defaultClient={quote.contacts}
         buildPdfBlob={buildQuotePdfBlob}
       />
 
