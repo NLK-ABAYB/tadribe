@@ -219,6 +219,7 @@ export function SessionDetailPage() {
           </CardHeader>
           <CardContent>
             <SessionForm
+              session={{ id: session.id, session_slots: slots ?? [] }}
               defaultValues={{
                 code: session.code ?? '',
                 start_date: session.start_date,

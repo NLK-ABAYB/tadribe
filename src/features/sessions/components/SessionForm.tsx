@@ -8,6 +8,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { optionalNumber } from '@/lib/form'
+import { formatDay } from '@/lib/dates'
+import { usePlanning } from '@/features/calendar/hooks/use-planning'
+import { useUnavailabilities } from '@/features/calendar/hooks/use-unavailabilities'
+import { trainerConflicts } from '@/features/calendar/lib/availability'
+import type { PlannedSession } from '@/features/calendar/lib/planning'
 import { useTrainers } from '@/features/trainers/hooks/use-trainers'
 import { useLocations, useCreateLocation } from '../hooks/use-locations'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -30,13 +35,15 @@ const schema = z.object({
 export type SessionFormData = z.infer<typeof schema>
 
 interface SessionFormProps {
+  /** The session being edited, so that it does not conflict with itself. */
+  session?: { id: string } & Pick<PlannedSession, 'session_slots'>
   defaultValues?: Partial<SessionFormData>
   onSubmit: (data: SessionFormData) => Promise<void>
   isSubmitting?: boolean
   onCancel?: () => void
 }
 
-export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }: SessionFormProps) {
+export function SessionForm({ session, defaultValues, onSubmit, isSubmitting, onCancel }: SessionFormProps) {
   const { profile } = useAuthContext()
   const { data: trainers } = useTrainers()
   const { data: locations } = useLocations()
@@ -75,6 +82,22 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
   })
 
   const isRemote = watch('is_remote')
+  const [startDate, endDate, trainerId] = watch(['start_date', 'end_date', 'trainer_id'])
+  const { data: planning } = usePlanning(startDate, endDate)
+  const { data: absences } = useUnavailabilities(startDate, endDate)
+  const datesChanged = startDate !== defaultValues?.start_date || endDate !== defaultValues?.end_date
+  const conflictsOf = (id: string) =>
+    trainerConflicts(
+      {
+        id: session?.id,
+        start_date: startDate,
+        end_date: endDate,
+        session_slots: datesChanged ? [] : session?.session_slots ?? [],
+      },
+      id,
+      planning ?? [],
+      absences ?? [],
+    )
 
   async function handleCreateLocation() {
     if (!profile?.organization_id || !newLocName) return
@@ -141,11 +164,22 @@ export function SessionForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
               >
                 <option value="">—</option>
                 {trainers?.map((t) => (
-                  <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
+                  <option key={t.id} value={t.id}>
+                    {t.first_name} {t.last_name}{conflictsOf(t.id).length > 0 && ' (pas libre)'}
+                  </option>
                 ))}
               </select>
             )}
           />
+          {trainerId && conflictsOf(trainerId).map((conflict) => (
+            <p key={conflict.session?.id ?? 'away'} className="text-sm text-apricot-ink">
+              {conflict.session
+                ? `Déjà sur « ${conflict.session.formations?.title ?? conflict.session.code ?? 'une autre session'} »`
+                : 'Indisponible'}{' '}
+              le {conflict.days.slice(0, 3).map(formatDay).join(', ')}
+              {conflict.days.length > 3 && ` et ${conflict.days.length - 3} autre${conflict.days.length > 4 ? 's' : ''} jour${conflict.days.length > 4 ? 's' : ''}`}
+            </p>
+          ))}
         </div>
         <div className="space-y-2">
           <Label htmlFor="session-coordinator">Coordinateur</Label>

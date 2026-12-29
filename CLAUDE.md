@@ -582,3 +582,10 @@ tadribe/
 - [x] **Absences** `/dashboard/absences` : relances à J+1, J+3 et J+7 faites à la main et enregistrées, signalement au financeur. Une absence est clôturée quand `absence_reason` est rempli, justifiée ou non.
 - [x] **Financements** : dossiers à déposer sous 14 jours (`toFile()`, à défaut de date limite : début de session), reste à recevoir et délai de réponse par financeur.
 - [x] Tableau Qualiopi : 19 indicateurs suivis (ajout du 7).
+
+### Phase 29 : P1 attestations, ressources et disponibilités
+- [x] **Migration 041** : un certificat n'est plus lisible par tout l'organisme, seulement par l'équipe, le formateur de la session et le stagiaire (l'entreprise ne lit que les certificats de réalisation).
+- [x] **Attestation de fin de formation** (ind. 11) sur `/dashboard/certificats` : objectifs atteints ou non, résultat des quiz repris, heures calculées d'après l'émargement. PDF par `certificateBlob()` (import dynamique), aussi téléchargeable par l'apprenant. `pdf_url` n'est pas utilisé.
+- [x] **Ressources pédagogiques** `/dashboard/ressources` (ind. 19) : fichier (bucket `documents`) ou lien. `is_public` = partagée avec les apprenants de la formation. `ResourcesCard` sur la fiche formation et dans l'espace apprenant.
+- [x] **Disponibilités** : table `trainer_unavailabilities`, saisie sur la fiche formateur ou par le formateur dans son profil. Vue « Formateurs » du planning. Le formulaire de session signale les conflits (`trainerConflicts()`) sans bloquer.
+- [x] Tableau Qualiopi : 20 indicateurs suivis (ajout du 19).

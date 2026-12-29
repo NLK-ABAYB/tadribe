@@ -12,7 +12,7 @@ import type { ScoringInput } from '../lib/scoring'
  * feature hooks already expose (formations, trainers, enrollments, evaluations).
  */
 export interface QualiopiMetrics
-  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'certifyingFormations' | 'alignedFormations' | 'finishedEnrollments' | 'assessedEnrollments' | 'team'> {
+  extends Pick<ScoringInput, 'recentWatch' | 'activeSubcontractors' | 'subcontractorsInOrder' | 'adaptationsNeeded' | 'adaptationsDone' | 'certifyingFormations' | 'alignedFormations' | 'activeFormations' | 'formationsWithResources' | 'finishedEnrollments' | 'assessedEnrollments' | 'team'> {
   attendancesCount: number
   enrollmentsWithAttendance: number
   disabilityConsentCount: number
@@ -49,6 +49,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         finishedRes,
         assessedRes,
         certifyingRes,
+        activeFormationsRes,
       ] = await Promise.all([
         supabase.from('attendances').select('id', { count: 'exact', head: true }),
         supabase.from('attendances').select('enrollment_id', { count: 'exact', head: false }),
@@ -84,6 +85,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           .from('formations')
           .select('program_content, certification_mapping, certifications!inner (blocks)')
           .eq('is_active', true),
+        supabase.from('formations').select('id, pedagogical_resources (id)').eq('is_active', true),
       ])
 
       // For enrollments with at least one attendance, deduplicate client-side —
@@ -106,6 +108,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const finished = finishedRes.data ?? []
 
       const certifying = certifyingRes.data ?? []
+      const activeFormations = activeFormationsRes.data ?? []
 
       return {
         certifyingFormations: certifying.length,
@@ -117,6 +120,8 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
               readProgram(f.program_content),
             ).complete,
         ).length,
+        activeFormations: activeFormations.length,
+        formationsWithResources: activeFormations.filter((f) => f.pedagogical_resources.length > 0).length,
         finishedEnrollments: finished.length,
         assessedEnrollments: finished.filter((e) => assessed.has(`${e.session_id}|${e.beneficiary_id}`)).length,
         adaptationsNeeded: needs.length,

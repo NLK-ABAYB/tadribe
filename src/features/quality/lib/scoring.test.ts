@@ -29,6 +29,8 @@ function emptyInput(overrides: Partial<ScoringInput> = {}): ScoringInput {
     adaptationsDone: 0,
     certifyingFormations: 0,
     alignedFormations: 0,
+    activeFormations: 0,
+    formationsWithResources: 0,
     finishedEnrollments: 0,
     assessedEnrollments: 0,
     team: { members: 0, trained: 0 },
@@ -52,9 +54,9 @@ describe('computeIndicators', () => {
     expect(computeIndicators(emptyInput({ team: null })).some((i) => i.id === 22)).toBe(false)
   })
 
-  it('returns 19 indicators mapped to 7 RNQ criteria', () => {
+  it('returns 20 indicators mapped to 7 RNQ criteria', () => {
     const inds = computeIndicators(emptyInput())
-    expect(inds).toHaveLength(19)
+    expect(inds).toHaveLength(20)
     const criteriaCovered = new Set(inds.map((i) => i.criterion))
     expect([...criteriaCovered].sort()).toEqual([1, 2, 3, 4, 5, 6, 7])
   })

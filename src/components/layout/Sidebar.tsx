@@ -31,6 +31,7 @@ import {
   Lightbulb,
   ChartColumn,
   BadgeCheck,
+  Library,
   UserX,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -63,6 +64,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
           { label: 'Planning', href: '/dashboard/planning', icon: CalendarRange },
           { label: 'Sessions', href: '/dashboard/sessions', icon: CalendarDays },
           { label: 'Apprenants', href: '/dashboard/beneficiaires', icon: GraduationCap },
+          { label: 'Ressources', href: '/dashboard/ressources', icon: Library },
         ],
       },
     ]
@@ -94,6 +96,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Sessions', href: '/dashboard/sessions', icon: CalendarDays },
         { label: 'Absences', href: '/dashboard/absences', icon: UserX },
         { label: 'Certifications', href: '/dashboard/certifications', icon: BadgeCheck },
+        { label: 'Ressources', href: '/dashboard/ressources', icon: Library },
         { label: 'Lieux', href: '/dashboard/lieux', icon: MapPin },
         { label: 'Formateurs', href: '/dashboard/formateurs', icon: UserCheck },
         { label: 'Sous-traitants', href: '/dashboard/sous-traitants', icon: Handshake },

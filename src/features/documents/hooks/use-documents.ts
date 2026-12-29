@@ -42,6 +42,16 @@ export function useDocuments(filter?: DocumentLink) {
   })
 }
 
+/** Puts a file in the private bucket and returns its path. */
+export async function storeFile(organizationId: string, file: File): Promise<string> {
+  const path = `${organizationId}/${crypto.randomUUID()}.${extensionOf(file.name)}`
+  const { error } = await supabase.storage
+    .from('documents')
+    .upload(path, file, { contentType: mimeTypeOf(file.name) })
+  if (error) throw error
+  return path
+}
+
 export interface UploadDocumentArgs {
   file: File
   title: string
@@ -55,16 +65,10 @@ export function useUploadDocument() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ file, link, ...values }: UploadDocumentArgs) => {
-      const path = `${values.organization_id}/${crypto.randomUUID()}.${extensionOf(file.name)}`
-      const mime_type = mimeTypeOf(file.name)
-      const { error: uploadError } = await supabase.storage
-        .from('documents')
-        .upload(path, file, { contentType: mime_type })
-      if (uploadError) throw uploadError
-
+      const path = await storeFile(values.organization_id, file)
       const { error } = await supabase
         .from('documents')
-        .insert({ ...values, ...link, file_url: path, file_size: file.size, mime_type })
+        .insert({ ...values, ...link, file_url: path, file_size: file.size, mime_type: mimeTypeOf(file.name) })
       if (error) {
         await supabase.storage.from('documents').remove([path])
         throw error
@@ -93,7 +97,7 @@ export function useDeleteDocument() {
 }
 
 /** The bucket is private: each download goes through a link valid for one minute. */
-export async function downloadDocument(document: Pick<Document, 'title' | 'file_url'>) {
+export async function downloadDocument(document: { title: string; file_url: string }) {
   const { data, error } = await supabase.storage
     .from('documents')
     .createSignedUrl(document.file_url, 60, { download: downloadName(document) })

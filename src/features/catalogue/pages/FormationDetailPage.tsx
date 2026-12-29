@@ -10,6 +10,7 @@ import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
 import { useCreateFormation, useFormation, useUpdateFormation, useDeleteFormation } from '../hooks/use-formations'
 import { copyFormation } from '../lib/copy-formation'
 import { FormationForm } from '../components/FormationForm'
+import { ResourcesCard } from '@/features/resources/components/ResourcesCard'
 import { CertificationCard } from '../components/CertificationCard'
 import { ProgramCard } from '../components/ProgramCard'
 
@@ -249,6 +250,8 @@ export function FormationDetailPage() {
         </div>
 
         <ProgramCard formation={formation} />
+
+        <ResourcesCard formationId={formation.id} />
 
         <CertificationCard key={formation.certification_id} formation={formation} />
 

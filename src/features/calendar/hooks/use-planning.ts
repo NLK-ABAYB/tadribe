@@ -31,5 +31,6 @@ export function usePlanning(from: string, to: string) {
       return data as unknown as PlanningSession[]
     },
     placeholderData: keepPreviousData,
+    enabled: !!from && !!to,
   })
 }

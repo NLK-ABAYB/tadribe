@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { ResourcesCard } from '@/features/resources/components/ResourcesCard'
 import { useMyBeneficiaryProfile, useMyEnrollments, useMyAttendance } from '../hooks/use-my-enrollments'
 
 export function LearnerFormationDetailPage() {
@@ -159,6 +160,8 @@ export function LearnerFormationDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {session && <ResourcesCard formationId={session.formation_id} />}
 
       {/* Attendance */}
       {attendance && attendance.length > 0 && (

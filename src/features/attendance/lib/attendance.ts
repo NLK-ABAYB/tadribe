@@ -14,7 +14,7 @@ export interface AttendanceSummary {
   hours: number
 }
 
-function slotHours(slot: Slot): number {
+export function slotHours(slot: Pick<Slot, 'start_time' | 'end_time'>): number {
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
   return Math.max(0, minutes(slot.end_time) - minutes(slot.start_time)) / 60
 }

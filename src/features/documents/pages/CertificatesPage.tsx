@@ -1,202 +1,182 @@
 import { useState } from 'react'
-import { Loader2, Award, FileDown } from 'lucide-react'
+import { Award, FileDown, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { pdf } from '@react-pdf/renderer'
+import { Breadcrumb } from '@/components/layout/Breadcrumb'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Breadcrumb } from '@/components/layout/Breadcrumb'
-import { useCertificates, useCreateCertificate } from '../hooks/use-certificates'
-import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
-import { useAuthContext } from '@/features/auth/auth-context'
-import { CertificatePDF } from '../templates/CertificatePDF'
-import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { useSealDocument } from '@/features/audit/hooks/use-document-seal'
-import type { CertificateWithRelations } from '../hooks/use-certificates'
+import { useAuthContext } from '@/features/auth/auth-context'
+import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
+import { CERTIFICATE_TYPES } from '@/lib/constants'
+import { formatDay } from '@/lib/dates'
+import { downloadBlob } from '@/lib/download'
+import { CertificateForm } from '../components/CertificateForm'
+import { useCertificates, type CertificateWithRelations } from '../hooks/use-certificates'
+
+type CertificateType = keyof typeof CERTIFICATE_TYPES
+const TYPES = Object.keys(CERTIFICATE_TYPES) as CertificateType[]
+
+const typeOf = (certificate: { certificate_type: string }): CertificateType =>
+  certificate.certificate_type === 'attestation' ? 'attestation' : 'realisation'
 
 export function CertificatesPage() {
   const { profile, organization } = useAuthContext()
-  const { data: certificates, isLoading } = useCertificates()
-  const { data: enrollments } = useEnrollments()
-  const createCertificate = useCreateCertificate()
+  const { data: certificates, isError } = useCertificates()
+  const { data: enrollments, isError: enrollmentsFailed } = useEnrollments()
   const sealDocument = useSealDocument()
-  const [generating, setGenerating] = useState(false)
+  const [creating, setCreating] = useState<{ id: string; type: CertificateType } | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
 
-  // Enrollments with status "termine" that don't have a certificate yet
-  const eligibleEnrollments = enrollments?.filter(
-    (e) => e.status === 'termine' && !certificates?.some((c) => c.enrollment_id === e.id)
-  )
+  const toIssue = (enrollments ?? []).flatMap((enrollment) => {
+    if (enrollment.status !== 'termine' || !certificates) return []
+    const issued = certificates.filter((c) => c.enrollment_id === enrollment.id).map(typeOf)
+    const missing = TYPES.filter((type) => !issued.includes(type))
+    return missing.length ? [{ enrollment, missing }] : []
+  })
 
-  async function handleGenerate(enrollmentId: string) {
-    if (!profile?.organization_id || !organization) return
-    const enrollment = enrollments?.find((e) => e.id === enrollmentId)
-    if (!enrollment) return
-
-    setGenerating(true)
-    try {
-      await createCertificate.mutateAsync({
-        organization_id: profile.organization_id,
-        enrollment_id: enrollmentId,
-        certificate_type: 'realisation',
-        title: `Certificat de réalisation — ${enrollment.sessions?.formations?.title ?? 'Formation'}`,
-        objectives_achieved: [],
-        duration_hours: null,
-        start_date: enrollment.sessions?.start_date ?? null,
-        end_date: enrollment.sessions?.end_date ?? null,
-        issued_date: new Date().toISOString().slice(0, 10),
-      })
-      toast.success('Certificat généré')
-    } finally {
-      setGenerating(false)
-    }
-  }
-
-  async function handleDownloadPDF(cert: CertificateWithRelations) {
+  async function handleDownload(certificate: CertificateWithRelations) {
     if (!organization) return
-    const settings = readOrgSettings(organization.settings)
-    const blob = await pdf(
-      <CertificatePDF
-        data={{
-          organization: toPDFOrgInfo(organization),
-          beneficiary: {
-            first_name: cert.enrollments?.beneficiaries?.first_name ?? '',
-            last_name: cert.enrollments?.beneficiaries?.last_name ?? '',
-          },
-          formation: {
-            title: cert.enrollments?.sessions?.formations?.title ?? cert.title,
-            objectives: cert.objectives_achieved ?? [],
-            duration_hours: cert.duration_hours ?? cert.enrollments?.sessions?.formations?.duration_hours ?? null,
-          },
-          session: {
-            start_date: cert.start_date ?? cert.enrollments?.sessions?.start_date ?? '',
-            end_date: cert.end_date ?? cert.enrollments?.sessions?.end_date ?? '',
-            code: cert.enrollments?.sessions?.code ?? null,
-          },
-          issued_date: cert.issued_date,
-          objectives_achieved: cert.objectives_achieved ?? [],
-          legalMentions: settings.legal_mentions ?? null,
-        }}
-      />
-    ).toBlob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `certificat-${cert.enrollments?.beneficiaries?.last_name ?? 'cert'}.pdf`
-    a.click()
-    URL.revokeObjectURL(url)
-    if (profile?.organization_id) {
+    try {
+      const { certificateBlob, certificateFilename } = await import('../lib/certificate-pdf')
+      const blob = await certificateBlob(certificate, organization)
+      downloadBlob(blob, certificateFilename(certificate))
       sealDocument.mutate({
-        organizationId: profile.organization_id,
+        organizationId: organization.id,
         documentType: 'certificate',
-        documentId: cert.id,
+        documentId: certificate.id,
         blob,
-        sealedBy: profile.id,
+        sealedBy: profile?.id ?? null,
       })
+    } catch {
+      toast.error('Le PDF n’a pas pu être créé')
     }
   }
 
   return (
     <div className="space-y-6">
-      <Breadcrumb items={[{ label: 'Certificats' }]} />
+      <Breadcrumb items={[{ label: 'Certificats et attestations' }]} />
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight">Certificats de réalisation</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Certificats et attestations</h1>
         <p className="text-muted-foreground">
-          Génération et suivi des certificats (ind. 12)
+          Le certificat de réalisation justifie les heures auprès du financeur. L’attestation remet au stagiaire le
+          résultat de ses acquis (Ind. 11).
         </p>
       </div>
 
-      {/* Eligible for certificate generation */}
-      {eligibleEnrollments && eligibleEnrollments.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Inscriptions terminées sans certificat</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {eligibleEnrollments.map((e) => (
-                <div key={e.id} className="flex items-center justify-between rounded-md border p-3">
-                  <div>
-                    <span className="text-sm font-medium">
-                      {e.beneficiaries ? `${e.beneficiaries.last_name} ${e.beneficiaries.first_name}` : '—'}
-                    </span>
-                    <span className="text-sm text-muted-foreground ml-2">
-                      — {e.sessions?.formations?.title ?? 'Formation'}
-                    </span>
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={() => handleGenerate(e.id)}
-                    disabled={generating}
-                  >
-                    {generating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Générer certificat
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {isLoading ? (
+      {isError || enrollmentsFailed ? (
+        <p className="py-12 text-center text-destructive">Impossible de charger les certificats.</p>
+      ) : !certificates || !enrollments ? (
         <div className="flex justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
-      ) : !certificates?.length ? (
-        <div className="flex flex-col items-center py-12 text-center">
-          <Award className="h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold">Aucun certificat</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Les certificats seront générés pour les inscriptions terminées
-          </p>
-        </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="px-4 py-3 text-left text-sm font-medium">Bénéficiaire</th>
-                <th className="px-4 py-3 text-left text-sm font-medium">Formation</th>
-                <th className="px-4 py-3 text-left text-sm font-medium">Date émission</th>
-                <th className="px-4 py-3 text-left text-sm font-medium">Envoi</th>
-                <th className="px-4 py-3 text-left text-sm font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {certificates.map((cert) => (
-                <tr key={cert.id} className="border-b last:border-0 hover:bg-muted/30">
-                  <td className="px-4 py-3 text-sm font-medium">
-                    {cert.enrollments?.beneficiaries
-                      ? `${cert.enrollments.beneficiaries.last_name} ${cert.enrollments.beneficiaries.first_name}`
-                      : '—'}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    {cert.enrollments?.sessions?.formations?.title ?? '—'}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {new Date(cert.issued_date).toLocaleDateString('fr-FR')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
-                      {cert.sent_to_beneficiary && <Badge variant="success" className="text-xs">Bénéficiaire</Badge>}
-                      {cert.sent_to_funder && <Badge variant="success" className="text-xs">Financeur</Badge>}
-                      {!cert.sent_to_beneficiary && !cert.sent_to_funder && (
-                        <Badge variant="outline" className="text-xs">Non envoyé</Badge>
+        <>
+          {toIssue.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">À délivrer</CardTitle>
+                <p className="text-sm text-muted-foreground">Inscriptions terminées dont un document manque</p>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y">
+                  {toIssue.map(({ enrollment, missing }) => (
+                    <li key={enrollment.id} className="space-y-3 py-3 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Who learner={enrollment.beneficiaries} formation={enrollment.sessions?.formations?.title} />
+                        <div className="flex flex-wrap gap-2">
+                          {missing.map((type) => (
+                            <Button key={type} size="sm" variant="outline" onClick={() => setCreating({ id: enrollment.id, type })}>
+                              {type === 'attestation' ? 'Attestation' : 'Certificat'}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      {creating?.id === enrollment.id && (
+                        <CertificateForm
+                          key={creating.type}
+                          enrollment={enrollment}
+                          type={creating.type}
+                          onDone={() => setCreating(null)}
+                        />
                       )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Button variant="outline" size="sm" onClick={() => handleDownloadPDF(cert)}>
-                      <FileDown className="mr-2 h-4 w-4" />
-                      PDF
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+
+          {certificates.length === 0 ? (
+            <div className="flex flex-col items-center py-12 text-center">
+              <Award className="mb-4 h-12 w-12 text-muted-foreground" />
+              <h2 className="text-lg font-semibold">Aucun document délivré</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Ils se préparent quand une inscription est terminée</p>
+            </div>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Délivrés</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="divide-y">
+                  {certificates.map((certificate) => {
+                    const type = typeOf(certificate)
+                    return (
+                      <li key={certificate.id} className="space-y-3 py-3 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <Who
+                              learner={certificate.enrollments.beneficiaries}
+                              formation={certificate.enrollments.sessions?.formations?.title}
+                            />
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <span>{CERTIFICATE_TYPES[type]} du {formatDay(certificate.issued_date)}</span>
+                              {certificate.sent_to_beneficiary && <Badge variant="success">Stagiaire</Badge>}
+                              {certificate.sent_to_funder && <Badge variant="success">Financeur</Badge>}
+                              {!certificate.sent_to_beneficiary && !certificate.sent_to_funder && (
+                                <Badge variant="outline">Non transmis</Badge>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setEditing(certificate.id)}>Modifier</Button>
+                            <Button size="sm" variant="outline" onClick={() => handleDownload(certificate)}>
+                              <FileDown className="mr-2 h-4 w-4" />
+                              PDF
+                            </Button>
+                          </div>
+                        </div>
+                        {editing === certificate.id && (
+                          <CertificateForm
+                            enrollment={{
+                              id: certificate.enrollment_id,
+                              session_id: certificate.enrollments.session_id,
+                              beneficiary_id: certificate.enrollments.beneficiary_id,
+                            }}
+                            type={type}
+                            certificate={certificate}
+                            onDone={() => setEditing(null)}
+                          />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </>
       )}
+    </div>
+  )
+}
+
+function Who({ learner, formation }: { learner: { first_name: string; last_name: string } | null; formation?: string }) {
+  return (
+    <div className="min-w-0 text-sm">
+      <p className="font-medium">{learner ? `${learner.first_name} ${learner.last_name}` : 'Stagiaire'}</p>
+      <p>{formation ?? 'Formation'}</p>
     </div>
   )
 }

@@ -6,12 +6,16 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { toIsoDay } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import { useAuthContext } from '@/features/auth/auth-context'
+import { TrainerPlanning } from '../components/TrainerPlanning'
 import { usePlanning, type PlanningSession } from '../hooks/use-planning'
 import { hoursOn, monthWeeks, runsOn } from '../lib/planning'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
 export function PlanningPage() {
+  const { role } = useAuthContext()
+  const [byTrainer, setByTrainer] = useState(false)
   const [month, setMonth] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1)
@@ -43,17 +47,35 @@ export function PlanningPage() {
           {month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            aria-label="Filtrer par formateur"
-            className="w-full sm:w-auto"
-            value={activeTrainer}
-            onChange={(e) => setTrainerId(e.target.value)}
-          >
-            <option value="">Tous les formateurs</option>
-            {[...trainers].map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </Select>
+          {role.isStaff && (
+            <div role="group" aria-label="Affichage" className="flex w-full rounded-md border bg-card p-1 sm:w-auto">
+              {[false, true].map((value) => (
+                <Button
+                  key={String(value)}
+                  size="sm"
+                  variant={byTrainer === value ? 'default' : 'ghost'}
+                  aria-pressed={byTrainer === value}
+                  className="h-8 flex-1"
+                  onClick={() => setByTrainer(value)}
+                >
+                  {value ? 'Formateurs' : 'Sessions'}
+                </Button>
+              ))}
+            </div>
+          )}
+          {!byTrainer && (
+            <Select
+              aria-label="Filtrer par formateur"
+              className="w-full sm:w-auto"
+              value={activeTrainer}
+              onChange={(e) => setTrainerId(e.target.value)}
+            >
+              <option value="">Tous les formateurs</option>
+              {[...trainers].map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </Select>
+          )}
           <Button variant="outline" size="icon" aria-label="Mois précédent" onClick={() => move(-1)}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -75,6 +97,8 @@ export function PlanningPage() {
         </div>
       ) : isError ? (
         <p className="py-12 text-center text-destructive">Impossible de charger le planning.</p>
+      ) : byTrainer ? (
+        <TrainerPlanning days={days.filter((day) => day.startsWith(monthPrefix))} today={today} sessions={data ?? []} />
       ) : (
         <>
           <div className="hidden overflow-hidden rounded-lg border bg-card md:block">

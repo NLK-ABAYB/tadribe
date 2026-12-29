@@ -205,6 +205,19 @@ export const DOCUMENT_TYPES = {
   autre: 'Autre',
 } as const
 
+export const CERTIFICATE_TYPES = {
+  realisation: 'Certificat de réalisation',
+  attestation: 'Attestation de fin de formation',
+} as const
+
+export const RESOURCE_TYPES = {
+  support: 'Support de cours',
+  exercice: 'Exercice',
+  outil: 'Fiche outil',
+  video: 'Vidéo',
+  autre: 'Autre',
+} as const
+
 export const PAYMENT_METHODS = {
   virement: 'Virement',
   cheque: 'Chèque',

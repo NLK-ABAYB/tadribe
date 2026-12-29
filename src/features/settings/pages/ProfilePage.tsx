@@ -11,6 +11,8 @@ import { supabase } from '@/lib/supabase'
 import type { Tables } from '@/types/supabase'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { PasswordForm } from '@/features/auth/components/PasswordForm'
+import { UnavailabilityCard } from '@/features/calendar/components/UnavailabilityCard'
+import { useTrainers } from '@/features/trainers/hooks/use-trainers'
 import { useUpdateProfile } from '../hooks/use-settings'
 
 const IMAGE_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -24,6 +26,7 @@ export function ProfilePage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-3xl font-semibold tracking-tight">Mon profil</h1>
       <DetailsCard profile={profile} onSaved={refreshProfile} />
+      {profile.role === 'formateur' && <MyUnavailabilities profileId={profile.id} />}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Mot de passe</CardTitle>
@@ -34,6 +37,12 @@ export function ProfilePage() {
       </Card>
     </div>
   )
+}
+
+function MyUnavailabilities({ profileId }: { profileId: string }) {
+  const { data: trainers } = useTrainers()
+  const trainer = trainers?.find((t) => t.profile_id === profileId)
+  return trainer ? <UnavailabilityCard trainerId={trainer.id} /> : null
 }
 
 interface DetailsFormData {

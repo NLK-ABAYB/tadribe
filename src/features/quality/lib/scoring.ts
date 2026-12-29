@@ -71,6 +71,8 @@ export interface ScoringInput {
   /** Formations leading to a certification, and those whose programme covers all its skills. */
   certifyingFormations: number
   alignedFormations: number
+  activeFormations: number
+  formationsWithResources: number
   /** Finished enrollments, and those with an answered formative or final quiz. */
   finishedEnrollments: number
   assessedEnrollments: number
@@ -225,6 +227,17 @@ export function computeIndicators(input: ScoringInput): Indicator[] {
         'Générer les feuilles d\'émargement pour chaque session',
         'Faire signer les stagiaires et le formateur à chaque demi-journée',
       ],
+    },
+    {
+      id: 19,
+      criterion: 4,
+      title: 'Ressources pédagogiques',
+      score: pct(input.formationsWithResources, input.activeFormations),
+      status: 'partiel',
+      evidence: `${input.formationsWithResources}/${input.activeFormations} formations actives avec au moins une ressource`,
+      details: 'Supports, exercices ou liens mis à disposition des formateurs et des apprenants.',
+      weight: 1,
+      actions: ['Déposer au moins un support par formation dans les ressources pédagogiques'],
     },
     {
       id: 21,

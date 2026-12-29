@@ -438,6 +438,7 @@ export type Database = {
       }
       certificates: {
         Row: {
+          assessment_result: string | null
           blocks_obtained: Json | null
           certificate_type: string
           certification_id: string | null
@@ -450,6 +451,7 @@ export type Database = {
           id: string
           issued_date: string
           objectives_achieved: string[] | null
+          objectives_pending: string[] | null
           organization_id: string
           pdf_url: string | null
           sent_to_beneficiary: boolean | null
@@ -459,6 +461,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          assessment_result?: string | null
           blocks_obtained?: Json | null
           certificate_type: string
           certification_id?: string | null
@@ -471,6 +474,7 @@ export type Database = {
           id?: string
           issued_date: string
           objectives_achieved?: string[] | null
+          objectives_pending?: string[] | null
           organization_id: string
           pdf_url?: string | null
           sent_to_beneficiary?: boolean | null
@@ -479,6 +483,7 @@ export type Database = {
           title: string
         }
         Update: {
+          assessment_result?: string | null
           blocks_obtained?: Json | null
           certificate_type?: string
           certification_id?: string | null
@@ -491,6 +496,7 @@ export type Database = {
           id?: string
           issued_date?: string
           objectives_achieved?: string[] | null
+          objectives_pending?: string[] | null
           organization_id?: string
           pdf_url?: string | null
           sent_to_beneficiary?: boolean | null
@@ -2754,6 +2760,7 @@ export type Database = {
           formation_id: string | null
           id: string
           is_public: boolean | null
+          link_url: string | null
           organization_id: string
           resource_type: string | null
           title: string
@@ -2768,6 +2775,7 @@ export type Database = {
           formation_id?: string | null
           id?: string
           is_public?: boolean | null
+          link_url?: string | null
           organization_id: string
           resource_type?: string | null
           title: string
@@ -2781,6 +2789,7 @@ export type Database = {
           formation_id?: string | null
           id?: string
           is_public?: boolean | null
+          link_url?: string | null
           organization_id?: string
           resource_type?: string | null
           title?: string
@@ -3826,6 +3835,52 @@ export type Database = {
             columns: ["validated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trainer_unavailabilities: {
+        Row: {
+          created_at: string
+          end_date: string
+          id: string
+          organization_id: string
+          reason: string | null
+          start_date: string
+          trainer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          end_date: string
+          id?: string
+          organization_id: string
+          reason?: string | null
+          start_date: string
+          trainer_id: string
+        }
+        Update: {
+          created_at?: string
+          end_date?: string
+          id?: string
+          organization_id?: string
+          reason?: string | null
+          start_date?: string
+          trainer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trainer_unavailabilities_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trainer_unavailabilities_trainer_id_fkey"
+            columns: ["trainer_id"]
+            isOneToOne: false
+            referencedRelation: "trainers"
             referencedColumns: ["id"]
           },
         ]

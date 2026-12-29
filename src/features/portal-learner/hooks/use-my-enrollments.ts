@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { certificatesQuery } from '@/features/documents/hooks/use-certificates'
 import { supabase } from '@/lib/supabase'
 import type { Tables } from '@/types/supabase'
 
@@ -7,6 +8,7 @@ type Beneficiary = Tables<'beneficiaries'>
 
 export interface MyEnrollmentWithRelations extends Enrollment {
   sessions: {
+    formation_id: string
     code: string | null
     start_date: string
     end_date: string
@@ -47,7 +49,7 @@ export function useMyEnrollments(beneficiaryId: string | undefined) {
         .select(`
           *,
           sessions:session_id (
-            code, start_date, end_date, status, is_remote,
+            formation_id, code, start_date, end_date, status, is_remote,
             formations:formation_id (title, objectives, duration_hours, modality),
             trainers:trainer_id (first_name, last_name)
           )
@@ -111,29 +113,9 @@ export function useMyCertificates(beneficiaryId: string | undefined) {
   return useQuery({
     queryKey: ['my-certificates', beneficiaryId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('certificates')
-        .select(`
-          *,
-          enrollments:enrollment_id (
-            sessions:session_id (
-              formations:formation_id (title)
-            )
-          )
-        `)
-        .eq('enrollments.beneficiary_id', beneficiaryId!)
-        .order('issued_date', { ascending: false })
+      const { data, error } = await certificatesQuery().eq('enrollments.beneficiary_id', beneficiaryId!)
       if (error) throw error
-      return data as unknown as {
-        id: string
-        title: string
-        certificate_type: string
-        issued_date: string
-        pdf_url: string | null
-        enrollments: {
-          sessions: { formations: { title: string } | null } | null
-        } | null
-      }[]
+      return data
     },
     enabled: !!beneficiaryId,
   })

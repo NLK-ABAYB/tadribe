@@ -1,14 +1,28 @@
 import { Loader2, Award, Download } from 'lucide-react'
+import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuthContext } from '@/features/auth/auth-context'
+import type { CertificateWithRelations } from '@/features/documents/hooks/use-certificates'
+import { CERTIFICATE_TYPES } from '@/lib/constants'
+import { downloadBlob } from '@/lib/download'
 import { useMyBeneficiaryProfile, useMyCertificates } from '../hooks/use-my-enrollments'
 
 export function LearnerCertificatesPage() {
-  const { user } = useAuthContext()
+  const { user, organization } = useAuthContext()
   const { data: beneficiary, isLoading: benefLoading } = useMyBeneficiaryProfile(user?.id)
   const { data: certificates, isLoading: certsLoading } = useMyCertificates(beneficiary?.id)
+
+  async function handleDownload(certificate: CertificateWithRelations) {
+    if (!organization) return
+    try {
+      const { certificateBlob, certificateFilename } = await import('@/features/documents/lib/certificate-pdf')
+      downloadBlob(await certificateBlob(certificate, organization), certificateFilename(certificate))
+    } catch {
+      toast.error('Le PDF n’a pas pu être créé')
+    }
+  }
 
   const isLoading = benefLoading || certsLoading
 
@@ -41,25 +55,18 @@ export function LearnerCertificatesPage() {
             <Card key={cert.id}>
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base">{cert.title}</CardTitle>
-                  <Badge variant="outline">{cert.certificate_type}</Badge>
+                  <CardTitle className="text-base">{cert.enrollments.sessions?.formations?.title ?? cert.title}</CardTitle>
+                  <Badge variant="outline">{cert.certificate_type === 'attestation' ? CERTIFICATE_TYPES.attestation : CERTIFICATE_TYPES.realisation}</Badge>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 text-sm text-muted-foreground">
-                  {cert.enrollments?.sessions?.formations?.title && (
-                    <p>{cert.enrollments.sessions.formations.title}</p>
-                  )}
                   <p>Délivré le {new Date(cert.issued_date).toLocaleDateString('fr-FR')}</p>
                 </div>
-                {cert.pdf_url && (
-                  <Button variant="outline" size="sm" className="mt-3" asChild>
-                    <a href={cert.pdf_url} target="_blank" rel="noopener noreferrer">
-                      <Download className="mr-2 h-4 w-4" />
-                      Télécharger
-                    </a>
-                  </Button>
-                )}
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => handleDownload(cert)}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Télécharger
+                </Button>
               </CardContent>
             </Card>
           ))}

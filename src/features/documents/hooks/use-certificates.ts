@@ -1,85 +1,62 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { Tables, TablesInsert } from '@/types/supabase'
+import type { TablesInsert } from '@/types/supabase'
 
-type Certificate = Tables<'certificates'>
-
-export interface CertificateWithRelations extends Certificate {
-  enrollments: {
-    beneficiary_id: string
-    session_id: string
-    beneficiaries: { first_name: string; last_name: string } | null
-    sessions: {
-      code: string | null
-      start_date: string
-      end_date: string
-      formations: { title: string; duration_hours: number | null } | null
-    } | null
-  } | null
+export function certificatesQuery() {
+  return supabase
+    .from('certificates')
+    .select(`
+      *,
+      enrollments!inner (
+        beneficiary_id, session_id,
+        beneficiaries (first_name, last_name),
+        sessions (code, start_date, end_date, formations (title, duration_hours, category))
+      )
+    `)
+    .order('issued_date', { ascending: false })
 }
 
-export function useCertificates(sessionId?: string) {
+export function useCertificates() {
   return useQuery({
-    queryKey: ['certificates', { sessionId }],
+    queryKey: ['certificates'],
     queryFn: async () => {
-      let query = supabase
-        .from('certificates')
-        .select(`
-          *,
-          enrollments:enrollment_id (
-            beneficiary_id, session_id,
-            beneficiaries:beneficiary_id (first_name, last_name),
-            sessions:session_id (code, start_date, end_date, formations:formation_id (title, duration_hours))
-          )
-        `)
-        .order('issued_date', { ascending: false })
-      if (sessionId) {
-        query = query.eq('enrollments.session_id', sessionId)
-      }
-      const { data, error } = await query
+      const { data, error } = await certificatesQuery()
       if (error) throw error
-      return data as unknown as CertificateWithRelations[]
+      return data
     },
   })
 }
 
-export function useCertificate(id: string | undefined) {
-  return useQuery({
-    queryKey: ['certificates', id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('certificates')
-        .select(`
-          *,
-          enrollments:enrollment_id (
-            beneficiary_id, session_id,
-            beneficiaries:beneficiary_id (first_name, last_name),
-            sessions:session_id (code, start_date, end_date, formations:formation_id (title, duration_hours))
-          )
-        `)
-        .eq('id', id!)
-        .single()
-      if (error) throw error
-      return data as unknown as CertificateWithRelations
-    },
-    enabled: !!id,
-  })
-}
+export type CertificateWithRelations = NonNullable<ReturnType<typeof useCertificates>['data']>[number]
 
-export function useCreateCertificate() {
+export function useSaveCertificate() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (certificate: TablesInsert<'certificates'>) => {
-      const { data, error } = await supabase
-        .from('certificates')
-        .insert(certificate)
-        .select()
-        .single()
+    mutationFn: async ({ id, ...values }: TablesInsert<'certificates'>) => {
+      const { error } = id
+        ? await supabase.from('certificates').update(values).eq('id', id)
+        : await supabase.from('certificates').insert(values)
       if (error) throw error
-      return data as Certificate
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['certificates'] })
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['certificates'] }),
+  })
+}
+
+/** Graded quizzes of one learner in one session, the latest first. */
+export function useQuizScores(sessionId: string, beneficiaryId: string) {
+  return useQuery({
+    queryKey: ['evaluation-responses', 'scores', sessionId, beneficiaryId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('evaluation_responses')
+        .select('score, evaluations!inner (title, session_id)')
+        .eq('beneficiary_id', beneficiaryId)
+        .eq('evaluations.session_id', sessionId)
+        .in('evaluations.eval_type', ['formative', 'sommative'])
+        .not('score', 'is', null)
+        .order('submitted_at', { ascending: false })
+      if (error) throw error
+      return data
     },
   })
 }
