@@ -3,6 +3,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto'
 import {
   buildAssertion,
   buildEnvelope,
+  locateMarks,
   openSession,
   readEnvelope,
   type DocusignConfig,
@@ -76,19 +77,42 @@ describe('openSession', () => {
   })
 })
 
+const spots = {
+  sig_client: { page: 2, x: 300.4, y: 200 },
+  sig_organisme: { page: 2, x: 50, y: 200 },
+  date_client: { page: 2, x: 325, y: 230 },
+}
+
+describe('locateMarks', () => {
+  it('donne la page et la position depuis le haut', () => {
+    const at = (str: string, x: number, y: number) => ({ str, width: str.length * 2, transform: [6, 0, 0, 6, x, y] })
+    expect(
+      locateMarks([
+        { height: 842, items: [at('Devis', 40, 800)] },
+        { height: 842, items: [at('/sig_client/', 300, 642), at('Date : /date_client/', 300, 600)] },
+      ]),
+    ).toEqual({ sig_client: { page: 2, x: 300, y: 200 }, date_client: { page: 2, x: 314, y: 242 } })
+  })
+})
+
 describe('buildEnvelope', () => {
   const envelope = buildEnvelope({
     documentName: 'Convention CONV-2026-001',
     organizationName: 'Mon OF',
     pdfBase64: 'JVBERi0=',
     signatories,
+    spots,
     webhookUrl: 'https://example.com/hook',
   })
 
   it('fait signer le client puis l’organisme, chacun à sa place', () => {
     const { signers } = envelope.recipients
     expect(signers.map((s) => s.routingOrder)).toEqual(['1', '2'])
-    expect(signers.map((s) => s.tabs.signHereTabs[0].anchorString)).toEqual(['/sig_client/', '/sig_organisme/'])
+    expect(signers.map((s) => s.tabs.signHereTabs)).toEqual([
+      [{ documentId: '1', pageNumber: '2', xPosition: '300', yPosition: '158' }],
+      [{ documentId: '1', pageNumber: '2', xPosition: '50', yPosition: '158' }],
+    ])
+    expect(signers.map((s) => s.tabs.dateSignedTabs.length)).toEqual([1, 0])
   })
 
   it('limite l’objet de l’email à 100 caractères', () => {
@@ -97,6 +121,7 @@ describe('buildEnvelope', () => {
       organizationName: '',
       pdfBase64: '',
       signatories,
+      spots,
       webhookUrl: '',
     })
     expect(long.emailSubject).toHaveLength(100)

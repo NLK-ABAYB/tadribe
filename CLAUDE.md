@@ -598,6 +598,6 @@ tadribe/
 ### Phase 31 : Signature électronique Docusign
 - [x] **Fonction `request-signature`** (`send`, `sync`, `cancel`, et `?hook=1` appelé par Docusign). Appels Docusign dans `docusign.ts`, sans dépendance à Deno pour être testés par Vitest. Le message reçu de Docusign n'est jamais cru : il indique seulement quelle enveloppe relire.
 - [x] **Migration 044** : `signature_requests` est en lecture seule pour l'équipe, seule la fonction y écrit. Une seule demande ouverte par document (index unique).
-- [x] **PDF** : la signature est placée grâce à des repères écrits en blanc (`/sig_client/`, `/sig_organisme/`, `/date_client/`). Ne pas les retirer de `QuotePDF` et `ConventionPDF`.
+- [x] **PDF** : la signature est placée grâce à des repères écrits en blanc (`/sig_client/`, `/sig_organisme/`, `/date_client/`). Ne pas les retirer de `QuotePDF` et `ConventionPDF`. La fonction lit leur position avec `unpdf` et la donne à Docusign : la recherche de repères de Docusign (`anchorString`) place mal la signature dans les PDF de react-pdf.
 - [x] Document signé : rangé dans le bucket `documents` avec le certificat Docusign, devis passé à `accepted`, convention à `signed`.
 - Secrets Supabase : `DOCUSIGN_INTEGRATION_KEY`, `DOCUSIGN_USER_ID`, `DOCUSIGN_PRIVATE_KEY`, `DOCUSIGN_ENV=production` une fois l'application validée par Docusign (sinon environnement de test), `DOCUSIGN_ACCOUNT_ID` facultatif. Un seul compte Docusign envoie pour tous les organismes.

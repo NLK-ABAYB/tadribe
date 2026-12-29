@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
   terms: { marginTop: 16, fontSize: 9, color: '#555', lineHeight: 1.4 },
   signature: { marginTop: 24, alignSelf: 'flex-end', width: '50%', fontSize: 9 },
   signatureSpace: { height: 60, justifyContent: 'flex-end' },
-  // Found by Docusign to place the signature; see request-signature/docusign.ts
+  // Read to place the signature; see request-signature/docusign.ts
   anchor: { fontSize: 6, color: '#ffffff' },
   termsTitle: { fontSize: 10, fontWeight: 'bold', marginBottom: 4 },
 })

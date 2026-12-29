@@ -11,10 +11,12 @@
 // Secrets: DOCUSIGN_INTEGRATION_KEY, DOCUSIGN_USER_ID, DOCUSIGN_PRIVATE_KEY,
 //   DOCUSIGN_ENV ("production", otherwise the test environment), DOCUSIGN_ACCOUNT_ID (optional).
 import { createClient } from 'npm:@supabase/supabase-js@2.56.0'
+import { getDocumentProxy } from 'npm:unpdf@2.2.3'
 import {
   DocusignError,
   downloadSigned,
   getEnvelopeState,
+  locateMarks,
   openSession,
   sendEnvelope,
   voidEnvelope,
@@ -63,6 +65,17 @@ async function sha256(bytes) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+async function readPages(bytes) {
+  // pdf.js empties the array it receives
+  const pdf = await getDocumentProxy(bytes.slice())
+  const pages = []
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const page = await pdf.getPage(number)
+    pages.push({ height: page.view[3] - page.view[1], items: (await page.getTextContent()).items.filter((i) => i.str) })
+  }
+  return pages
+}
+
 async function send(caller, body) {
   const table = TABLES[body.document_type]
   const signatories = Array.isArray(body.signatories)
@@ -89,10 +102,16 @@ async function send(caller, body) {
   }
 
   let bytes
+  let spots
   try {
     bytes = Uint8Array.from(atob(body.pdf_base64), (c) => c.charCodeAt(0))
-  } catch {
+    spots = locateMarks(await readPages(bytes))
+  } catch (failure) {
+    console.error(failure)
     return json(400, { error: 'Document illisible' })
+  }
+  if (parties.some((party) => !spots[`sig_${party}`])) {
+    return json(400, { error: 'Le document ne prévoit pas d’emplacement pour la signature' })
   }
 
   const document = must(
@@ -144,6 +163,7 @@ async function send(caller, body) {
       organizationName: document.organizations?.name ?? '',
       pdfBase64: body.pdf_base64,
       signatories,
+      spots,
       webhookUrl: `${supabaseUrl}/functions/v1/request-signature?hook=1`,
     })
   } catch (failure) {

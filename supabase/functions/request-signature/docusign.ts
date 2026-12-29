@@ -158,10 +158,57 @@ export interface EnvelopeInput {
   organizationName: string
   pdfBase64: string
   signatories: Signatory[]
+  spots: Record<string, Spot>
   webhookUrl: string
 }
 
-/** The anchors are written in white in the PDF templates: /sig_client/, /sig_organisme/, /date_client/… */
+export interface TextItem {
+  str: string
+  width: number
+  /** PDF matrix: the text starts at [4], [5], counted from the bottom of the page. */
+  transform: number[]
+}
+
+export interface Spot {
+  page: number
+  x: number
+  /** From the top of the page to the baseline of the text. */
+  y: number
+}
+
+/**
+ * The PDF templates mark the places to fill in white: /sig_client/, /date_client/, /sig_organisme/.
+ * Docusign can search for such marks itself, but it misplaces them in the PDFs of react-pdf,
+ * whose coordinates are flipped: the signature then falls outside the page.
+ */
+export function locateMarks(pages: { height: number; items: TextItem[] }[]): Record<string, Spot> {
+  const spots: Record<string, Spot> = {}
+  pages.forEach(({ height, items }, index) => {
+    for (const { str, width, transform } of items) {
+      for (const match of str.matchAll(/\/((?:sig|date)_(?:client|organisme))\//g)) {
+        spots[match[1]] = {
+          page: index + 1,
+          x: transform[4] + (width * match.index) / str.length,
+          y: height - transform[5],
+        }
+      }
+    }
+  })
+  return spots
+}
+
+const SIGNATURE_HEIGHT = 42
+const DATE_HEIGHT = 9
+
+function tabAt(spot: Spot, height: number) {
+  return {
+    documentId: '1',
+    pageNumber: String(spot.page),
+    xPosition: String(Math.round(spot.x)),
+    yPosition: String(Math.max(0, Math.round(spot.y - height))),
+  }
+}
+
 export function buildEnvelope(input: EnvelopeInput) {
   const subject = `${input.documentName} à signer`.slice(0, 100)
   // The client signs first, then the training organisation.
@@ -176,16 +223,10 @@ export function buildEnvelope(input: EnvelopeInput) {
       emailBody: `Bonjour,\n\n${input.organizationName} vous invite à signer le document « ${input.documentName} ».`,
     },
     tabs: {
-      signHereTabs: [{ anchorString: `/sig_${s.party}/`, anchorUnits: 'pixels', anchorXOffset: '0', anchorYOffset: '0' }],
-      dateSignedTabs: [
-        {
-          anchorString: `/date_${s.party}/`,
-          anchorUnits: 'pixels',
-          anchorXOffset: '0',
-          anchorYOffset: '0',
-          anchorIgnoreIfNotPresent: 'true',
-        },
-      ],
+      signHereTabs: [tabAt(input.spots[`sig_${s.party}`], SIGNATURE_HEIGHT)],
+      dateSignedTabs: input.spots[`date_${s.party}`]
+        ? [{ ...tabAt(input.spots[`date_${s.party}`], DATE_HEIGHT), fontSize: 'size9' }]
+        : [],
     },
   }))
   return {

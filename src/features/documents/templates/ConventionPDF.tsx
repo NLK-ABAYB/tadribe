@@ -16,7 +16,7 @@ const styles = StyleSheet.create({
   signatureBlock: { flexDirection: 'row', marginTop: 30 },
   signatureColumn: { width: '50%', padding: 10 },
   signatureLine: { borderBottom: '1 solid #333', height: 60, justifyContent: 'flex-end', marginBottom: 5 },
-  // Found by Docusign to place the signature; see request-signature/docusign.ts
+  // Read to place the signature; see request-signature/docusign.ts
   anchor: { fontSize: 6, color: '#ffffff' },
 })
 
