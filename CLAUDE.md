@@ -304,6 +304,8 @@ CRM SaaS multi-tenant pour organismes de formation en France, conforme Qualiopi.
 
 ## Points de vigilance
 
+- **Référentiel Qualiopi** : 33 indicateurs depuis le 1er novembre 2026 (décret n° 2026-728). Les fiches de la page Veille sont dans `quality/lib/regulatory-watch.ts` : les relire tous les trois mois et mettre à jour `REVIEWED_AT`. Les libellés de `scoring.ts` restent à comparer au guide de lecture V10.
+
 - **Ordre des migrations** : respecter les dépendances FK (001 → 009)
 - **RLS helper functions** : doivent être `SECURITY DEFINER` + `STABLE` pour performance
 - **TVA** : les OF peuvent être exonérés (attestation fiscale). Le champ `tva_exempt` conditionne la facturation.

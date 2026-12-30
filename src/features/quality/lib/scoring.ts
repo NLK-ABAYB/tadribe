@@ -1,5 +1,5 @@
 /**
- * Qualiopi scoring — maps CRM data to a subset of the 32 RNQ indicators,
+ * Qualiopi scoring — maps CRM data to a subset of the 33 RNQ indicators,
  * with a conformity verdict per indicator and per-criterion aggregates.
  *
  * Pure functions, no hooks — reusable from the page, the PDF export, and tests.

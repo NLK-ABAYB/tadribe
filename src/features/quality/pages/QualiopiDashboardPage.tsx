@@ -174,7 +174,7 @@ export function QualiopiDashboardPage() {
             Prêt pour l'audit Qualiopi
           </h1>
           <p className="text-muted-foreground">
-            Conformité au Référentiel National Qualité (7 critères, {indicators.length || 20} indicateurs suivis sur 32)
+            Conformité au Référentiel National Qualité (7 critères, {indicators.length || 20} indicateurs suivis sur 33)
           </p>
         </div>
         <Button onClick={handleExportPDF} disabled={generating || !organization}>

@@ -93,7 +93,7 @@ export function AuditReportPDF({ data }: { data: AuditReportPDFData }) {
           documentRef={`AUDIT-${new Date(data.generatedAt).toISOString().slice(0, 10)}`}
         />
         <Text style={styles.subtitle}>
-          Référentiel National Qualité — 7 critères, 32 indicateurs — préparation visite
+          Référentiel National Qualité — 7 critères, 33 indicateurs — préparation visite
         </Text>
 
         <View style={styles.globalScore}>
