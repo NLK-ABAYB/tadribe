@@ -1,12 +1,15 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Loader2, Send, X, FileText } from 'lucide-react'
 import { toast } from 'sonner'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSendDocumentEmail, type DocumentType } from '../hooks/use-send-document-email'
 import { useEmailTemplates } from '@/features/email/hooks/use-email-templates'
 import { renderTemplate } from '@/features/email/lib/template'
+
+const isEmail = (value: string) => z.string().email().safeParse(value).success
 
 interface SendDocumentEmailDialogProps {
   open: boolean
@@ -89,8 +92,14 @@ export function SendDocumentEmailDialog({
   if (!open) return null
 
   async function handleSend() {
-    if (!to) {
-      toast.error('Destinataire requis')
+    const recipient = to.trim()
+    const copy = cc.trim()
+    if (!isEmail(recipient)) {
+      toast.error('L’adresse du destinataire n’est pas valide')
+      return
+    }
+    if (copy && !isEmail(copy)) {
+      toast.error('L’adresse en copie (CC) n’est pas valide')
       return
     }
     setBuilding(true)
@@ -99,8 +108,8 @@ export function SendDocumentEmailDialog({
       await sendEmail.mutateAsync({
         document_type: documentType,
         document_id: documentId,
-        to,
-        cc: cc || undefined,
+        to: recipient,
+        cc: copy || undefined,
         subject,
         body,
         pdf_blob: blob,

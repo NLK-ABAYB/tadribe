@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Tables } from '@/types/supabase'
 
@@ -57,13 +58,20 @@ export function useSendDocumentEmail() {
           variables: args.variables ?? undefined,
         },
       })
-      if (error) throw error
+      if (error instanceof FunctionsHttpError) {
+        const answer = await error.context.json().catch(() => null)
+        throw new Error(answer?.error ? `Email non envoyé : ${answer.error}` : 'L’email n’a pas pu être envoyé')
+      }
+      if (error) throw new Error('Le service d’envoi ne répond pas')
       return data
     },
-    onSuccess: (_data, variables) => {
+    // Failed sends are logged too, so the history is refreshed either way.
+    onSettled: (_data, _error, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['document-emails', variables.document_type, variables.document_id],
       })
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['quotes'] })
       queryClient.invalidateQueries({ queryKey: ['conventions'] })
       queryClient.invalidateQueries({ queryKey: ['invoices'] })
