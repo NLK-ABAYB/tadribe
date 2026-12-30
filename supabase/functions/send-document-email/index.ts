@@ -212,13 +212,17 @@ serve(async (req) => {
       .eq('id', emailRow.id)
   }
 
-  // Side effects on the target entity (unchanged).
+  // Only a draft becomes "sent": sending again must not undo an accepted quote or a signed convention.
   if (ok) {
     try {
       if (payload.document_type === 'devis') {
-        await admin.from('quotes').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id).eq('organization_id', caller.organization_id)
+        await admin.from('quotes').update({ status: 'sent', sent_at: new Date().toISOString() })
+          .eq('id', payload.document_id).eq('organization_id', caller.organization_id)
+          .eq('status', 'draft')
       } else if (payload.document_type === 'convention') {
-        await admin.from('conventions').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', payload.document_id).eq('organization_id', caller.organization_id)
+        await admin.from('conventions').update({ status: 'sent', sent_at: new Date().toISOString() })
+          .eq('id', payload.document_id).eq('organization_id', caller.organization_id)
+          .eq('status', 'draft')
       } else if (payload.document_type === 'facture') {
         await admin.from('invoices').update({ status: 'envoyee' })
           .eq('id', payload.document_id).eq('organization_id', caller.organization_id)
