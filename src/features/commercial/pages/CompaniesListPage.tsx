@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useCompanies, useCreateCompany } from '../hooks/use-companies'
+import { useAssignOpcos, useOpcos } from '../hooks/use-opcos'
+import { opcosToAssign } from '../lib/opco'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CompanyForm } from '../components/CompanyForm'
 import { CsvImportCard } from '../components/CsvImportCard'
@@ -22,6 +24,19 @@ export function CompaniesListPage() {
   const [search, setSearch] = useState('')
   const [importing, setImporting] = useState(false)
   const csv = useCsvImport()
+  const { data: opcos } = useOpcos()
+  const assignOpcos = useAssignOpcos()
+  const toAssign = opcosToAssign(companies ?? [], opcos)
+  const assignable = [...toAssign.values()].flat().length
+
+  async function handleAssignOpcos() {
+    try {
+      await assignOpcos.mutateAsync(toAssign)
+      toast.success(assignable > 1 ? `OPCO renseigné pour ${assignable} entreprises` : 'OPCO renseigné')
+    } catch {
+      toast.error('Les OPCO n’ont pas tous pu être enregistrés')
+    }
+  }
 
   const filtered = companies?.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -93,6 +108,22 @@ export function CompaniesListPage() {
         />
       )}
 
+      {assignable > 0 && (
+        <Card>
+          <CardContent className="flex flex-col items-start justify-between gap-3 pt-6 text-sm sm:flex-row sm:items-center">
+            <p>
+              {assignable > 1
+                ? `${assignable} entreprises n’ont pas d’OPCO, mais leur convention collective permet de le connaître.`
+                : 'Une entreprise n’a pas d’OPCO, mais sa convention collective permet de le connaître.'}
+            </p>
+            <Button variant="outline" onClick={handleAssignOpcos} disabled={assignOpcos.isPending}>
+              {assignOpcos.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Renseigner {assignable > 1 ? 'les OPCO' : 'l’OPCO'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="relative">
         <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
         <Input
@@ -128,6 +159,7 @@ export function CompaniesListPage() {
                     {company.siret && <p>SIRET: {company.siret}</p>}
                     {company.email && <p>{company.email}</p>}
                     {company.naf_code && <p>NAF: {company.naf_code}</p>}
+                    {company.opco_id && <p>OPCO : {opcos?.find((o) => o.id === company.opco_id)?.name}</p>}
                   </div>
                   <div className="mt-3 flex gap-2">
                     {company.is_client && (

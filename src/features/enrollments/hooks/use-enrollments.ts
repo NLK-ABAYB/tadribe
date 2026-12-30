@@ -12,7 +12,7 @@ interface EnrollmentWithRelations extends Enrollment {
     end_date: string
     formations: { title: string } | null
   } | null
-  companies: { name: string } | null
+  companies: { name: string; opco_id: string | null } | null
 }
 
 export function useEnrollments(sessionId?: string) {
@@ -25,7 +25,7 @@ export function useEnrollments(sessionId?: string) {
           *,
           beneficiaries:beneficiary_id (first_name, last_name, email),
           sessions:session_id (code, start_date, end_date, formations:formation_id (title)),
-          companies:company_id (name)
+          companies:company_id (name, opco_id)
         `)
         .order('enrollment_date', { ascending: false })
       if (sessionId) {

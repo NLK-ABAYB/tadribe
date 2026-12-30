@@ -1,12 +1,17 @@
-import { useForm } from 'react-hook-form'
+import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { emptyToNull, optionalNumber } from '@/lib/form'
 import type { Company } from '@/lib/types/database'
+import { useOpcos } from '../hooks/use-opcos'
+import { suggestOpco } from '../lib/opco'
+import { lookupSiret, type CompanyIdentity } from '../lib/siret-lookup'
 
 const companySchema = z.object({
   name: z.string().min(1, 'Le nom est requis'),
@@ -21,7 +26,8 @@ const companySchema = z.object({
   notes: z.string().nullable().or(z.literal('')),
 })
 
-type CompanyFormData = z.infer<typeof companySchema>
+type CompanyFormFields = z.infer<typeof companySchema>
+type CompanyFormData = CompanyFormFields & { opco_id: string | null; address?: CompanyIdentity['address'] }
 
 interface CompanyFormProps {
   defaultValues?: Partial<Company>
@@ -30,11 +36,19 @@ interface CompanyFormProps {
 }
 
 export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFormProps) {
+  const { data: opcos } = useOpcos()
+  // null until someone picks an OPCO: it then follows the collective agreement.
+  const [chosenOpco, setChosenOpco] = useState<string | null>(null)
+  const [found, setFound] = useState<CompanyIdentity | null>(null)
+  const [searching, setSearching] = useState(false)
   const {
     register,
     handleSubmit,
+    control,
+    getValues,
+    setValue,
     formState: { errors },
-  } = useForm<z.input<typeof companySchema>, unknown, CompanyFormData>({
+  } = useForm<z.input<typeof companySchema>, unknown, CompanyFormFields>({
     resolver: zodResolver(companySchema),
     defaultValues: {
       name: defaultValues?.name ?? '',
@@ -49,9 +63,52 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
       notes: defaultValues?.notes ?? '',
     },
   })
+  const [siret, idcc, nafCode] = useWatch({ control, name: ['siret', 'idcc', 'naf_code'] })
+  const suggestion = suggestOpco({ idcc, naf_code: nafCode }, opcos)
+  const opcoId = chosenOpco ?? defaultValues?.opco_id ?? (suggestion?.certain ? suggestion.opco.id : '')
+
+  async function complete() {
+    const typed = (siret ?? '').replace(/\s/g, '')
+    if (!/^\d{14}$/.test(typed)) {
+      toast.error('Saisissez d’abord les 14 chiffres du SIRET')
+      return
+    }
+    setSearching(true)
+    try {
+      const company = await lookupSiret(typed)
+      setFound(company)
+      if (!company) {
+        toast.error('Aucune entreprise trouvée pour ce SIRET')
+        return
+      }
+      const values = {
+        name: company.name,
+        siren: company.siren,
+        naf_code: company.naf_code,
+        idcc: company.idccs.length === 1 ? company.idccs[0] : '',
+      }
+      setValue('siret', typed, { shouldValidate: true })
+      // What someone typed is never replaced.
+      for (const [field, value] of Object.entries(values) as [keyof typeof values, string][]) {
+        if (value && !getValues(field)) setValue(field, value, { shouldDirty: true, shouldValidate: true })
+      }
+      toast.success('Fiche complétée, vérifiez les informations')
+    } catch {
+      toast.error('L’annuaire des entreprises ne répond pas, réessayez dans un instant')
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const newAddress = !defaultValues?.address && found?.siret === siret ? found?.address : null
 
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit(emptyToNull(data)))} className="space-y-4">
+    <form
+      onSubmit={handleSubmit((data) =>
+        onSubmit({ ...emptyToNull(data), opco_id: opcoId || null, ...(newAddress && { address: newAddress }) }),
+      )}
+      className="space-y-4"
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">Nom de l'entreprise *</Label>
@@ -60,7 +117,18 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         </div>
         <div className="space-y-2">
           <Label htmlFor="siret">SIRET</Label>
-          <Input id="siret" maxLength={14} placeholder="12345678901234" {...register('siret')} />
+          <div className="flex gap-2">
+            <Input id="siret" placeholder="12345678901234" {...register('siret')} />
+            <Button type="button" variant="outline" onClick={complete} disabled={searching}>
+              {searching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Search className="mr-2 h-4 w-4" />}
+              Compléter
+            </Button>
+          </div>
+          {newAddress && (
+            <p className="text-sm text-muted-foreground">
+              Adresse ajoutée : {newAddress.street}, {newAddress.postal_code} {newAddress.city}
+            </p>
+          )}
           {errors.siret && <p className="text-sm text-destructive">{errors.siret.message}</p>}
         </div>
       </div>
@@ -97,7 +165,44 @@ export function CompanyForm({ defaultValues, onSubmit, isSubmitting }: CompanyFo
         <div className="space-y-2">
           <Label htmlFor="idcc">IDCC (convention collective)</Label>
           <Input id="idcc" placeholder="ex: 1486" {...register('idcc')} />
+          {found && found.idccs.length > 1 && (
+            <p className="text-sm text-muted-foreground">
+              Plusieurs conventions déclarées :{' '}
+              {found.idccs.map((code) => (
+                <Button key={code} type="button" variant="link" className="mr-2 h-auto p-0" onClick={() => setValue('idcc', code)}>
+                  {code}
+                </Button>
+              ))}
+            </p>
+          )}
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="opco_id">OPCO</Label>
+        <select
+          id="opco_id"
+          className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          value={opcoId}
+          onChange={(e) => setChosenOpco(e.target.value)}
+        >
+          <option value="">Non renseigné</option>
+          {opcos?.map((opco) => (
+            <option key={opco.id} value={opco.id}>{opco.name}</option>
+          ))}
+        </select>
+        {suggestion && (
+          <p className="text-sm text-muted-foreground">
+            {suggestion.certain
+              ? `D’après la convention collective : ${suggestion.opco.name}.`
+              : `Probable d’après l’activité : ${suggestion.opco.name}. À confirmer avec la convention collective.`}
+            {suggestion.opco.id !== opcoId && (
+              <Button type="button" variant="link" className="ml-1 h-auto p-0" onClick={() => setChosenOpco(suggestion.opco.id)}>
+                Choisir {suggestion.opco.name}
+              </Button>
+            )}
+          </p>
+        )}
       </div>
 
       <div className="space-y-2">

@@ -8,6 +8,7 @@ import { fetchAll } from '@/lib/fetch-all'
 import { supabase } from '@/lib/supabase'
 import type { TablesInsert } from '@/types/supabase'
 import { companiesToCsv, contactsToCsv, planCompanyImport, planContactImport } from '../lib/csv-import'
+import { fetchOpcos } from './use-opcos'
 import type { COMPANY_COLUMNS, CONTACT_COLUMNS } from '../lib/csv-import'
 
 type RecordOf<Columns> = Columns extends CsvColumn<infer Field>[] ? Record<Field, string> : never
@@ -37,8 +38,10 @@ export function useCsvImport() {
   const organizationId = useAuthContext().profile?.organization_id ?? ''
   const queryClient = useQueryClient()
   return {
-    prepareCompanies: async (records: RecordOf<typeof COMPANY_COLUMNS>[]) =>
-      planCompanyImport(records, await allCompanies(), organizationId),
+    prepareCompanies: async (records: RecordOf<typeof COMPANY_COLUMNS>[]) => {
+      const [companies, opcos] = await Promise.all([allCompanies(), fetchOpcos()])
+      return planCompanyImport(records, companies, organizationId, opcos)
+    },
     prepareContacts: async (records: RecordOf<typeof CONTACT_COLUMNS>[]) => {
       const [contacts, companies] = await Promise.all([allContacts(), allCompanies()])
       return planContactImport(records, contacts, companies, organizationId)

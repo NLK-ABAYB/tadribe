@@ -1,5 +1,6 @@
 import { toCsv, type CsvColumn } from '@/lib/csv'
 import type { Tables, TablesInsert } from '@/types/supabase'
+import { suggestOpco, type Opco } from './opco'
 
 export interface ImportPlan<Row> {
   rows: Row[]
@@ -66,6 +67,7 @@ export function planCompanyImport(
   records: Record<CompanyField, string>[],
   existing: Company[],
   organizationId: string,
+  opcos: Opco[] = [],
 ): ImportPlan<TablesInsert<'companies'>> {
   const sirets = new Set(existing.map((c) => c.siret).filter(Boolean))
   // Two branches can share a name: it only identifies companies without a SIRET.
@@ -88,6 +90,8 @@ export function planCompanyImport(
     names.add(key(r.name))
 
     const isClient = ['oui', 'o', 'x', '1', 'true', 'vrai'].includes(key(r.is_client))
+    const idcc = r.idcc ? r.idcc.padStart(4, '0') : null
+    const suggestion = suggestOpco({ idcc }, opcos)
     const hasAddress = r.street || r.postal_code || r.city
     return {
       organization_id: organizationId,
@@ -98,7 +102,8 @@ export function planCompanyImport(
       phone: r.phone || null,
       website: r.website || null,
       naf_code: naf || null,
-      idcc: r.idcc ? r.idcc.padStart(4, '0') : null,
+      idcc,
+      opco_id: suggestion?.opco.id ?? null,
       workforce_size: r.workforce_size ? Number(compact(r.workforce_size)) : null,
       address: hasAddress ? { street: r.street, postal_code: r.postal_code, city: r.city } : null,
       notes: r.notes || null,

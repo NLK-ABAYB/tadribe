@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { emptyToNull, optionalNumber } from '@/lib/form'
 import { FUNDING_TYPES, FUNDING_STATUSES } from '@/lib/constants'
 import { useBeneficiaries } from '@/features/beneficiaries/hooks/use-beneficiaries'
+import { useOpcos } from '@/features/commercial/hooks/use-opcos'
 import { useEnrollments } from '@/features/enrollments/hooks/use-enrollments'
 import type { FundingDossier } from '@/lib/types/database'
 
@@ -45,11 +46,13 @@ interface FundingFormProps {
 export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }: FundingFormProps) {
   const { data: beneficiaries } = useBeneficiaries()
   const { data: enrollments } = useEnrollments()
+  const { data: opcos } = useOpcos()
 
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<z.input<typeof fundingSchema>, unknown, FundingFormData>({
     resolver: zodResolver(fundingSchema),
@@ -78,6 +81,10 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
 
   const fundingType = watch('funding_type')
   const isCpf = fundingType === 'cpf'
+  const isOpco = fundingType.startsWith('opco_')
+  const [enrollmentId, funderName] = watch(['enrollment_id', 'funder_name'])
+  const company = enrollments?.find((e) => e.id === enrollmentId)?.companies
+  const companyOpco = isOpco ? opcos?.find((o) => o.id === company?.opco_id) : undefined
 
   function submit(data: FundingFormData) {
     const enrollment = enrollments?.find((e) => e.id === data.enrollment_id)
@@ -86,6 +93,7 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
         ...data,
         beneficiary_id: data.beneficiary_id || enrollment?.beneficiary_id || null,
         company_id: data.company_id || enrollment?.company_id || null,
+        opco_id: (isOpco && opcos?.find((o) => o.name === data.funder_name)?.id) || null,
       }),
     )
   }
@@ -126,7 +134,20 @@ export function FundingForm({ defaultValues, onSubmit, isSubmitting, onCancel }:
           </div>
           <div className="space-y-2">
             <Label htmlFor="funder_name">Nom du financeur</Label>
-            <Input id="funder_name" placeholder="ex: OPCO Atlas" {...register('funder_name')} />
+            <Input id="funder_name" placeholder="ex: Atlas" {...register('funder_name')} />
+            {companyOpco && funderName !== companyOpco.name && (
+              <p className="text-sm text-muted-foreground">
+                OPCO de {company?.name} :{' '}
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto p-0"
+                  onClick={() => setValue('funder_name', companyOpco.name, { shouldDirty: true })}
+                >
+                  {companyOpco.name}
+                </Button>
+              </p>
+            )}
           </div>
         </div>
       </fieldset>

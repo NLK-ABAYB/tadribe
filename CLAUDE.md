@@ -601,3 +601,10 @@ tadribe/
 - [x] **PDF** : la signature est placée grâce à des repères écrits en blanc (`/sig_client/`, `/sig_organisme/`, `/date_client/`). Ne pas les retirer de `QuotePDF` et `ConventionPDF`. La fonction lit leur position avec `unpdf` et la donne à Docusign : la recherche de repères de Docusign (`anchorString`) place mal la signature dans les PDF de react-pdf.
 - [x] Document signé : rangé dans le bucket `documents` avec le certificat Docusign, devis passé à `accepted`, convention à `signed`.
 - Secrets Supabase : `DOCUSIGN_INTEGRATION_KEY`, `DOCUSIGN_USER_ID`, `DOCUSIGN_PRIVATE_KEY`, `DOCUSIGN_ENV=production` une fois l'application validée par Docusign (sinon environnement de test), `DOCUSIGN_ACCOUNT_ID` facultatif. Un seul compte Docusign envoie pour tous les organismes.
+
+### Phase 32 : OPCO des entreprises et recherche par SIRET
+- [x] **OPCO** (`commercial/lib/opco.ts`) : la convention collective (IDCC) décide, le code NAF ne donne qu'une réponse probable, jamais enregistrée sans clic. Codes 5100, 5501, 9998 et 9999 = « pas de convention ». Bouton « Renseigner les OPCO » sur la liste des entreprises, calcul automatique à l'import CSV, proposition dans le dossier de financement.
+- [x] **Tables** : `opco-idcc.ts` recopie la « Table IDCC-OPCO » de France compétences (data.gouv.fr, version du 15/12/2026), à mettre à jour à chaque nouvelle version. `opco-naf.ts` est une mesure faite sur l'annuaire public, pas une table officielle.
+- [x] **Bouton « Compléter »** sur la fiche entreprise : `lookupSiret()` interroge `recherche-entreprises.api.gouv.fr` depuis le navigateur (sans clé). Ne remplace jamais une valeur saisie.
+- [x] **Migration 045** : noms des OPCO. Non géré : en outre-mer, Akto traite les demandes de certains OPCO.
+- Envoi d'emails : seul un brouillon passe à « envoyé », un devis accepté ou une convention signée gardent leur statut.

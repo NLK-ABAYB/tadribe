@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { useCompany, useUpdateCompany } from '../hooks/use-companies'
+import { useOpcos } from '../hooks/use-opcos'
+import { suggestOpco } from '../lib/opco'
 import { useContacts, useCreateContact } from '../hooks/use-contacts'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { CompanyForm } from '../components/CompanyForm'
@@ -21,6 +23,7 @@ export function CompanyDetailPage() {
   const { profile } = useAuthContext()
   const { data: company, isLoading } = useCompany(id)
   const { data: contacts } = useContacts(id)
+  const { data: opcos } = useOpcos()
   const updateCompany = useUpdateCompany()
   const createContact = useCreateContact()
   const inviteUser = useInviteUser()
@@ -87,6 +90,9 @@ export function CompanyDetailPage() {
     }
   }
 
+  const opco = opcos?.find((o) => o.id === company.opco_id)
+  const suggestion = opco ? null : suggestOpco(company, opcos)
+
   return (
     <div className="space-y-6">
       <Breadcrumb items={[{ label: 'Entreprises', href: '/dashboard/entreprises' }, { label: company.name }]} />
@@ -149,6 +155,20 @@ export function CompanyDetailPage() {
               {company.naf_code && <p>Code NAF : {company.naf_code}</p>}
               {company.workforce_size != null && <p>Effectif : {company.workforce_size}</p>}
               {company.idcc && <p>IDCC : {company.idcc}</p>}
+              {opco && <p>OPCO : {opco.name}</p>}
+              {suggestion && (
+                <p>
+                  OPCO : {suggestion.opco.name} ({suggestion.certain ? 'd’après la convention collective' : 'probable, d’après l’activité'})
+                  <Button
+                    variant="link"
+                    className="ml-2 h-auto p-0"
+                    disabled={updateCompany.isPending}
+                    onClick={() => handleUpdate({ opco_id: suggestion.opco.id })}
+                  >
+                    Enregistrer
+                  </Button>
+                </p>
+              )}
               {company.notes && (
                 <>
                   <Separator />
