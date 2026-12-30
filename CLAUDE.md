@@ -608,3 +608,4 @@ tadribe/
 - [x] **Bouton « Compléter »** sur la fiche entreprise : `lookupSiret()` interroge `recherche-entreprises.api.gouv.fr` depuis le navigateur (sans clé). Ne remplace jamais une valeur saisie.
 - [x] **Migration 045** : noms des OPCO. Non géré : en outre-mer, Akto traite les demandes de certains OPCO.
 - Envoi d'emails : seul un brouillon passe à « envoyé », un devis accepté ou une convention signée gardent leur statut.
+- Liens « mot de passe oublié » et invitation : si l'adresse demandée n'est pas autorisée dans Supabase, le lien arrive sur l'accueil. `src/lib/password-link.ts`, importé en premier dans `main.tsx`, le ramène sur `/reset-password`.
