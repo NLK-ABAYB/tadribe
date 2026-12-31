@@ -6,7 +6,9 @@ import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { useAuthContext } from '@/features/auth/auth-context'
 import { EVAL_TYPES } from '@/lib/constants'
+import { useRole } from '@/lib/hooks/use-role'
 import type { EvalType } from '@/lib/types/database'
 import { LinkQRCode } from '@/components/shared/LinkQRCode'
 import type { ActionProposal } from '@/features/ai/hooks/use-ai'
@@ -14,6 +16,7 @@ import { AnalysisCard } from '../components/AnalysisCard'
 import { ImprovementsCard } from '../components/ImprovementsCard'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { QuestionResults } from '../components/QuestionResults'
+import { SurveyRecipientsCard } from '../components/SurveyRecipientsCard'
 import { TeachingReviewCard } from '../components/TeachingReviewCard'
 import {
   useAnalysis,
@@ -31,7 +34,7 @@ import {
 const SHARING_HINTS: Partial<Record<EvalType, string>> = {
   satisfaction_chaud: 'Projetez ce QR code en fin de formation ou envoyez le lien aux participants.',
   satisfaction_froid: 'Envoyez ce lien aux participants environ trois mois après la formation.',
-  satisfaction_entreprise: 'Envoyez ce lien aux entreprises des participants. Chacune peut répondre une fois.',
+  satisfaction_entreprise: 'Ce lien est destiné aux entreprises des participants. Chacune peut répondre une fois.',
   satisfaction_financeur: 'Envoyez ce lien aux financeurs de la session. Une réponse est acceptée par dossier.',
   evaluation_enseignements: 'Envoyez ce lien aux apprentis en cours d’année, puis en fin de parcours. Les formateurs n’y ont pas accès.',
 }
@@ -50,6 +53,7 @@ export function EvaluationDetailPage() {
   const { data: responses } = useEvaluationResponses(id)
   const { data: answerKey } = useAnswerKey(id)
   const { data: analysis } = useAnalysis(id)
+  const { isStaff } = useRole(useAuthContext().profile)
   const [proposals, setProposals] = useState<ActionProposal[]>([])
   const updateEvaluation = useUpdateEvaluation()
   const saveQuiz = useSaveQuiz()
@@ -151,6 +155,11 @@ export function EvaluationDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {isStaff && isSurvey && evaluation.is_active && evaluation.session_id && questions.length > 0 &&
+        evaluation.eval_type !== 'satisfaction_financeur' && (
+          <SurveyRecipientsCard evaluationId={evaluation.id} responses={responses?.length ?? 0} />
+        )}
 
       {/* Stats */}
       <div className="grid gap-4 md:grid-cols-3">

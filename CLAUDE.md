@@ -673,3 +673,9 @@ tadribe/
 - [x] **Page `/dashboard/handicap`** (`src/features/disability/`) : référent, partenaires, personnes accompagnées et accessibilité des lieux (ces deux derniers pour l'équipe seulement). Les acteurs proposés n'ont pas de coordonnées préremplies, car elles dépendent du territoire.
 - [x] **Accessibilité d'un lieu** : contrôle en 9 points dans `locations.accessibility_checks`, lu avec `readChecks()`. `is_accessible` est déduit du contrôle, ne pas le rendre saisissable.
 - [x] Type de formation d'équipe « Sensibilisation au handicap ». L'indicateur 26 demande un référent et au moins un partenaire.
+
+### Phase 43 : Envoi des questionnaires par email (ind. 30 et 33)
+- [x] **Migration 058** : `survey_invitations` (à qui le lien est parti, équipe seulement, écrit par la fonction), réglages `survey_*` dans `onboarding_settings` (désactivés par défaut), `survey_recipients()` (destinataires, avec les droits de l'appelant) et `due_survey_emails()` (envois du matin).
+- [x] **Fonction `survey-send`** : envoi par l'équipe ou par `pg_cron` (4 passages de 50 entre 4 h 05 et 4 h 50 UTC, avant les alertes), secret partagé avec `enrollment-welcome`. L'envoi est noté avant le départ de l'email et annulé en cas d'échec. Arrêt après trois échecs ; la limite d'envoi de Resend n'est pas comptée comme un échec.
+- [x] **Anonymat** : ne jamais relier une invitation à une réponse, ni suivre l'ouverture ou le clic. La relance (une seule, après 7 jours) part donc à tous les invités.
+- [x] **Règles** : un questionnaire de plus de 14 jours ne part pas seul. Une adresse par entreprise (contact formation, autre contact, puis entreprise). Les financeurs restent à la main, faute d'adresse fiable.

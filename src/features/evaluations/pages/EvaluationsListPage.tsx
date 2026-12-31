@@ -11,6 +11,9 @@ import { useEvaluations, useCreateEvaluation, type EvaluationWithRelations } fro
 import { useAuthContext } from '@/features/auth/auth-context'
 import { EvaluationForm, type EvaluationFormData } from '../components/EvaluationForm'
 import { formatRating, surveySummary, TRAINEE_SURVEYS } from '../lib/survey'
+import { SurveySendingForm } from '../components/SurveySendingForm'
+import { useOnboardingSettings } from '@/features/welcome/use-welcome'
+import { useRole } from '@/lib/hooks/use-role'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 
 const TYPE_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warning' | 'outline'> = {
@@ -33,6 +36,10 @@ export function EvaluationsListPage() {
   const createEvaluation = useCreateEvaluation()
   const navigate = useNavigate()
   const [showForm, setShowForm] = useState(false)
+  const [showSending, setShowSending] = useState(false)
+  const { isStaff } = useRole(profile)
+  const { data: settings } = useOnboardingSettings(isStaff ? profile?.organization_id : null)
+  const isAutomatic = settings?.survey_auto_trainees || settings?.survey_auto_companies
   const [search, setSearch] = useState('')
   const [searchParams] = useSearchParams()
   const [typeFilter, setTypeFilter] = useState(searchParams.get('type') ?? '')
@@ -82,11 +89,22 @@ export function EvaluationsListPage() {
             Questionnaires de satisfaction, positionnement et insertion
           </p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nouvelle évaluation
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isStaff && settings !== undefined && (
+            <Button variant="outline" aria-expanded={showSending} onClick={() => setShowSending(!showSending)}>
+              Envoi automatique : {isAutomatic ? 'activé' : 'désactivé'}
+            </Button>
+          )}
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nouvelle évaluation
+          </Button>
+        </div>
       </div>
+
+      {showSending && settings !== undefined && (
+        <SurveySendingForm settings={settings} onSaved={() => setShowSending(false)} />
+      )}
 
       {showForm && (
         <Card>

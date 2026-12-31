@@ -2959,6 +2959,9 @@ export type Database = {
           days_before: number
           organization_id: string
           rules_document_id: string | null
+          survey_auto_companies: boolean
+          survey_auto_trainees: boolean
+          survey_reminder: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -2968,6 +2971,9 @@ export type Database = {
           days_before?: number
           organization_id: string
           rules_document_id?: string | null
+          survey_auto_companies?: boolean
+          survey_auto_trainees?: boolean
+          survey_reminder?: boolean
           updated_at?: string
         }
         Update: {
@@ -2976,6 +2982,9 @@ export type Database = {
           days_before?: number
           organization_id?: string
           rules_document_id?: string | null
+          survey_auto_companies?: boolean
+          survey_auto_trainees?: boolean
+          survey_reminder?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -4652,6 +4661,75 @@ export type Database = {
           },
         ]
       }
+      survey_invitations: {
+        Row: {
+          beneficiary_id: string | null
+          company_id: string | null
+          evaluation_id: string
+          failures: number
+          id: string
+          last_error: string | null
+          organization_id: string
+          reminded_at: string | null
+          sent_at: string | null
+          to_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          beneficiary_id?: string | null
+          company_id?: string | null
+          evaluation_id: string
+          failures?: number
+          id?: string
+          last_error?: string | null
+          organization_id: string
+          reminded_at?: string | null
+          sent_at?: string | null
+          to_email: string
+        }
+        Update: {
+          beneficiary_id?: string | null
+          company_id?: string | null
+          evaluation_id?: string
+          failures?: number
+          id?: string
+          last_error?: string | null
+          organization_id?: string
+          reminded_at?: string | null
+          sent_at?: string | null
+          to_email?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "survey_invitations_beneficiary_id_fkey"
+            columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_invitations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_invitations_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: false
+            referencedRelation: "evaluations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "survey_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teaching_reviews: {
         Row: {
           created_at: string
@@ -5250,6 +5328,20 @@ export type Database = {
       submit_public_survey: {
         Args: { answers: Json; token: string }
         Returns: undefined
+      }
+      survey_recipients: {
+        Args: { p_evaluation: string }
+        Returns: {
+          beneficiary_id: string
+          company_id: string
+          email: string
+          failures: number
+          first_name: string
+          last_error: string
+          name: string
+          reminded_at: string
+          sent_at: string
+        }[]
       }
       track_email_click: {
         Args: {
