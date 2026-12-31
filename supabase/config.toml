@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.ai-assistant]
 verify_jwt = false
+
+[functions.enrollment-welcome]
+verify_jwt = false

@@ -100,6 +100,8 @@ const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/Com
 const ApprenticeshipPage = lazyNamed(() => import('@/features/apprenticeship/pages/ApprenticeshipPage'), 'ApprenticeshipPage')
 const ExamsPage = lazyNamed(() => import('@/features/exams/ExamsPage'), 'ExamsPage')
 const SupportPage = lazyNamed(() => import('@/features/support/SupportPage'), 'SupportPage')
+const WelcomeSettingsPage = lazyNamed(() => import('@/features/welcome/WelcomeSettingsPage'), 'WelcomeSettingsPage')
+const PublicWelcomePage = lazyNamed(() => import('@/features/welcome/PublicWelcomePage'), 'PublicWelcomePage')
 const PartnersPage = lazyNamed(() => import('@/features/partners/PartnersPage'), 'PartnersPage')
 const InsertionPage = lazyNamed(() => import('@/features/insertion/InsertionPage'), 'InsertionPage')
 const AbsencesPage = lazyNamed(() => import('@/features/attendance/pages/AbsencesPage'), 'AbsencesPage')
@@ -182,6 +184,7 @@ export const router = createBrowserRouter([
   // Public verifier for document seals (no auth required — designed for auditors)
   { path: '/verifier/:token', element: publicElement(VerifySealPage) },
   { path: '/emargement/:token', element: publicElement(SignSlotPage) },
+  { path: '/inscription/:token', element: publicElement(PublicWelcomePage) },
   { path: '/satisfaction/:token', element: publicElement(PublicSurveyPage) },
 
   // Onboarding (authenticated, but profile.organization_id IS NULL)
@@ -238,6 +241,7 @@ export const router = createBrowserRouter([
 
       // Inscriptions
       { path: 'inscriptions', element: <EnrollmentsListPage /> },
+      { path: 'inscriptions/accueil', element: <WelcomeSettingsPage /> },
       { path: 'inscriptions/:id', element: <EnrollmentDetailPage /> },
 
       // Émargement

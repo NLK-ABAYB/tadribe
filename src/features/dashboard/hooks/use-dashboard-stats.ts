@@ -84,7 +84,7 @@ export function useDashboardStats() {
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
         supabase.from('sessions').select('id').gte('start_date', weekStart).lte('start_date', weekEnd),
-        supabase.from('enrollments').select('id, status, session_id'),
+        supabase.from('enrollments').select('id, status, session_id, convocation_sent'),
         supabase.from('invoices').select('id, invoice_type, status, total_ttc, amount_paid, due_date'),
         supabase.from('invoices').select('id, invoice_type, amount_paid').gte('payment_date', monthStart).lte('payment_date', monthEnd),
         supabase.from('formations').select('id, is_active'),
@@ -204,6 +204,23 @@ export function useDashboardStats() {
             href: `/dashboard/evaluations?type=${type}`,
           })
         }
+      }
+      const today = toIsoDay(now)
+      const soon = new Map(
+        sessions
+          .filter((s) => (s.status === 'planifiee' || s.status === 'confirmee') && s.start_date >= today && s.start_date <= addDays(today, 10))
+          .map((s) => [s.id, 0]),
+      )
+      for (const e of enrollments) {
+        if (e.status === 'confirme' && !e.convocation_sent && soon.has(e.session_id)) soon.set(e.session_id, soon.get(e.session_id)! + 1)
+      }
+      const toInvite = [...soon].filter(([, count]) => count > 0)
+      if (toInvite.length > 0) {
+        const count = toInvite.reduce((sum, [, n]) => sum + n, 0)
+        alertes.push({
+          label: `${count} convocation${count > 1 ? 's' : ''} à envoyer : la session commence sous 10 jours`,
+          href: toInvite.length > 1 ? '/dashboard/sessions' : `/dashboard/sessions/${toInvite[0][0]}`,
+        })
       }
       const waiting = new Set((waitlistRes.data ?? []).map((w) => w.session_id))
       const reopened = sessions.filter(

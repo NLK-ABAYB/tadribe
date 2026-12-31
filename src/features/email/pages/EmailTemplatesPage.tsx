@@ -60,7 +60,8 @@ const PREVIEW_CONTEXT: Record<string, Record<string, unknown>> = {
   },
   convocation: {
     formation: { title: 'Gestion de projet agile' },
-    session: { start_date: '02/04/2026', end_date: '04/04/2026', location: 'Visio Zoom' },
+    session: { start_date: '02/04/2026', end_date: '04/04/2026', location: 'Formation à distance' },
+    dossier: { link: 'https://tadribe.fr/inscription/exemple' },
     beneficiary: { first_name: 'Claire', last_name: 'Martin' },
     organization: { name: 'Tadribe Formation' },
   },

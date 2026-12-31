@@ -1535,12 +1535,72 @@ export type Database = {
           },
         ]
       }
+      enrollment_welcomes: {
+        Row: {
+          enrollment_id: string
+          organization_id: string
+          rules_accepted_at: string | null
+          rules_accepted_name: string | null
+          rules_document_id: string | null
+          rules_title: string | null
+          sent_at: string | null
+          token: string
+          viewed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enrollment_id: string
+          organization_id: string
+          rules_accepted_at?: string | null
+          rules_accepted_name?: string | null
+          rules_document_id?: string | null
+          rules_title?: string | null
+          sent_at?: string | null
+          token?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          enrollment_id?: string
+          organization_id?: string
+          rules_accepted_at?: string | null
+          rules_accepted_name?: string | null
+          rules_document_id?: string | null
+          rules_title?: string | null
+          sent_at?: string | null
+          token?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollment_welcomes_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollment_welcomes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "enrollment_welcomes_rules_document_id_fkey"
+            columns: ["rules_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       enrollments: {
         Row: {
           apprentice_checklist: Json
           beneficiary_id: string
           company_id: string | null
           completion_date: string | null
+          contract_remote: boolean | null
           contract_type: string | null
           convention_date: string | null
           convention_signed: boolean | null
@@ -1563,6 +1623,7 @@ export type Database = {
           status: Database["public"]["Enums"]["inscription_status"] | null
           updated_at: string | null
           welcome_booklet_sent: boolean | null
+          withdrawn_on: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1570,6 +1631,7 @@ export type Database = {
           beneficiary_id: string
           company_id?: string | null
           completion_date?: string | null
+          contract_remote?: boolean | null
           contract_type?: string | null
           convention_date?: string | null
           convention_signed?: boolean | null
@@ -1592,12 +1654,14 @@ export type Database = {
           status?: Database["public"]["Enums"]["inscription_status"] | null
           updated_at?: string | null
           welcome_booklet_sent?: boolean | null
+          withdrawn_on?: string | null
         }
         Update: {
           apprentice_checklist?: Json
           beneficiary_id?: string
           company_id?: string | null
           completion_date?: string | null
+          contract_remote?: boolean | null
           contract_type?: string | null
           convention_date?: string | null
           convention_signed?: boolean | null
@@ -1620,6 +1684,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["inscription_status"] | null
           updated_at?: string | null
           welcome_booklet_sent?: boolean | null
+          withdrawn_on?: string | null
         }
         Relationships: [
           {
@@ -2725,6 +2790,56 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_settings: {
+        Row: {
+          auto_send: boolean
+          booklet_document_id: string | null
+          days_before: number
+          organization_id: string
+          rules_document_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_send?: boolean
+          booklet_document_id?: string | null
+          days_before?: number
+          organization_id: string
+          rules_document_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auto_send?: boolean
+          booklet_document_id?: string | null
+          days_before?: number
+          organization_id?: string
+          rules_document_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_settings_booklet_document_id_fkey"
+            columns: ["booklet_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_settings_rules_document_id_fkey"
+            columns: ["rules_document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
         ]
@@ -4735,6 +4850,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_internal_rules: {
+        Args: { p_name: string; p_token: string }
+        Returns: undefined
+      }
       apprenant_beneficiary_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -4859,6 +4978,10 @@ export type Database = {
       get_slot_signing_info: { Args: { token: string }; Returns: Json }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      get_enrollment_welcome: {
+        Args: { p_token: string }
+        Returns: Json
+      }
       my_contact_company_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

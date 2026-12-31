@@ -59,6 +59,8 @@ function makeEnrollment(overrides: Partial<EnrollmentWithRelations> = {}): Enrol
     apprentice_checklist: {},
     welcome_booklet_sent: null,
     retraction_deadline: null,
+    contract_remote: null,
+    withdrawn_on: null,
     completion_date: null,
     dropout_date: null,
     dropout_reason: null,

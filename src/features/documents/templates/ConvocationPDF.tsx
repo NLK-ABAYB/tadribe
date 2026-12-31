@@ -3,8 +3,7 @@ import { PDFHeader, type PDFOrgInfo } from '@/features/shared/pdf/PDFHeader'
 import { PDFFooter } from '@/features/shared/pdf/PDFFooter'
 
 const styles = StyleSheet.create({
-  page: { padding: 40, paddingBottom: 90, fontSize: 10, fontFamily: 'Helvetica' },
-  subtitle: { fontSize: 11, textAlign: 'center', marginBottom: 20, color: '#555' },
+  page: { padding: 40, paddingBottom: 125, fontSize: 10, fontFamily: 'Helvetica' },
   greeting: { fontSize: 11, marginBottom: 10 },
   paragraph: { fontSize: 10, lineHeight: 1.5, marginBottom: 8 },
   section: { marginBottom: 14 },
@@ -15,11 +14,10 @@ const styles = StyleSheet.create({
   list: { marginLeft: 10, marginTop: 4 },
   listItem: { marginBottom: 3, fontSize: 10 },
   bold: { fontWeight: 'bold' },
-  signatureBlock: { marginTop: 30, alignItems: 'flex-end' },
-  signatureLine: { borderBottom: '1 solid #333', width: 200, marginTop: 30, marginBottom: 5 },
+  signatureBlock: { marginTop: 4, alignItems: 'flex-end' },
 })
 
-interface ConvocationData {
+export interface ConvocationData {
   organization: PDFOrgInfo
   beneficiary: {
     first_name: string
@@ -39,6 +37,8 @@ interface ConvocationData {
     is_remote: boolean
     remote_url: string | null
     code: string | null
+    /** One line per day, with its hours. */
+    schedule: string[]
   }
   trainer: { first_name: string; last_name: string } | null
   issued_date: string
@@ -59,8 +59,6 @@ export function ConvocationPDF({ data }: { data: ConvocationData }) {
           documentTitle="CONVOCATION"
           documentRef={data.reference ?? data.session.code ?? undefined}
         />
-        <Text style={styles.subtitle}>Invitation à une action de formation professionnelle</Text>
-
         <Text style={styles.greeting}>
           Madame, Monsieur <Text style={styles.bold}>{data.beneficiary.first_name} {data.beneficiary.last_name}</Text>,
         </Text>
@@ -111,6 +109,16 @@ export function ConvocationPDF({ data }: { data: ConvocationData }) {
                 : data.session.location}
             </Text>
           </View>
+          {data.session.schedule.length > 0 && (
+            <View style={styles.row}>
+              <Text style={styles.label}>Horaires :</Text>
+              <View style={styles.value}>
+                {data.session.schedule.map((line) => (
+                  <Text key={line}>{line}</Text>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         {data.formation.objectives?.length > 0 && (
@@ -141,17 +149,16 @@ export function ConvocationPDF({ data }: { data: ConvocationData }) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Règlement intérieur</Text>
           <Text style={styles.paragraph}>
-            Par votre présence, vous acceptez le règlement intérieur de l'organisme de formation, disponible sur simple
-            demande. Toute absence doit être justifiée auprès de {data.organization.name}
+            Le règlement intérieur de l'organisme de formation vous est remis avant la formation et s'applique dès le
+            premier jour. Toute absence doit être justifiée auprès de {data.organization.name}
             {data.organization.email ? ` (${data.organization.email})` : ''}.
           </Text>
         </View>
 
-        <View style={styles.signatureBlock}>
-          <Text>Fait le {fmtShort(data.issued_date)}</Text>
-          <Text style={{ marginTop: 5 }}>Pour l'organisme de formation,</Text>
-          <View style={styles.signatureLine} />
-          <Text>Cachet et signature</Text>
+        <View style={styles.signatureBlock} wrap={false}>
+          <Text>
+            Fait le {fmtShort(data.issued_date)}, pour {data.organization.name}
+          </Text>
         </View>
 
         <PDFFooter organization={data.organization} docType="convocation" legalMentions={data.legalMentions ?? null} />

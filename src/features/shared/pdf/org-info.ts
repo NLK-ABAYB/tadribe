@@ -27,7 +27,9 @@ function formatAddress(raw: unknown): string | null {
 }
 
 /** Normalize an Organization row into the PDF-friendly shape. */
-export function toPDFOrgInfo(org: Organization) {
+export function toPDFOrgInfo(
+  org: Pick<Organization, 'name' | 'siret' | 'nda' | 'email' | 'phone' | 'website' | 'address' | 'logo_url' | 'tva_exempt'>,
+) {
   return {
     name: org.name,
     siret: org.siret,

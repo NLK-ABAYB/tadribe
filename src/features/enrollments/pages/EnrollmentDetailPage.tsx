@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { pdf } from '@react-pdf/renderer'
-import { Loader2, CheckCircle2, Circle, FileText, Send, BookOpenCheck, Download } from 'lucide-react'
+import { Loader2, CheckCircle2, Circle, FileText, Send, BookOpenCheck } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -16,10 +15,11 @@ import { ExamsCard } from '@/features/exams/ExamsCard'
 import { OutcomesCard } from '@/features/insertion/OutcomesCard'
 import { AdaptationsCard } from '../components/AdaptationsCard'
 import { NeedsAnalysisCard } from '../components/NeedsAnalysisCard'
+import { WithdrawalCard } from '../components/WithdrawalCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
-import { ConvocationPDF } from '@/features/documents/templates/ConvocationPDF'
+import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
+import { WelcomeCard } from '@/features/welcome/WelcomeCard'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
-import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import type { InscriptionStatus } from '@/lib/types/database'
 
 const STATUS_VARIANT: Record<InscriptionStatus, 'default' | 'secondary' | 'success' | 'warning' | 'destructive' | 'outline'> = {
@@ -42,7 +42,7 @@ const WORKFLOW_STEPS = [
 
 export function EnrollmentDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { organization, role } = useAuthContext()
+  const { role } = useAuthContext()
   const { data: enrollment, isLoading } = useEnrollment(id)
   const updateEnrollment = useUpdateEnrollment()
   const [updatingStatus, setUpdatingStatus] = useState(false)
@@ -77,66 +77,12 @@ export function EnrollmentDetailPage() {
     }
   }
 
-  async function handleDownloadConvocation() {
-    if (!enrollment || !organization) return
-    const settings = readOrgSettings(organization.settings)
-    const loc = enrollment.sessions?.locations
-    const locAddress = loc?.address && typeof loc.address === 'object'
-      ? [
-          (loc.address as Record<string, string>).street,
-          (loc.address as Record<string, string>).postal_code,
-          (loc.address as Record<string, string>).city,
-        ].filter(Boolean).join(', ')
-      : null
-    try {
-      const blob = await pdf(
-        <ConvocationPDF
-          data={{
-            organization: toPDFOrgInfo(organization),
-            beneficiary: {
-              first_name: enrollment.beneficiaries?.first_name ?? '',
-              last_name: enrollment.beneficiaries?.last_name ?? '',
-            },
-            formation: {
-              title: enrollment.sessions?.formations?.title ?? 'Formation',
-              objectives: enrollment.sessions?.formations?.objectives ?? [],
-              prerequisites: enrollment.sessions?.formations?.prerequisites ?? null,
-              duration_hours: enrollment.sessions?.formations?.duration_hours ?? null,
-              accessibility: enrollment.sessions?.formations?.accessibility ?? null,
-            },
-            session: {
-              start_date: enrollment.sessions?.start_date ?? '',
-              end_date: enrollment.sessions?.end_date ?? '',
-              location: locAddress ?? enrollment.sessions?.locations?.name ?? '—',
-              is_remote: enrollment.sessions?.is_remote ?? false,
-              remote_url: enrollment.sessions?.remote_url ?? null,
-              code: enrollment.sessions?.code ?? null,
-            },
-            trainer: enrollment.sessions?.trainers ?? null,
-            issued_date: new Date().toISOString().slice(0, 10),
-            legalMentions: settings.legal_mentions ?? null,
-          }}
-        />,
-      ).toBlob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `convocation-${enrollment.beneficiaries?.last_name ?? 'beneficiaire'}.pdf`
-      a.click()
-      URL.revokeObjectURL(url)
-    } catch {
-      toast.error('Erreur lors de la génération de la convocation')
-    }
-  }
-
   async function toggleField(field: string, value: boolean) {
     try {
       await updateEnrollment.mutateAsync({
         id: id!,
         [field]: value,
         ...(field === 'positioning_done' && value ? { positioning_date: new Date().toISOString().slice(0, 10) } : {}),
-        ...(field === 'convention_signed' && value ? { convention_date: new Date().toISOString().slice(0, 10) } : {}),
-        ...(field === 'convocation_sent' && value ? { convocation_date: new Date().toISOString().slice(0, 10) } : {}),
       } as Parameters<typeof updateEnrollment.mutateAsync>[0])
       toast.success('Mis à jour')
     } catch (error) {
@@ -267,12 +213,6 @@ export function EnrollmentDetailPage() {
               <p className="text-xs font-medium text-muted-foreground uppercase">Date d'inscription</p>
               <p className="text-sm">{enrollment.enrollment_date ? new Date(enrollment.enrollment_date).toLocaleDateString('fr-FR') : '—'}</p>
             </div>
-            {enrollment.retraction_deadline && (
-              <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase">Délai de rétractation</p>
-                <p className="text-sm">{new Date(enrollment.retraction_deadline).toLocaleDateString('fr-FR')}</p>
-              </div>
-            )}
           </CardContent>
         </Card>
 
@@ -306,44 +246,9 @@ export function EnrollmentDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Documents transmis (ind. 9) */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Documents transmis (Ind. 9)</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              { field: 'convention_signed', label: 'Convention signée', date: enrollment.convention_date },
-              { field: 'convocation_sent', label: 'Convocation envoyée', date: enrollment.convocation_date },
-              { field: 'welcome_booklet_sent', label: 'Livret d\'accueil transmis', date: null },
-              { field: 'rules_acknowledged', label: 'Règlement intérieur accepté', date: null },
-            ].map(({ field, label, date }) => (
-              <div key={field} className="flex items-center justify-between">
-                <div>
-                  <span className="text-sm">{label}</span>
-                  {date && (
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(date).toLocaleDateString('fr-FR')}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  variant={(enrollment as unknown as Record<string, unknown>)[field] ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => toggleField(field, !(enrollment as unknown as Record<string, unknown>)[field])}
-                >
-                  {(enrollment as unknown as Record<string, unknown>)[field] ? 'Fait' : 'À faire'}
-                </Button>
-              </div>
-            ))}
-            <div className="pt-2 border-t">
-              <Button variant="outline" size="sm" onClick={handleDownloadConvocation}>
-                <Download className="mr-2 h-4 w-4" />
-                Télécharger convocation
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <WelcomeCard enrollment={enrollment} />
+
+        {role.isStaff && !enrollment.company_id && <WithdrawalCard enrollment={enrollment} />}
 
         {/* Notes */}
         {enrollment.notes && (
@@ -386,6 +291,8 @@ export function EnrollmentDetailPage() {
         link={{ beneficiary_id: enrollment.beneficiary_id }}
         hint="Visibles aussi par le bénéficiaire, dans son espace."
       />
+
+      {role.isStaff && <DocumentEmailsHistory documentType="convocation" documentId={enrollment.id} />}
 
       <Card>
         <CardHeader>

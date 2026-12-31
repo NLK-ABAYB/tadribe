@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Loader2, MapPin, Monitor, Clock, User, CheckCircle2, XCircle, Minus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,6 +9,7 @@ import { AlternanceCard } from '@/features/alternance/AlternanceCard'
 import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
 import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
 import { ExamsCard } from '@/features/exams/ExamsCard'
+import { useWelcomes } from '@/features/welcome/use-welcome'
 import { ResourcesCard } from '@/features/resources/components/ResourcesCard'
 import { useMyBeneficiaryProfile, useMyEnrollments, useMyAttendance } from '../hooks/use-my-enrollments'
 
@@ -20,6 +21,7 @@ export function LearnerFormationDetailPage() {
   const { data: enrollments, isLoading } = useMyEnrollments(beneficiary?.id)
   const enrollment = enrollments?.find((e) => e.id === id)
   const { data: attendance } = useMyAttendance(id)
+  const { data: welcomes } = useWelcomes(id ? [id] : [])
 
   if (isLoading) {
     return (
@@ -164,6 +166,24 @@ export function LearnerFormationDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {welcomes?.[0] && session && session.status !== 'annulee' && enrollment.status !== 'annule' && enrollment.status !== 'abandonne' && (
+        <Card>
+          <CardContent className="flex flex-col items-start justify-between gap-4 pt-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-medium">Convocation, livret d’accueil et règlement intérieur</p>
+              <p className="text-sm text-muted-foreground">
+                {welcomes[0].rules_accepted_at
+                  ? `Règlement accepté le ${new Date(welcomes[0].rules_accepted_at).toLocaleDateString('fr-FR')}`
+                  : 'À lire avant de commencer la formation'}
+              </p>
+            </div>
+            <Button variant="outline" asChild>
+              <Link to={`/inscription/${welcomes[0].token}`}>Ouvrir mon dossier</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {session && <AlternanceCard session={session} formation={formation?.title ?? 'Formation'} />}
 

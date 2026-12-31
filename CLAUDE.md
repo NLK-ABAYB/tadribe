@@ -648,3 +648,9 @@ tadribe/
 - [x] **Partenaires** `/dashboard/partenaires` (ind. 28) : `partnerships`, `partner_exchanges`, `documents.partnership_id`, réservés à l'équipe. Les entreprises qui accueillent un apprenti sont proposées.
 - [x] **Calendrier de l'alternance** (ind. 13) : `sessions.alternance_calendar` = `{ weeks: { lundi: 'centre' | 'entreprise' | 'mixte' | 'conges' }, note }`, lu avec `readCalendar()`. Un calendrier par session, saisi sur sa fiche, visible par le formateur, l'apprenti et l'entreprise, avec PDF. Une session dupliquée ne le reprend pas.
 - [x] Tableau Qualiopi : les 33 indicateurs ont un calcul, mais certains restent « à évaluer » sans donnée.
+
+### Phase 39 : Dossier d'inscription et rétractation
+- [x] **Migration 054** : `onboarding_settings` (livret, règlement, envoi automatique ; administrateur et gestionnaire), `enrollment_welcomes` (lien personnel et preuve d'acceptation, une ligne par inscription créée par trigger, en lecture seule). Le lien n'est pas dans `enrollments`, que le formateur et l'entreprise lisent. Livret et règlement choisis deviennent lisibles par tout l'organisme : un trigger refuse un document rattaché à une personne.
+- [x] **Page publique `/inscription/:token`** : convocation PDF, livret, règlement à accepter. Lien valable jusqu'à 90 jours après la session.
+- [x] **Fonction `enrollment-welcome`** : envoi par l'équipe (`WelcomeCard`, `SessionWelcomeCard`), envoi quotidien par `pg_cron` si l'organisme l'a activé (`due_welcomes()`, arrêt après trois échecs), et accès public aux deux documents. Texte dans `message.ts`, remplacé par le modèle d'email « Convocation » par défaut. Le lien n'est pas suivi : `viewed_at` suffit.
+- [x] **Rétractation** (`enrollments/lib/withdrawal.ts`) : 10 jours, 14 à distance ou hors des locaux, reporté au jour ouvrable suivant. `WithdrawalCard` pour les inscriptions sans entreprise. Le délai CPF est géré par Mon Compte Formation.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, ClipboardList, Search, Loader2 } from 'lucide-react'
+import { Plus, ClipboardList, Search, Loader2, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -67,10 +67,18 @@ export function EnrollmentsListPage() {
             Gestion des inscriptions aux sessions de formation
           </p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nouvelle inscription
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/dashboard/inscriptions/accueil">
+              <Settings2 className="mr-2 h-4 w-4" />
+              Dossier d’accueil
+            </Link>
+          </Button>
+          <Button onClick={() => setShowForm(!showForm)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nouvelle inscription
+          </Button>
+        </div>
       </div>
 
       {showForm && (

@@ -65,14 +65,16 @@ export function useUploadDocument() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({ file, link, ...values }: UploadDocumentArgs) => {
+      const id = crypto.randomUUID()
       const path = await storeFile(values.organization_id, file)
       const { error } = await supabase
         .from('documents')
-        .insert({ ...values, ...link, file_url: path, file_size: file.size, mime_type: mimeTypeOf(file.name) })
+        .insert({ id, ...values, ...link, file_url: path, file_size: file.size, mime_type: mimeTypeOf(file.name) })
       if (error) {
         await supabase.storage.from('documents').remove([path])
         throw error
       }
+      return id
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['documents'] })

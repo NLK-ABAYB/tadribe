@@ -15,6 +15,7 @@ import { SharedReviewsCard } from '@/features/evaluations/components/SharedRevie
 import { useAuthContext } from '@/features/auth/auth-context'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { DuplicateSessionCard } from '../components/DuplicateSessionCard'
+import { SessionWelcomeCard } from '@/features/welcome/SessionWelcomeCard'
 import { WaitlistCard } from '../components/WaitlistCard'
 import { SessionForm, type SessionFormData } from '../components/SessionForm'
 import { SESSION_STATUSES } from '@/lib/constants'
@@ -388,7 +389,10 @@ export function SessionDetailPage() {
       <SharedReviewsCard sessionId={session.id} />
 
       {role.isStaff && (session.status === 'planifiee' || session.status === 'confirmee' || session.status === 'en_cours') && (
-        <WaitlistCard session={session} />
+        <>
+          <SessionWelcomeCard sessionId={session.id} />
+          <WaitlistCard session={session} />
+        </>
       )}
 
       <DocumentsCard

@@ -21,8 +21,8 @@ export function DocumentEmailsHistory({ documentType, documentId }: DocumentEmai
           Emails envoyés ({emails.length})
         </CardTitle>
       </CardHeader>
-      <CardContent>
-        <table className="w-full text-sm">
+      <CardContent className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-sm">
           <thead>
             <tr className="border-b text-muted-foreground">
               <th className="py-2 text-left">Date</th>
