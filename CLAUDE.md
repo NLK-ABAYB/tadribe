@@ -617,3 +617,10 @@ tadribe/
 - [x] **Calcul** (`scoring.ts`) : 25 indicateurs notés depuis le CRM. Un indicateur n'est jamais conforme par défaut : `score: null` = « à évaluer » (compte pour zéro), `toConfirm` = la note plafonne à 60 tant que l'organisme n'a pas confirmé ce que le CRM ne voit pas. `isStrict()` = un respect partiel est déjà une non-conformité majeure, donc 100 % exigés.
 - [x] **Migration 046** : `qualiopi_assessments`, une ligne par organisme et indicateur, écrite par l'administrateur et le gestionnaire. L'évaluation saisie remplace le calcul ; `status` NULL = retour au calcul. `qualiopi_evidence` (migration 007) reste inutilisée.
 - [x] Taux de résultat (ind. 2 et 3) enfin saisissables dans `FormationForm`.
+
+### Phase 34 : Assistant IA (Claude)
+- [x] **Fonction `ai-assistant`** : textes de la fiche formation, modules du programme, veille. Consignes, formats et contrôles dans `prompts.ts`, sans dépendance à Deno (testé par Vitest). Secret `ANTHROPIC_API_KEY` ; facultatifs : `AI_MONTHLY_BUDGET_USD` (toute la plateforme, 20 par défaut), `AI_MONTHLY_CALLS` (par organisme, 40 par défaut).
+- [x] **Règles** : l'IA propose, une personne valide avant tout enregistrement. Seuls les champs listés dans `FORMATION_FIELDS` partent chez Anthropic. Ne jamais envoyer de donnée de stagiaire ni de handicap.
+- [x] **Migration 047** : `ai_usage` (dépenses ; coût et erreurs non lisibles depuis l'application), `start_ai_run()` réserve chaque appel et applique les limites, `watch_suggestions` commune à tous les organismes.
+- [x] **Veille** : recherche mensuelle par `pg_cron` (le 2 du mois), secret partagé `ai_cron_secret` dans Vault. Recherche limitée à `WATCH_DOMAINS`, et un lien absent des résultats de recherche est écarté. Chaque organisme ajoute ce qu'il retient à son journal ; « Ce que cela change pour vous » reste vide, à remplir par la personne.
+- Coûts mesurés : environ 0,80 $ par recherche de veille, 0,03 $ par fiche ou programme.

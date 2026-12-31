@@ -6,6 +6,7 @@ import { REGULATORY_ITEMS } from '../lib/regulatory-watch'
 import { VeilleReglementairePage } from './VeilleReglementairePage'
 
 vi.mock('../components/WatchJournal', () => ({ WatchJournal: () => null }))
+vi.mock('../components/WatchSuggestions', () => ({ WatchSuggestions: () => null }))
 
 function renderPage() {
   return render(

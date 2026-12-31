@@ -67,6 +67,67 @@ export type Database = {
           },
         ]
       }
+      ai_usage: {
+        Row: {
+          cost_usd: number
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          input_tokens: number
+          kind: string
+          organization_id: string | null
+          output_tokens: number
+          status: string
+          user_id: string | null
+          web_searches: number
+        }
+        ComputedFields: never
+        Insert: {
+          cost_usd?: number
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number
+          kind: string
+          organization_id?: string | null
+          output_tokens?: number
+          status?: string
+          user_id?: string | null
+          web_searches?: number
+        }
+        Update: {
+          cost_usd?: number
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input_tokens?: number
+          kind?: string
+          organization_id?: string | null
+          output_tokens?: number
+          status?: string
+          user_id?: string | null
+          web_searches?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       apprentice_visits: {
         Row: {
           apprentice_present: boolean | null
@@ -4096,6 +4157,43 @@ export type Database = {
           },
         ]
       }
+      watch_suggestions: {
+        Row: {
+          advice: string | null
+          category: Database["public"]["Enums"]["watch_category"]
+          created_at: string
+          id: string
+          published_on: string | null
+          source: string
+          source_url: string
+          summary: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          advice?: string | null
+          category: Database["public"]["Enums"]["watch_category"]
+          created_at?: string
+          id?: string
+          published_on?: string | null
+          source: string
+          source_url: string
+          summary: string
+          title: string
+        }
+        Update: {
+          advice?: string | null
+          category?: Database["public"]["Enums"]["watch_category"]
+          created_at?: string
+          id?: string
+          published_on?: string | null
+          source?: string
+          source_url?: string
+          summary?: string
+          title?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -4150,6 +4248,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      check_ai_cron_secret: { Args: { p_secret: string }; Returns: boolean }
       claim_slot_signature: {
         Args: { enrollment: string; sig_data: string; token: string }
         Returns: string
@@ -4235,6 +4334,16 @@ export type Database = {
           p_type: Database["public"]["Enums"]["eval_type"]
         }
         Returns: number
+      }
+      start_ai_run: {
+        Args: {
+          p_kind: string
+          p_monthly_budget: number
+          p_monthly_calls: number
+          p_organization: string
+          p_user: string
+        }
+        Returns: Json
       }
       submit_public_survey: {
         Args: { answers: Json; token: string }

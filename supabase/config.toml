@@ -9,3 +9,6 @@ verify_jwt = false
 
 [functions.request-signature]
 verify_jwt = false
+
+[functions.ai-assistant]
+verify_jwt = false

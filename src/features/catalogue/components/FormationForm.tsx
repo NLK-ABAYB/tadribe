@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useFormationSheetDraft } from '@/features/ai/hooks/use-ai'
 import { emptyToNull, optionalNumber } from '@/lib/form'
 import { toIsoDay } from '@/lib/dates'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
@@ -17,6 +20,15 @@ const RESULT_RATES = [
   { field: 'completion_rate', label: 'Parcours terminés (%)' },
   { field: 'success_rate', label: 'Réussite, certification (%)' },
   { field: 'insertion_rate', label: 'Insertion (%)' },
+] as const
+
+const DRAFTED_FIELDS = [
+  'objectives',
+  'prerequisites',
+  'target_audience',
+  'teaching_methods',
+  'assessment_methods',
+  'pedagogical_scenario',
 ] as const
 
 const formationSchema = z.object({
@@ -57,6 +69,8 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
   const {
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<z.input<typeof formationSchema>, unknown, FormationFormData>({
     resolver: zodResolver(formationSchema),
@@ -85,6 +99,39 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
       insertion_rate: defaultValues?.insertion_rate ?? '',
     } as never,
   })
+
+  const draft = useFormationSheetDraft()
+  const [notes, setNotes] = useState('')
+
+  async function handleDraft() {
+    const values = getValues()
+    if (values.title.trim().length < 3) return void toast.error('Indiquez d’abord le titre de la formation')
+    if (!DRAFTED_FIELDS.some((field) => !values[field]?.trim())) {
+      return void toast.error('Tous les textes sont déjà remplis. Videz ceux à réécrire.')
+    }
+    try {
+      const proposal = await draft.mutateAsync({
+        title: values.title,
+        category: ACTION_CATEGORIES[values.category],
+        modality: FORMATION_MODALITIES[values.modality as keyof typeof FORMATION_MODALITIES],
+        duration_hours: values.duration_hours as string,
+        duration_days: values.duration_days as string,
+        target_audience: values.target_audience,
+        prerequisites: values.prerequisites,
+        objectives: values.objectives,
+        notes,
+      })
+      // Read again: the person may have typed while waiting
+      for (const field of DRAFTED_FIELDS) {
+        if (getValues(field)?.trim()) continue
+        const text = proposal[field]
+        setValue(field, Array.isArray(text) ? text.join('\n') : text, { shouldDirty: true })
+      }
+      toast.success('Proposition ajoutée dans les champs vides. Relisez-la avant d’enregistrer.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'La proposition n’a pas pu être rédigée')
+    }
+  }
 
   function save(data: FormationFormData) {
     const ratesChanged = RESULT_RATES.some(({ field }) => data[field] !== (defaultValues?.[field] ?? null))
@@ -142,6 +189,29 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
           </div>
         </div>
       </fieldset>
+
+      <div className="space-y-3 rounded-lg border bg-accent/40 p-4">
+        <div className="space-y-2">
+          <Label htmlFor="draft-notes">Gagner du temps avec une proposition de l’IA</Label>
+          <Input
+            id="draft-notes"
+            maxLength={1000}
+            placeholder="Précisions facultatives : public, logiciel, attentes du client…"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Button type="button" variant="outline" onClick={handleDraft} disabled={draft.isPending} className="shrink-0">
+            {draft.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+            {draft.isPending ? 'Rédaction en cours…' : 'Proposer les textes'}
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            Seuls les champs vides sont remplis, d’après le titre, la durée et ce que vous avez déjà écrit. N’indiquez
+            aucun nom de stagiaire. Rien n’est enregistré sans votre accord.
+          </p>
+        </div>
+      </div>
 
       {/* Indicateur 1 : Objectifs et public */}
       <fieldset className="space-y-4">

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { WatchJournal } from '../components/WatchJournal'
+import { WatchSuggestions } from '../components/WatchSuggestions'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { daysBetween, formatDay, toIsoDay } from '@/lib/dates'
 import { REGULATORY_ITEMS, REVIEWED_AT, REVIEW_EVERY_DAYS } from '../lib/regulatory-watch'
@@ -53,6 +54,8 @@ export function VeilleReglementairePage() {
           Suivi des évolutions réglementaires, Qualiopi et financements
         </p>
       </div>
+
+      <WatchSuggestions />
 
       <WatchJournal />
 

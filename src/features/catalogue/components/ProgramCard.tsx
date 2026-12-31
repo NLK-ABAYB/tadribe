@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Download, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { useFormationProgramDraft } from '@/features/ai/hooks/use-ai'
 import { readOrgSettings, toPDFOrgInfo } from '@/features/shared/pdf/org-info'
+import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
 import { downloadBlob } from '@/lib/download'
 import { formatDay } from '@/lib/dates'
 import type { Tables } from '@/types/supabase'
@@ -88,6 +90,7 @@ export function ProgramCard({ formation }: { formation: Formation }) {
       <CardContent className="space-y-4">
         {editing ? (
           <ProgramForm
+            formation={formation}
             modules={modules}
             onSubmit={handleSave}
             onCancel={() => setEditing(false)}
@@ -148,6 +151,7 @@ export function ProgramCard({ formation }: { formation: Formation }) {
 }
 
 interface ProgramFormProps {
+  formation: Formation
   modules: ProgramModule[]
   onSubmit: (modules: ProgramModule[]) => Promise<void>
   onCancel: () => void
@@ -160,11 +164,12 @@ interface ProgramFormData {
 
 const EMPTY_MODULE = { title: '', hours: '', content: '' }
 
-function ProgramForm({ modules, onSubmit, onCancel, isSubmitting }: ProgramFormProps) {
+function ProgramForm({ formation, modules, onSubmit, onCancel, isSubmitting }: ProgramFormProps) {
   const {
     control,
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<ProgramFormData>({
     defaultValues: {
@@ -177,7 +182,30 @@ function ProgramForm({ modules, onSubmit, onCancel, isSubmitting }: ProgramFormP
         : [EMPTY_MODULE],
     },
   })
-  const { fields, append, remove, move } = useFieldArray({ control, name: 'modules' })
+  const { fields, append, remove, move, replace } = useFieldArray({ control, name: 'modules' })
+  const draft = useFormationProgramDraft()
+
+  async function handleDraft() {
+    if (!formation.duration_hours) return void toast.error('Indiquez d’abord la durée en heures sur la fiche')
+    const started = getValues('modules').some(({ title, content }) => title.trim() || content.trim())
+    if (started && !confirm('Remplacer les modules saisis par la proposition ?')) return
+    try {
+      const { modules: proposed } = await draft.mutateAsync({
+        title: formation.title,
+        category: ACTION_CATEGORIES[formation.category],
+        modality: FORMATION_MODALITIES[formation.modality as keyof typeof FORMATION_MODALITIES],
+        duration_hours: formation.duration_hours,
+        duration_days: formation.duration_days,
+        target_audience: formation.target_audience,
+        prerequisites: formation.prerequisites,
+        objectives: formation.objectives?.join('\n'),
+      })
+      replace(proposed.map(({ title, duration_hours, content }) => ({ title, hours: String(duration_hours), content })))
+      toast.success('Modules proposés. Relisez-les avant d’enregistrer.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'La proposition n’a pas pu être rédigée')
+    }
+  }
 
   const submit = handleSubmit((data) =>
     onSubmit(
@@ -191,6 +219,16 @@ function ProgramForm({ modules, onSubmit, onCancel, isSubmitting }: ProgramFormP
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <div className="flex flex-col gap-3 rounded-lg border bg-accent/40 p-4 sm:flex-row sm:items-center">
+        <Button type="button" variant="outline" onClick={handleDraft} disabled={draft.isPending} className="shrink-0">
+          {draft.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+          {draft.isPending ? 'Rédaction en cours…' : 'Proposer les modules'}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          L’IA s’appuie sur le titre, la durée et les objectifs de la fiche. Vous relisez et corrigez avant
+          d’enregistrer.
+        </p>
+      </div>
       {fields.map((field, index) => (
         <fieldset key={field.id} className="space-y-3 rounded-lg border p-4">
           <legend className="px-1 text-sm font-medium">Module {index + 1}</legend>

@@ -24,7 +24,8 @@ const schema = z.object({
 export type WatchEntryFormData = z.infer<typeof schema>
 
 interface WatchEntryFormProps {
-  entry?: WatchEntry
+  /** Entry to edit, or values to start from. */
+  entry?: Partial<WatchEntry>
   onSubmit: (data: WatchEntryFormData) => Promise<void>
   onCancel: () => void
   isSubmitting: boolean

@@ -9,9 +9,8 @@ import { useAuthContext } from '@/features/auth/auth-context'
 import { WATCH_CATEGORIES } from '@/lib/constants'
 import { formatDay } from '@/lib/dates'
 import { useDeleteWatchEntry, useSaveWatchEntry, useWatchEntries, type WatchEntry } from '../hooks/use-watch'
+import { toWatchEntry } from '../lib/watch-entry'
 import { WatchEntryForm, type WatchEntryFormData } from './WatchEntryForm'
-
-const INDICATORS = { legale: [23], metiers: [24], pedagogique: [25], technologique: [25] }
 
 export function WatchJournal() {
   const { profile } = useAuthContext()
@@ -30,14 +29,7 @@ export function WatchJournal() {
         ...(entry && { id: entry.id }),
         organization_id: profile.organization_id,
         recorded_by: entry ? entry.recorded_by : profile.id,
-        title: data.title,
-        category: data.category,
-        recorded_at: data.recorded_at,
-        source: data.source || null,
-        source_url: data.source_url || null,
-        content: data.content || null,
-        action_taken: data.action_taken || null,
-        qualiopi_indicators: INDICATORS[data.category],
+        ...toWatchEntry(data),
       })
       toast.success('Note de veille enregistrée')
       setEditing(null)
