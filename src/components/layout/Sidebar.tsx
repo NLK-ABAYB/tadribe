@@ -34,6 +34,9 @@ import {
   Library,
   UserX,
   Repeat,
+  ClipboardCheck,
+  HeartHandshake,
+  Rocket,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -105,6 +108,9 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Bénéficiaires', href: '/dashboard/beneficiaires', icon: GraduationCap },
         { label: 'Inscriptions', href: '/dashboard/inscriptions', icon: ClipboardList },
         { label: 'Apprentissage', href: '/dashboard/apprentissage', icon: Repeat },
+        { label: 'Examens', href: '/dashboard/examens', icon: ClipboardCheck },
+        { label: 'Accompagnement', href: '/dashboard/accompagnement', icon: HeartHandshake },
+        { label: 'Insertion', href: '/dashboard/insertion', icon: Rocket },
       ],
     },
     {

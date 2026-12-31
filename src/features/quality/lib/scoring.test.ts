@@ -36,6 +36,8 @@ function input(overrides: Partial<ScoringInput> = {}): ScoringInput {
     sessions: { total: 0, withPlace: 0, withTrainer: 0, remote: 0 },
     apprenticesCount: 0,
     apprenticeships: { total: 0, followed: 0, informed: 0 },
+    exams: { total: 0, registered: 0 },
+    cfa: { councils: 0, supportActions: 0, insertionActions: 0, outcomes: 0 },
     trainersValidated: new Set(),
     referents: { handicap: false, mobilite: false },
     disabilityCount: 0,
@@ -132,7 +134,8 @@ describe('computeIndicators', () => {
     const plain = { formations: [formation()] }
     for (const id of [3, 7, 13, 14, 15, 16, 20, 29, 33]) expect(get(id, plain).status).toBe('non_applicable')
     const cfa = { formations: [formation({ category: 'cfa' })] }
-    for (const id of [13, 14, 15, 20, 29, 33]) expect(get(id, cfa).status).toBe('a_evaluer')
+    for (const id of [13, 15, 33]) expect(get(id, cfa).status).toBe('a_evaluer')
+    for (const id of [14, 20, 29]) expect(get(id, cfa).status).toBe('non_conforme')
     expect(get(16, { formations: [formation({ certification_id: 'c1' })] }).status).toBe('a_evaluer')
   })
 
@@ -236,5 +239,22 @@ describe('apprenticeship indicators', () => {
     expect(byId.get(15)).toMatchObject({ score: 50 })
     const none = computeIndicators(input({ apprenticesCount: 1 }))
     expect(none.find((i) => i.id === 13)?.status).toBe('a_evaluer')
+  })
+})
+
+describe('CFA evidence', () => {
+  const cfa = [formation({ category: 'cfa' })]
+  const score = (overrides: Partial<ScoringInput>, id: number) =>
+    computeIndicators(input({ formations: cfa, ...overrides })).find((i) => i.id === id)
+
+  it('scores 14, 20 and 29 from what was recorded', () => {
+    const done = {
+      cfa: { councils: 1, supportActions: 2, insertionActions: 1, outcomes: 1 },
+      referents: { handicap: true, mobilite: true },
+    }
+    expect(score({}, 14)?.score).toBe(0)
+    expect(score(done, 14)).toMatchObject({ score: 60, status: 'partiel' })
+    expect(score(done, 20)?.score).toBe(60)
+    expect(score(done, 29)).toMatchObject({ score: 100, status: 'conforme' })
   })
 })

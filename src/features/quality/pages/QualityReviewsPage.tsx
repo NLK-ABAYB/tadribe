@@ -10,8 +10,9 @@ import { useTeamMembers } from '@/features/settings/hooks/use-settings'
 import { STAFF_ROLES, type UserRole } from '@/lib/constants'
 import { formatDay } from '@/lib/dates'
 import { readLines, toLines } from '@/lib/lines'
+import { Badge } from '@/components/ui/badge'
 import { QualityReviewForm, type QualityReviewFormData } from '../components/QualityReviewForm'
-import { useQualityReviews, useSaveQualityReview, type QualityReview } from '../hooks/use-quality-reviews'
+import { REPRESENTED, useQualityReviews, useSaveQualityReview, type QualityReview } from '../hooks/use-quality-reviews'
 import { useCreateImprovementAction, useImprovementActions } from '../hooks/use-registers'
 
 export function QualityReviewsPage() {
@@ -32,6 +33,9 @@ export function QualityReviewsPage() {
         ...(review && { id: review.id }),
         organization_id: profile.organization_id,
         created_by: review ? review.created_by : profile.id,
+        kind: data.kind,
+        external_participants: data.kind === 'conseil' ? toLines(data.external_participants) : [],
+        represented: data.kind === 'conseil' ? data.represented : [],
         title: data.title,
         review_date: data.review_date,
         participants: data.participants,
@@ -55,7 +59,7 @@ export function QualityReviewsPage() {
         description: `Décidé lors de : ${review.title} du ${formatDay(review.review_date)}`,
         source_type: 'revue',
         source_id: review.id,
-        qualiopi_indicators: [32],
+        qualiopi_indicators: review.kind === 'conseil' ? [20, 32] : [32],
       })
       toast.success('Action ajoutée au plan d’amélioration')
     } catch {
@@ -81,7 +85,7 @@ export function QualityReviewsPage() {
       <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">Revues qualité</h1>
-          <p className="text-muted-foreground">Les réunions où l’équipe analyse ses résultats et décide des améliorations</p>
+          <p className="text-muted-foreground">Les réunions où vous analysez vos résultats et décidez des améliorations, conseil de perfectionnement compris</p>
         </div>
         <Button onClick={() => setEditing('new')}>
           <Plus className="mr-2 h-4 w-4" />
@@ -112,7 +116,10 @@ export function QualityReviewsPage() {
       ) : (
         <ul className="space-y-4">
           {reviews.map((review) => {
-            const participants = members.filter((m) => review.participants?.includes(m.id))
+            const participants = [
+              ...members.filter((m) => review.participants?.includes(m.id)).map((m) => `${m.first_name} ${m.last_name}`),
+              ...review.external_participants,
+            ]
             const findings = readLines(review.findings)
             const decisions = readLines(review.decisions)
             return (
@@ -125,15 +132,22 @@ export function QualityReviewsPage() {
                       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
                         <div>
                           <CardTitle className="text-lg">{review.title}</CardTitle>
+                          {review.kind === 'conseil' && <Badge variant="secondary" className="my-1">Conseil de perfectionnement</Badge>}
                           <p className="text-sm text-muted-foreground">
                             {formatDay(review.review_date)}
                             {participants.length > 0 &&
-                              `, avec ${participants.map((p) => `${p.first_name} ${p.last_name}`).join(', ')}`}
+                              `, avec ${participants.join(', ')}`}
                           </p>
                         </div>
                         <Button variant="outline" size="sm" onClick={() => setEditing(review.id)}>Modifier</Button>
                       </CardHeader>
                       <CardContent className="space-y-4 text-sm">
+                        {review.represented.length > 0 && (
+                          <p>
+                            <span className="font-medium">Représentés : </span>
+                            {review.represented.map((r) => REPRESENTED[r as keyof typeof REPRESENTED].toLowerCase()).join(', ')}
+                          </p>
+                        )}
                         {review.summary && <p className="whitespace-pre-wrap">{review.summary}</p>}
                         {findings.length > 0 && (
                           <div>

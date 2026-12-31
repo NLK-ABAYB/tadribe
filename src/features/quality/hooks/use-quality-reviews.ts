@@ -4,6 +4,9 @@ import type { Tables, TablesInsert } from '@/types/supabase'
 
 export type QualityReview = Tables<'quality_reviews'>
 
+/** Qui doit siéger au conseil de perfectionnement (ind. 20). */
+export const REPRESENTED = { apprentis: 'Apprentis', formateurs: 'Formateurs', entreprises: 'Entreprises' } as const
+
 export function useQualityReviews() {
   return useQuery({
     queryKey: ['quality-reviews'],

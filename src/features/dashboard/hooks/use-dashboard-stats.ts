@@ -1,7 +1,7 @@
 import { STAKEHOLDER_SURVEYS } from '@/features/evaluations/lib/survey'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import { toIsoDay } from '@/lib/dates'
+import { addDays, toIsoDay } from '@/lib/dates'
 import { followUps } from '@/features/attendance/lib/absences'
 import { toFile } from '@/features/funding/lib/funding'
 import { holdsSeat } from '@/features/sessions/lib/seats'
@@ -78,6 +78,8 @@ export function useDashboardStats() {
         waitlistRes,
         absencesRes,
         absenceRemindersRes,
+        examsRes,
+        casesRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
@@ -111,6 +113,13 @@ export function useDashboardStats() {
           .eq('is_present', false)
           .is('absence_reason', null),
         supabase.from('absence_reminders').select('enrollment_id, sent_on'),
+        supabase
+          .from('exams')
+          .select('id', { count: 'exact', head: true })
+          .is('registered_on', null)
+          .gte('exam_date', toIsoDay(now))
+          .lte('registration_deadline', addDays(toIsoDay(now), 14)),
+        supabase.from('support_cases').select('id', { count: 'exact', head: true }).is('handled_on', null),
       ])
 
       const companies = companiesRes.data ?? []
@@ -131,6 +140,20 @@ export function useDashboardStats() {
 
       // Build alerts
       const alertes: DashboardAlert[] = []
+      const newCases = casesRes.count ?? 0
+      if (newCases > 0) {
+        alertes.push({
+          label: `${newCases} signalement${newCases > 1 ? 's' : ''} à traiter sans délai`,
+          href: '/dashboard/accompagnement',
+        })
+      }
+      const examsToRegister = examsRes.count ?? 0
+      if (examsToRegister > 0) {
+        alertes.push({
+          label: `${examsToRegister} inscription${examsToRegister > 1 ? 's' : ''} à un examen à faire sous 14 jours`,
+          href: '/dashboard/examens',
+        })
+      }
       if (lateInvoices.length > 0) {
         alertes.push({
           label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,

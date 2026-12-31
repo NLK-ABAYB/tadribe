@@ -1849,6 +1849,64 @@ export type Database = {
           },
         ]
       }
+      exams: {
+        Row: {
+          created_at: string
+          enrollment_id: string
+          exam_date: string
+          id: string
+          instructions: string | null
+          organization_id: string
+          place: string | null
+          registered_on: string | null
+          registration_deadline: string | null
+          result: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enrollment_id: string
+          exam_date: string
+          id?: string
+          instructions?: string | null
+          organization_id: string
+          place?: string | null
+          registered_on?: string | null
+          registration_deadline?: string | null
+          result?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          enrollment_id?: string
+          exam_date?: string
+          id?: string
+          instructions?: string | null
+          organization_id?: string
+          place?: string | null
+          registered_on?: string | null
+          registration_deadline?: string | null
+          result?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exams_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exams_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       formation_versions: {
         Row: {
           change_reason: string | null
@@ -2855,6 +2913,58 @@ export type Database = {
         }
         Relationships: []
       }
+      outcome_followups: {
+        Row: {
+          answered_on: string
+          comment: string | null
+          created_at: string
+          enrollment_id: string
+          id: string
+          months: number
+          organization_id: string
+          related: boolean | null
+          situation: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_on: string
+          comment?: string | null
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          months: number
+          organization_id: string
+          related?: boolean | null
+          situation: string
+        }
+        Update: {
+          answered_on?: string
+          comment?: string | null
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          months?: number
+          organization_id?: string
+          related?: boolean | null
+          situation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outcome_followups_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outcome_followups_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_reminders: {
         Row: {
           channel: string | null
@@ -3319,11 +3429,14 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           decisions: Json | null
+          external_participants: string[]
           findings: Json | null
           id: string
+          kind: string
           minutes_url: string | null
           organization_id: string
           participants: string[] | null
+          represented: string[]
           review_date: string
           summary: string | null
           title: string
@@ -3333,11 +3446,14 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           decisions?: Json | null
+          external_participants?: string[]
           findings?: Json | null
           id?: string
+          kind?: string
           minutes_url?: string | null
           organization_id: string
           participants?: string[] | null
+          represented?: string[]
           review_date: string
           summary?: string | null
           title: string
@@ -3346,11 +3462,14 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           decisions?: Json | null
+          external_participants?: string[]
           findings?: Json | null
           id?: string
+          kind?: string
           minutes_url?: string | null
           organization_id?: string
           participants?: string[] | null
+          represented?: string[]
           review_date?: string
           summary?: string | null
           title?: string
@@ -4039,6 +4158,106 @@ export type Database = {
           },
           {
             foreignKeyName: "subcontractors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_actions: {
+        Row: {
+          action_date: string
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          organization_id: string
+          partners: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_date: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: string
+          organization_id: string
+          partners?: string | null
+          title: string
+        }
+        Update: {
+          action_date?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          organization_id?: string
+          partners?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_actions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_cases: {
+        Row: {
+          closed_on: string | null
+          created_at: string
+          description: string
+          enrollment_id: string
+          handled_on: string | null
+          handling: string | null
+          id: string
+          organization_id: string
+          outcome: string | null
+          reason: string
+          reported_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_on?: string | null
+          created_at?: string
+          description: string
+          enrollment_id: string
+          handled_on?: string | null
+          handling?: string | null
+          id?: string
+          organization_id: string
+          outcome?: string | null
+          reason: string
+          reported_on: string
+        }
+        Update: {
+          closed_on?: string | null
+          created_at?: string
+          description?: string
+          enrollment_id?: string
+          handled_on?: string | null
+          handling?: string | null
+          id?: string
+          organization_id?: string
+          outcome?: string | null
+          reason?: string
+          reported_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_cases_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_cases_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"

@@ -52,6 +52,7 @@ export interface EnrollmentDetailed extends Enrollment {
     formations: {
       title: string
       category: string | null
+      certification_id: string | null
       duration_hours: number | null
       objectives: string[] | null
       prerequisites: string | null
@@ -74,7 +75,7 @@ export function useEnrollment(id: string | undefined) {
             code, start_date, end_date, status, is_remote, remote_url,
             trainers:trainer_id (first_name, last_name),
             locations:location_id (name, address),
-            formations:formation_id (title, category, duration_hours, objectives, prerequisites, accessibility)
+            formations:formation_id (title, category, certification_id, duration_hours, objectives, prerequisites, accessibility)
           ),
           companies:company_id (name)
         `)

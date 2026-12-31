@@ -108,6 +108,10 @@ export interface ScoringInput {
   apprenticesCount: number
   /** Parcours d'apprentis commencés, avec livret et visite, et avec toutes les informations d'arrivée. */
   apprenticeships: { total: number; followed: number; informed: number }
+  /** Parcours terminés d'une formation certifiante, et ceux inscrits à l'examen. */
+  exams: { total: number; registered: number }
+  /** Sur les 12 derniers mois. */
+  cfa: { councils: number; supportActions: number; insertionActions: number; outcomes: number }
   trainersValidated: Set<string>
   referents: { handicap: boolean; mobilite: boolean }
   disabilityCount: number
@@ -205,12 +209,13 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
     }
   }
 
-  const cfaOnly = (action: string, evidence = 'Le CRM ne contient pas cette preuve'): AutoResult => ({
+  const cfaOnly = (action: string): AutoResult => ({
     score: null,
     applicable: hasCfa,
-    evidence: hasCfa ? evidence : 'Aucune formation par apprentissage active au catalogue',
+    evidence: hasCfa ? 'Le CRM ne contient pas cette preuve' : noCfa,
     actions: [action],
   })
+  const noCfa = 'Aucune formation par apprentissage active au catalogue'
   const noCertifying = 'Aucune formation certifiante active au catalogue'
 
   const engagement = [
@@ -343,7 +348,14 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       actions: ['Remplir le livret de chaque apprenti et écrire les comptes rendus de visite'],
       href: '/dashboard/apprentissage',
     },
-    14: cfaOnly('Formaliser les projets d’accompagnement et la procédure de traitement des ruptures'),
+    14: {
+      applicable: hasCfa,
+      score: input.cfa.supportActions > 0 ? 100 : 0,
+      evidence: hasCfa ? `${input.cfa.supportActions} action${input.cfa.supportActions > 1 ? 's' : ''} d’accompagnement sur 12 mois` : noCfa,
+      toConfirm: 'La procédure en cas de rupture, de violence ou de discrimination est écrite, connue des apprentis et appliquée sans délai.',
+      actions: ['Enregistrer vos projets citoyens, sportifs, culturels ou d’aide aux apprentis', 'Écrire la procédure de traitement des ruptures et la ranger dans les documents'],
+      href: '/dashboard/accompagnement',
+    },
     15: {
       applicable: hasAlternance,
       score: apprenticeships.total > 0 ? pct(apprenticeships.informed, apprenticeships.total) : null,
@@ -356,11 +368,17 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       href: '/dashboard/apprentissage',
     },
     16: {
-      score: null,
+      score: input.exams.total > 0 ? pct(input.exams.registered, input.exams.total) : null,
       applicable: certifying.length > 0,
-      evidence: certifying.length > 0 ? 'Le CRM ne contient pas les inscriptions aux examens' : noCertifying,
-      actions: ['Conserver les preuves d’inscription aux examens et le règlement du certificateur'],
-      href: '/dashboard/documents',
+      evidence:
+        certifying.length === 0
+          ? noCertifying
+          : input.exams.total > 0
+            ? `${input.exams.registered}/${input.exams.total} parcours certifiants terminés avec une inscription à l’examen`
+            : 'Aucun parcours certifiant terminé à ce jour',
+      toConfirm: 'Vous respectez le règlement du certificateur et gardez les preuves d’inscription et les procès-verbaux.',
+      actions: ['Noter l’inscription de chaque candidat à son examen', 'Ranger les preuves d’inscription et le règlement du certificateur dans les documents'],
+      href: '/dashboard/examens',
     },
     17: {
       score: input.sessions.total > 0 ? pct(input.sessions.withPlace, input.sessions.total) : null,
@@ -382,10 +400,16 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       actions: ['Déposer au moins un support par formation'],
       href: '/dashboard/ressources',
     },
-    20: cfaOnly(
-      'Réunir le conseil de perfectionnement et nommer les référents handicap et mobilité',
-      `Référent handicap ${input.referents.handicap ? 'désigné' : 'non désigné'}, référent mobilité ${input.referents.mobilite ? 'désigné' : 'non désigné'}`,
-    ),
+    20: {
+      applicable: hasCfa,
+      score: pct([input.cfa.councils > 0, input.referents.handicap, input.referents.mobilite].filter(Boolean).length, 3),
+      evidence: hasCfa
+        ? `Conseil de perfectionnement ${input.cfa.councils > 0 ? 'réuni' : 'non réuni'} sur 12 mois, référent handicap ${input.referents.handicap ? 'désigné' : 'non désigné'}, référent mobilité ${input.referents.mobilite ? 'désigné' : 'non désigné'}`
+        : noCfa,
+      toConfirm: 'Les référents mènent des actions, et la supervision est renforcée si trop peu d’heures sont assurées par des intervenants permanents.',
+      actions: ['Réunir le conseil de perfectionnement avec apprentis, formateurs et entreprises, et écrire son compte rendu', 'Nommer les référents handicap et mobilité dans les paramètres'],
+      href: '/dashboard/revues',
+    },
     21: {
       ...share(trainers, (t) => input.trainersValidated.has(t.id), 'formateurs avec au moins une compétence validée', 'Aucun formateur actif'),
       actions: ['Valider les compétences de chaque formateur sur sa fiche', 'Ranger les CV et diplômes à jour'],
@@ -430,7 +454,15 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
         : 'Vos formations prévoient-elles un stage ou une période en entreprise ? Sinon, indiquez « Non concerné »',
       actions: ['Tenir la liste des entreprises partenaires et les comptes rendus d’échanges'],
     },
-    29: cfaOnly('Garder la trace des actions d’insertion et des liens avec France Travail ou les branches'),
+    29: {
+      applicable: hasCfa,
+      score: (input.cfa.insertionActions > 0 ? 50 : 0) + (input.cfa.outcomes > 0 ? 50 : 0),
+      evidence: hasCfa
+        ? `${input.cfa.insertionActions} action${input.cfa.insertionActions > 1 ? 's' : ''} d’insertion et ${input.cfa.outcomes} suivi${input.cfa.outcomes > 1 ? 's' : ''} après la formation sur 12 mois`
+        : noCfa,
+      actions: ['Enregistrer vos ateliers CV, forums et liens avec France Travail ou les branches', 'Demander aux anciens apprentis leur situation à 3, 6 et 12 mois'],
+      href: '/dashboard/insertion',
+    },
     30: {
       score: pct(stakeholders.length - notSurveyed.length, stakeholders.length),
       evidence: notSurveyed.length > 0 ? `Pas encore d’enquête auprès des ${notSurveyed.join(' et des ')}` : `Enquêtes en place auprès des ${stakeholders.map((s) => s.label).join(', ')}`,

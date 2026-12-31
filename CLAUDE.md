@@ -635,4 +635,11 @@ tadribe/
 - [x] **Migration 050** : `apprenticeship_periods` (livret), `enrollments.apprentice_checklist` (ind. 15), règles de `apprentice_visits`. Les avis de l'apprenti et de l'entreprise ne s'écrivent que par la RPC `comment_apprenticeship_period`, qui choisit la colonne d'après le compte : l'organisme ne peut pas les modifier.
 - [x] **Écrans** (`src/features/apprenticeship/`) : `/dashboard/apprentissage` (ce qui manque pour chaque apprenti), livret, visites et informations d'arrivée sur la fiche inscription, `/espace-entreprise/apprentis`, livret dans l'espace apprenant. Maître d'apprentissage choisi parmi les contacts de l'entreprise.
 - [x] Tableau Qualiopi : 27 indicateurs notés (ajout des 13 et 15).
-- Reste pour les CFA : conseil de perfectionnement (ind. 20), accompagnement et ruptures (14), examens (16), partenaires (28), insertion (29), évaluation des enseignements (33), calendrier de l'alternance.
+
+### Phase 37 : CFA, accompagnement, examens et insertion
+- [x] **Migration 051** : `exams`, `outcome_followups`, `support_actions` (type `accompagnement` ou `insertion`), `support_cases`, et `quality_reviews.kind` (`qualite` ou `conseil`).
+- [x] **Signalements** (violences, discrimination, rupture) : lisibles seulement par l'administrateur et le gestionnaire, y compris dans l'audit. Ne jamais les montrer au commercial, au formateur ou à l'entreprise, ni les envoyer à l'IA.
+- [x] **Écrans** : `/dashboard/examens` (ind. 16), `/dashboard/accompagnement` (14), `/dashboard/insertion` (29, suivi à 3, 6 et 12 mois), conseil de perfectionnement dans `/dashboard/revues` (20). Examens et suivis se saisissent sur la fiche inscription ; le candidat voit ses examens, l'entreprise non.
+- [x] Alertes « À traiter » : signalement sans suite, inscription à un examen à faire sous 14 jours.
+- [x] Tableau Qualiopi : 31 indicateurs notés. Restent à évaluer à la main : 28 et 33.
+- Reste pour les CFA : partenaires (ind. 28), évaluation des enseignements (33), calendrier de l'alternance.

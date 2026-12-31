@@ -7,6 +7,7 @@ import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
 import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
+import { ExamsCard } from '@/features/exams/ExamsCard'
 import { ResourcesCard } from '@/features/resources/components/ResourcesCard'
 import { useMyBeneficiaryProfile, useMyEnrollments, useMyAttendance } from '../hooks/use-my-enrollments'
 
@@ -169,6 +170,8 @@ export function LearnerFormationDetailPage() {
           <VisitsCard enrollmentId={enrollment.id} />
         </>
       )}
+
+      <ExamsCard enrollmentId={enrollment.id} />
 
       {session && <ResourcesCard formationId={session.formation_id} />}
 

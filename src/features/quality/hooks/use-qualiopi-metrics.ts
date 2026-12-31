@@ -69,6 +69,15 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
             .order('id')
             .range(from, to),
         ),
+        fetchAll((from, to) =>
+          supabase
+            .from('enrollments')
+            .select('exams (registered_on), sessions!inner (formations!inner (certification_id))')
+            .not('sessions.formations.certification_id', 'is', null)
+            .eq('status', 'termine')
+            .order('id')
+            .range(from, to),
+        ),
       ]), Promise.all([
         supabase.from('beneficiary_private').select('id', head).eq('has_disability', true).eq('disability_consent', true),
         supabase.from('beneficiary_private').select('id', head).eq('has_disability', true),
@@ -76,7 +85,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         supabase.from('complaints').select('id', head).in('status', ['resolu', 'clos']),
         supabase.from('complaints').select('id', head),
         supabase.from('improvement_actions').select('id', head),
-        supabase.from('quality_reviews').select('id', head).gte('review_date', yearAgo).lte('review_date', today),
+        supabase.from('quality_reviews').select('kind').gte('review_date', yearAgo).lte('review_date', today),
         supabase.from('funding_dossiers').select('id', head),
         supabase.from('watch_entries').select('category, action_taken').gte('recorded_at', yearAgo),
         supabase.from('subcontractors').select('*').eq('is_active', true),
@@ -93,14 +102,17 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           .select('program_content, certification_mapping, certifications!inner (blocks)')
           .eq('is_active', true),
         supabase.from('formations').select('id, pedagogical_resources (id)').eq('is_active', true),
+        supabase.from('support_actions').select('kind').gte('action_date', yearAgo).lte('action_date', today),
+        supabase.from('outcome_followups').select('id', head).neq('situation', 'sans_reponse').gte('answered_on', yearAgo),
       ])])
       const failed = results.find((r) => r.error)
       if (failed?.error) throw failed.error
-      const [attendances, needs, adaptations, finished, responses, sessions, apprenticeships] = lists
+      const [attendances, needs, adaptations, finished, responses, sessions, apprenticeships, certified] = lists
 
       const [
         consented, disabled, apprentices, resolved, complaints, improvements, reviews, funding,
         watchRes, subcontractorsRes, membersRes, trainingRes, competenciesRes, certifyingRes, resourcesRes,
+        supportRes, outcomesRes,
       ] = results
 
       const recentWatch: ScoringInput['recentWatch'] = {
@@ -156,6 +168,16 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           followed: apprenticeships.filter((a) => a.apprenticeship_periods.length > 0 && a.apprentice_visits.some(hasReport)).length,
           informed: apprenticeships.filter(isChecklistDone).length,
         },
+        exams: {
+          total: certified.length,
+          registered: certified.filter((e) => e.exams.some((x) => x.registered_on)).length,
+        },
+        cfa: {
+          councils: (reviews.data ?? []).filter((r) => r.kind === 'conseil').length,
+          supportActions: (supportRes.data ?? []).filter((a) => a.kind === 'accompagnement').length,
+          insertionActions: (supportRes.data ?? []).filter((a) => a.kind === 'insertion').length,
+          outcomes: outcomesRes.count ?? 0,
+        },
         trainersValidated: new Set((competenciesRes.data ?? []).map((c) => c.trainer_id)),
         referents: {
           handicap: members.some((m) => m.is_referent_handicap),
@@ -167,7 +189,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         complaintsCount: complaints.count ?? 0,
         complaintsResolvedCount: resolved.count ?? 0,
         improvementActionsCount: improvements.count ?? 0,
-        recentReviewsCount: reviews.count ?? 0,
+        recentReviewsCount: (reviews.data ?? []).filter((r) => r.kind === 'qualite').length,
         recentWatch,
         activeSubcontractors: subcontractors.length,
         subcontractorsInOrder: subcontractors.filter((s) => isInOrder(s, today)).length,

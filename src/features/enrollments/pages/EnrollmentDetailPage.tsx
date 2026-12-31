@@ -12,6 +12,8 @@ import { useAuthContext } from '@/features/auth/auth-context'
 import { ChecklistCard } from '@/features/apprenticeship/components/ChecklistCard'
 import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
 import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
+import { ExamsCard } from '@/features/exams/ExamsCard'
+import { OutcomesCard } from '@/features/insertion/OutcomesCard'
 import { AdaptationsCard } from '../components/AdaptationsCard'
 import { NeedsAnalysisCard } from '../components/NeedsAnalysisCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
@@ -40,7 +42,7 @@ const WORKFLOW_STEPS = [
 
 export function EnrollmentDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { organization } = useAuthContext()
+  const { organization, role } = useAuthContext()
   const { data: enrollment, isLoading } = useEnrollment(id)
   const updateEnrollment = useUpdateEnrollment()
   const [updatingStatus, setUpdatingStatus] = useState(false)
@@ -368,6 +370,12 @@ export function EnrollmentDetailPage() {
           />
         </>
       )}
+
+      {(enrollment.sessions?.formations?.certification_id || enrollment.sessions?.formations?.category === 'cfa') && (
+        <ExamsCard enrollmentId={enrollment.id} />
+      )}
+
+      {enrollment.status === 'termine' && role.isStaff && <OutcomesCard enrollmentId={enrollment.id} />}
 
       <NeedsAnalysisCard enrollmentId={enrollment.id} />
 

@@ -98,6 +98,9 @@ const PublicSurveyPage = lazyNamed(() => import('@/features/evaluations/pages/Pu
 const ComplaintsPage = lazyNamed(() => import('@/features/quality/pages/ComplaintsPage'), 'ComplaintsPage')
 const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/ComplaintDetailPage'), 'ComplaintDetailPage')
 const ApprenticeshipPage = lazyNamed(() => import('@/features/apprenticeship/pages/ApprenticeshipPage'), 'ApprenticeshipPage')
+const ExamsPage = lazyNamed(() => import('@/features/exams/ExamsPage'), 'ExamsPage')
+const SupportPage = lazyNamed(() => import('@/features/support/SupportPage'), 'SupportPage')
+const InsertionPage = lazyNamed(() => import('@/features/insertion/InsertionPage'), 'InsertionPage')
 const AbsencesPage = lazyNamed(() => import('@/features/attendance/pages/AbsencesPage'), 'AbsencesPage')
 const CertificationsPage = lazyNamed(() => import('@/features/catalogue/pages/CertificationsPage'), 'CertificationsPage')
 const ResourcesPage = lazyNamed(() => import('@/features/resources/pages/ResourcesPage'), 'ResourcesPage')
@@ -266,6 +269,9 @@ export const router = createBrowserRouter([
       { path: 'reclamations/:id', element: <ComplaintDetailPage /> },
       { path: 'ameliorations', element: <ImprovementActionsPage /> },
       { path: 'apprentissage', element: <ApprenticeshipPage /> },
+      { path: 'examens', element: <ExamsPage /> },
+      { path: 'accompagnement', element: <SupportPage /> },
+      { path: 'insertion', element: <InsertionPage /> },
       { path: 'absences', element: <AbsencesPage /> },
       { path: 'certifications', element: <CertificationsPage /> },
       { path: 'ressources', element: <ResourcesPage /> },
