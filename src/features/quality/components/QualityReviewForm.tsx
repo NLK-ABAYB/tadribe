@@ -2,10 +2,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { DraftButton } from '@/features/ai/components/DraftButton'
+import { useReviewDraft } from '@/features/ai/hooks/use-ai'
 import { toIsoDay } from '@/lib/dates'
 import { readLines } from '@/lib/lines'
 import type { Tables } from '@/types/supabase'
@@ -34,6 +37,8 @@ export function QualityReviewForm({ review, members, onSubmit, onCancel, isSubmi
   const {
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<QualityReviewFormData>({
     resolver: zodResolver(schema),
@@ -46,6 +51,25 @@ export function QualityReviewForm({ review, members, onSubmit, onCancel, isSubmi
       decisions: readLines(review?.decisions ?? null).join('\n'),
     },
   })
+
+  const draft = useReviewDraft()
+
+  async function handleDraft() {
+    try {
+      const proposal = await draft.mutateAsync()
+      const texts = {
+        summary: proposal.summary,
+        findings: proposal.findings.join('\n'),
+        decisions: proposal.decisions.join('\n'),
+      }
+      const empty = (['summary', 'findings', 'decisions'] as const).filter((field) => !getValues(field).trim())
+      for (const field of empty) setValue(field, texts[field], { shouldDirty: true })
+      if (empty.length) toast.success('Proposition ajoutée dans les champs vides. Relisez-la en équipe.')
+      else toast.error('Tous les champs sont déjà remplis. Videz ceux à réécrire.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'La proposition n’a pas pu être rédigée')
+    }
+  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -72,18 +96,25 @@ export function QualityReviewForm({ review, members, onSubmit, onCancel, isSubmi
           ))}
         </div>
       </fieldset>
+      <div className="flex flex-col gap-3 rounded-lg border bg-accent/40 p-4 sm:flex-row sm:items-center">
+        <DraftButton label="Préparer avec l’IA" pending={draft.isPending} onClick={handleDraft} />
+        <p className="text-xs text-muted-foreground">
+          À partir des douze derniers mois : enquêtes, réclamations, inscriptions et actions d’amélioration. Seuls les
+          champs vides sont remplis.
+        </p>
+      </div>
       <div className="space-y-2">
         <Label htmlFor="review-summary">Compte rendu</Label>
-        <Textarea id="review-summary" {...register('summary')} />
+        <Textarea id="review-summary" rows={5} {...register('summary')} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="review-findings">Constats</Label>
-          <Textarea id="review-findings" rows={5} placeholder="Un constat par ligne" {...register('findings')} />
+          <Textarea id="review-findings" rows={8} placeholder="Un constat par ligne" {...register('findings')} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="review-decisions">Décisions</Label>
-          <Textarea id="review-decisions" rows={5} placeholder="Une décision par ligne" {...register('decisions')} />
+          <Textarea id="review-decisions" rows={8} placeholder="Une décision par ligne" {...register('decisions')} />
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

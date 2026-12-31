@@ -16,6 +16,7 @@ import {
 } from '@/lib/constants'
 import { formatDay } from '@/lib/dates'
 import type { Enums } from '@/types/supabase'
+import { ComplaintHelp } from '../components/ComplaintHelp'
 import { StaffSelect } from '../components/StaffSelect'
 import {
   useComplaint,
@@ -32,6 +33,8 @@ const NEXT_STEP: Partial<Record<Enums<'complaint_status'>, { status: Enums<'comp
   en_cours: { status: 'resolu', label: 'Marquer comme résolue' },
   resolu: { status: 'clos', label: 'Clore' },
 }
+
+const addBlock = (current: string, block: string) => [current.trim(), block].filter(Boolean).join('\n')
 
 export function ComplaintDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -147,13 +150,20 @@ function ComplaintDetail({ complaint }: { complaint: Complaint }) {
               <CardTitle className="text-base">Traitement</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {status !== 'clos' && (
+                <ComplaintHelp
+                  complaintId={complaint.id}
+                  onCause={(cause) => setRootCause((current) => addBlock(current, cause))}
+                  onResponse={(response) => setResolution((current) => addBlock(current, response))}
+                />
+              )}
               <div className="space-y-2">
                 <Label htmlFor="root_cause">Cause identifiée</Label>
                 <Textarea id="root_cause" value={rootCause} onChange={(e) => setRootCause(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="resolution">Réponse apportée</Label>
-                <Textarea id="resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} />
+                <Textarea id="resolution" rows={resolution.length > 200 ? 8 : 3} value={resolution} onChange={(e) => setResolution(e.target.value)} />
               </div>
               <Button
                 variant="outline"

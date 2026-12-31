@@ -1,9 +1,11 @@
 // @ts-nocheck - Deno runtime, not Node
 // Edge function: drafts written by Claude. A person always reviews them before anything is saved.
 //   kind 'formation_sheet' / 'formation_program' (staff): answers with a draft.
+//   kind 'survey_analysis' / 'complaint_help' / 'review_draft' (staff): reads the organization's own rows,
+//     masks the names it knows and leaves out health information, then answers with a draft.
 //   kind 'watch' (administrators, managers, database cron): searches in the background, fills watch_suggestions.
-// Secrets: ANTHROPIC_API_KEY. Optional: AI_MONTHLY_BUDGET_USD (whole platform, 20 by default),
-// AI_MONTHLY_CALLS (per organization, 40 by default).
+// Secrets: ANTHROPIC_API_KEY. Optional: AI_MONTHLY_BUDGET_USD (whole platform, 5 by default),
+// AI_MONTHLY_CALLS (per organization, 200 by default).
 import { createClient } from 'npm:@supabase/supabase-js@2.56.0'
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0'
 import {
@@ -17,6 +19,7 @@ import {
   WATCH_DOMAINS,
   watchPrompt,
 } from './prompts.ts'
+import { complaintPrompt, mentionsHealth, redactor, reviewPrompt, surveyPrompt } from './quality.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -47,16 +50,14 @@ async function ask(kind, prompt, usage) {
   const found = []
   let container
   for (let turn = 0; turn < 4; turn++) {
-    const response = await client.beta.messages
+    const response = await client.messages
       .stream({
         model: MODEL,
         max_tokens: 32000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
         system: SYSTEM[kind],
         messages,
         output_config: {
-          effort: kind === 'watch' ? 'medium' : 'low',
+          effort: 'medium',
           format: { type: 'json_schema', schema: SCHEMAS[kind] },
         },
         ...(kind === 'watch' && {
@@ -107,6 +108,116 @@ function publicMessage(error) {
   }
   if (error instanceof Anthropic.RateLimitError) return 'Le service IA est très demandé. Réessayez dans une minute.'
   return 'La proposition n’a pas pu être rédigée. Réessayez dans un instant.'
+}
+
+/** A request that can't be answered, with the reason to show. */
+class Refusal extends Error {}
+
+/** Everyone whose name could appear in a comment written for this organization. */
+async function knownPeople(organization) {
+  const lists = await Promise.all(
+    ['beneficiaries', 'trainers', 'profiles', 'contacts'].map(async (table) => {
+      const people = []
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await admin
+          .from(table)
+          .select('first_name, last_name')
+          .eq('organization_id', organization)
+          .order('id')
+          .range(from, from + 999)
+        if (error) throw error
+        people.push(...data)
+        if (data.length < 1000) return people
+      }
+    }),
+  )
+  return lists.flat()
+}
+
+async function ownRow(table, columns, id, organization) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id))) throw new Refusal('Demande incomplète.')
+  const { data, error } = await admin
+    .from(table)
+    .select(columns)
+    .eq('id', id)
+    .eq('organization_id', organization)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) throw new Refusal('Fiche introuvable.')
+  return data
+}
+
+async function surveyInput(id, organization) {
+  const survey = await ownRow(
+    'evaluations',
+    'eval_type, questions, evaluation_responses (answers, respondent_name), sessions:session_id (formations:formation_id (title))',
+    id,
+    organization,
+  )
+  if (!survey.eval_type.startsWith('satisfaction')) throw new Refusal('Seules les enquêtes de satisfaction s’analysent.')
+  const respondents = survey.evaluation_responses.map((r) => ({ first_name: r.respondent_name, last_name: null }))
+  const redact = redactor([...(await knownPeople(organization)), ...respondents])
+  const input = surveyPrompt(survey, survey.sessions?.formations?.title ?? null, redact)
+  if (!input) throw new Refusal('Cette enquête n’a pas encore de réponse à analyser.')
+  return { prompt: input.prompt, extra: { excluded: input.excluded } }
+}
+
+async function complaintInput(id, organization) {
+  const complaint = await ownRow(
+    'complaints',
+    'subject, description, category, severity, complainant_type, complainant_name',
+    id,
+    organization,
+  )
+  if (complaint.category === 'accessibilite' || mentionsHealth(`${complaint.subject} ${complaint.description}`)) {
+    throw new Refusal('Cette réclamation touche à la santé ou au handicap : elle n’est pas envoyée à l’IA.')
+  }
+  return { prompt: complaintPrompt(complaint, redactor(await knownPeople(organization))) }
+}
+
+async function reviewInput(organization) {
+  const now = new Date()
+  const today = now.toISOString().slice(0, 10)
+  const since = new Date(now.getTime() - 365 * 86_400_000).toISOString()
+  const recent = (table, columns) =>
+    admin.from(table).select(columns).eq('organization_id', organization).gte('created_at', since)
+      .order('created_at', { ascending: false }).limit(1000)
+  const results = await Promise.all([
+    recent('evaluations', 'eval_type, questions, evaluation_responses (answers)')
+      .in('eval_type', ['satisfaction_chaud', 'satisfaction_froid', 'satisfaction_entreprise', 'satisfaction_financeur']),
+    recent('complaints', 'category, severity, status'),
+    recent('improvement_actions', 'title, status, due_date, indicator_before, indicator_after'),
+    recent('enrollments', 'status'),
+    admin.from('quality_reviews').select('decisions').eq('organization_id', organization)
+      .order('review_date', { ascending: false }).limit(1),
+  ])
+  for (const { error } of results) if (error) throw error
+  const [surveys, complaints, actions, enrollments, reviews] = results.map((r) => r.data)
+  const decisions = reviews[0]?.decisions
+  const prompt = reviewPrompt(
+    {
+      surveys,
+      complaints,
+      actions,
+      enrollments,
+      previousDecisions: Array.isArray(decisions) ? decisions.map(String) : [],
+    },
+    today,
+    redactor(await knownPeople(organization)),
+  )
+  if (!prompt) throw new Refusal('Il n’y a pas encore de résultats à analyser sur les douze derniers mois.')
+  return { prompt }
+}
+
+/** What to ask Claude, read from the database for the quality drafts. */
+async function draftInput(kind, body, organization) {
+  if (!organization) throw new Refusal(REFUSALS.organization)
+  if (kind === 'survey_analysis') return surveyInput(body.id, organization)
+  if (kind === 'complaint_help') return complaintInput(body.id, organization)
+  if (kind === 'review_draft') return reviewInput(organization)
+  const prompt = formationPrompt(body.input)
+  if (!prompt) throw new Refusal('Indiquez d’abord le titre de la formation.')
+  return { prompt }
 }
 
 async function runWatch(id) {
@@ -173,15 +284,23 @@ Deno.serve(async (req) => {
     caller = profile
   }
 
-  const prompt = kind === 'watch' ? null : formationPrompt(body.input)
-  if (kind !== 'watch' && !prompt) return json(400, { error: 'Indiquez d’abord le titre de la formation.' })
+  let input = null
+  if (kind !== 'watch') {
+    try {
+      input = await draftInput(kind, body, caller.organization_id)
+    } catch (error) {
+      if (error instanceof Refusal) return json(422, { error: error.message })
+      console.error(kind, error)
+      return json(500, { error: 'Les données n’ont pas pu être lues.' })
+    }
+  }
 
   const { data: run, error: runError } = await admin.rpc('start_ai_run', {
     p_kind: kind,
     p_organization: caller?.organization_id ?? null,
     p_user: caller?.id ?? null,
-    p_monthly_calls: Number(Deno.env.get('AI_MONTHLY_CALLS')) || 40,
-    p_monthly_budget: Number(Deno.env.get('AI_MONTHLY_BUDGET_USD')) || 20,
+    p_monthly_calls: Number(Deno.env.get('AI_MONTHLY_CALLS')) || 200,
+    p_monthly_budget: Number(Deno.env.get('AI_MONTHLY_BUDGET_USD')) || 5,
   })
   if (runError) {
     console.error('start_ai_run', runError.message)
@@ -196,9 +315,9 @@ Deno.serve(async (req) => {
 
   const usage = { input: 0, output: 0, searches: 0, cost: 0 }
   try {
-    const { answer } = await ask(kind, prompt, usage)
+    const { answer } = await ask(kind, input.prompt, usage)
     await finish(run.id, usage)
-    return json(200, { draft: answer })
+    return json(200, { draft: answer, ...input.extra })
   } catch (error) {
     console.error(kind, error)
     await finish(run.id, usage, error)

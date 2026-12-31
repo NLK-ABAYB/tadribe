@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,10 +9,13 @@ import { Badge } from '@/components/ui/badge'
 import { EVAL_TYPES } from '@/lib/constants'
 import type { EvalType } from '@/lib/types/database'
 import { LinkQRCode } from '@/components/shared/LinkQRCode'
+import type { ActionProposal } from '@/features/ai/hooks/use-ai'
+import { AnalysisCard } from '../components/AnalysisCard'
 import { ImprovementsCard } from '../components/ImprovementsCard'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { QuestionResults } from '../components/QuestionResults'
 import {
+  useAnalysis,
   useAnswerKey,
   useEvaluation,
   useEvaluationResponses,
@@ -43,6 +47,8 @@ export function EvaluationDetailPage() {
   const { data: evaluation, isLoading } = useEvaluation(id)
   const { data: responses } = useEvaluationResponses(id)
   const { data: answerKey } = useAnswerKey(id)
+  const { data: analysis } = useAnalysis(id)
+  const [proposals, setProposals] = useState<ActionProposal[]>([])
   const updateEvaluation = useUpdateEvaluation()
   const saveQuiz = useSaveQuiz()
 
@@ -214,11 +220,16 @@ export function EvaluationDetailPage() {
         </Card>
       </div>
 
+      {isSatisfaction && hasResponses && analysis !== undefined && (
+        <AnalysisCard key={evaluation.id} evaluationId={evaluation.id} analysis={analysis} onProposals={setProposals} />
+      )}
+
       {isSatisfaction && hasResponses && (
         <ImprovementsCard
           evaluation={evaluation}
           questions={questions}
           answers={responses!.map((r) => r.answers)}
+          proposals={proposals}
         />
       )}
 

@@ -619,8 +619,13 @@ tadribe/
 - [x] Taux de résultat (ind. 2 et 3) enfin saisissables dans `FormationForm`.
 
 ### Phase 34 : Assistant IA (Claude)
-- [x] **Fonction `ai-assistant`** : textes de la fiche formation, modules du programme, veille. Consignes, formats et contrôles dans `prompts.ts`, sans dépendance à Deno (testé par Vitest). Secret `ANTHROPIC_API_KEY` ; facultatifs : `AI_MONTHLY_BUDGET_USD` (toute la plateforme, 20 par défaut), `AI_MONTHLY_CALLS` (par organisme, 40 par défaut).
+- [x] **Fonction `ai-assistant`** : textes de la fiche formation, modules du programme, veille. Consignes, formats et contrôles dans `prompts.ts`, sans dépendance à Deno (testé par Vitest). Secret `ANTHROPIC_API_KEY` ; facultatifs : `AI_MONTHLY_BUDGET_USD` (toute la plateforme, 5 par défaut), `AI_MONTHLY_CALLS` (par organisme, 200 par défaut).
 - [x] **Règles** : l'IA propose, une personne valide avant tout enregistrement. Seuls les champs listés dans `FORMATION_FIELDS` partent chez Anthropic. Ne jamais envoyer de donnée de stagiaire ni de handicap.
 - [x] **Migration 047** : `ai_usage` (dépenses ; coût et erreurs non lisibles depuis l'application), `start_ai_run()` réserve chaque appel et applique les limites, `watch_suggestions` commune à tous les organismes.
 - [x] **Veille** : recherche mensuelle par `pg_cron` (le 2 du mois), secret partagé `ai_cron_secret` dans Vault. Recherche limitée à `WATCH_DOMAINS`, et un lien absent des résultats de recherche est écarté. Chaque organisme ajoute ce qu'il retient à son journal ; « Ce que cela change pour vous » reste vide, à remplir par la personne.
-- Coûts mesurés : environ 0,80 $ par recherche de veille, 0,03 $ par fiche ou programme.
+- Modèle Haiku, choisi pour son prix (`MODEL` et `costOf()` dans `prompts.ts` vont ensemble). Coûts mesurés : environ 0,08 $ par recherche de veille, 0,001 $ par texte.
+
+### Phase 35 : IA pour la qualité
+- [x] **Trois propositions** : analyse d'une enquête (ind. 30), pistes et projet de réponse pour une réclamation (ind. 31), préparation d'une revue qualité (ind. 32). Le navigateur n'envoie que l'identifiant : la fonction lit elle-même les lignes de l'organisme.
+- [x] **`quality.ts`** : tout texte libre passe par `redactor()` (noms connus de l'organisme, emails, téléphones). Un commentaire qui touche à la santé ou au handicap (`mentionsHealth()`) n'est pas envoyé ; une réclamation sur ce sujet est refusée. Un prénom sans majuscule ou inconnu de l'organisme n'est pas masqué.
+- [x] **Migration 048** : `evaluation_analyses`, l'analyse retenue par l'équipe. Table à part, car apprenants et formateurs lisent `evaluations`.

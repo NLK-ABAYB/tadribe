@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { fetchAll } from '@/lib/fetch-all'
+import { useAuthContext } from '@/features/auth/auth-context'
 import { TRAINEE_SURVEYS, type AnswerKey, type Question } from '../lib/survey'
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/types/supabase'
 
@@ -173,6 +174,38 @@ export function useSaveQuiz() {
         queryClient.invalidateQueries({ queryKey: ['evaluations'] }),
         queryClient.invalidateQueries({ queryKey: ['answer-key', id] }),
       ])
+    },
+  })
+}
+
+export function useAnalysis(evaluationId: string | undefined) {
+  return useQuery({
+    queryKey: ['evaluation-analysis', evaluationId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('evaluation_analyses')
+        .select('*')
+        .eq('evaluation_id', evaluationId!)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+    enabled: !!evaluationId,
+  })
+}
+
+export function useSaveAnalysis() {
+  const { profile } = useAuthContext()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (analysis: Pick<TablesInsert<'evaluation_analyses'>, 'evaluation_id' | 'content'>) => {
+      const { error } = await supabase
+        .from('evaluation_analyses')
+        .upsert({ ...analysis, updated_by: profile?.id, updated_at: new Date().toISOString() })
+      if (error) throw error
+    },
+    onSuccess: (_, { evaluation_id }) => {
+      queryClient.invalidateQueries({ queryKey: ['evaluation-analysis', evaluation_id] })
     },
   })
 }

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { IMPROVEMENT_STATUSES } from '@/lib/constants'
 import { toIsoDay } from '@/lib/dates'
+import type { ActionProposal } from '@/features/ai/hooks/use-ai'
 import type { Json, Tables } from '@/types/supabase'
 import { ImprovementActionForm, type ImprovementActionFormData } from '@/features/quality/components/ImprovementActionForm'
 import { useCreateImprovementAction, useImprovementActions } from '@/features/quality/hooks/use-registers'
@@ -18,14 +19,17 @@ interface ImprovementsCardProps {
   evaluation: Pick<Tables<'evaluations'>, 'id' | 'title' | 'organization_id'>
   questions: Question[]
   answers: Json[]
+  /** Suggested by the AI from the answers. */
+  proposals: ActionProposal[]
 }
 
-export function ImprovementsCard({ evaluation, questions, answers }: ImprovementsCardProps) {
+export function ImprovementsCard({ evaluation, questions, answers, proposals }: ImprovementsCardProps) {
   const { data: allActions } = useImprovementActions()
   const createAction = useCreateImprovementAction()
   const [draft, setDraft] = useState<Partial<ImprovementActionFormData> | null>(null)
   const weak = weakPoints(questions, answers)
   const actions = allActions?.filter((a) => a.source_type === 'evaluation' && a.source_id === evaluation.id) ?? []
+  const open = proposals.filter((p) => !actions.some((a) => a.title === p.title))
 
   async function handleSubmit(data: ImprovementActionFormData) {
     try {
@@ -62,7 +66,7 @@ export function ImprovementsCard({ evaluation, questions, answers }: Improvement
             onCancel={() => setDraft(null)}
             isSubmitting={createAction.isPending}
           />
-        ) : weak.length === 0 ? (
+        ) : weak.length === 0 && open.length === 0 ? (
           <p className="text-muted-foreground">Aucune question n’a une moyenne inférieure à 3,5 / 5.</p>
         ) : (
           <ul className="divide-y">
@@ -81,6 +85,17 @@ export function ImprovementsCard({ evaluation, questions, answers }: Improvement
                     })
                   }
                 >
+                  En faire une action
+                </Button>
+              </li>
+            ))}
+            {open.map((proposal) => (
+              <li key={proposal.title} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0 flex-1 basis-60">
+                  <span className="font-medium">Proposition : {proposal.title}</span>
+                  <span className="block text-muted-foreground">{proposal.description}</span>
+                </span>
+                <Button size="sm" variant="outline" onClick={() => setDraft(proposal)}>
                   En faire une action
                 </Button>
               </li>

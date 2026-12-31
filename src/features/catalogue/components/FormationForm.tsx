@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DraftButton } from '@/features/ai/components/DraftButton'
 import { useFormationSheetDraft } from '@/features/ai/hooks/use-ai'
 import { emptyToNull, optionalNumber } from '@/lib/form'
 import { toIsoDay } from '@/lib/dates'
@@ -202,10 +203,7 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
           />
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Button type="button" variant="outline" onClick={handleDraft} disabled={draft.isPending} className="shrink-0">
-            {draft.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-            {draft.isPending ? 'Rédaction en cours…' : 'Proposer les textes'}
-          </Button>
+          <DraftButton label="Proposer les textes" pending={draft.isPending} onClick={handleDraft} />
           <p className="text-xs text-muted-foreground">
             Seuls les champs vides sont remplis, d’après le titre, la durée et ce que vous avez déjà écrit. N’indiquez
             aucun nom de stagiaire. Rien n’est enregistré sans votre accord.

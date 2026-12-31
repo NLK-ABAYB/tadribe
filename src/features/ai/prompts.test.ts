@@ -63,9 +63,11 @@ describe('formationPrompt', () => {
 
 it('lists what was already reported', () => {
   expect(watchPrompt(TODAY, [])).not.toContain('Déjà signalées')
+  expect(watchPrompt(TODAY, [])).toContain('depuis le 2026-10-17')
   expect(watchPrompt(TODAY, [{ title: 'A', source_url: 'https://a.fr' }])).toContain('- A (https://a.fr)')
 })
 
 it('prices tokens and searches', () => {
-  expect(costOf({ input_tokens: 100_000, output_tokens: 10_000, server_tool_use: { web_search_requests: 5 } })).toBeCloseTo(0.65)
+  expect(costOf({ input_tokens: 100_000, output_tokens: 10_000, server_tool_use: { web_search_requests: 5 } })).toBeCloseTo(0.065)
+  expect(costOf({ input_tokens: 100_001, output_tokens: 10_000 })).toBeCloseTo(0.075)
 })

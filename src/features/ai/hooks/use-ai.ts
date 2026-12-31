@@ -54,6 +54,49 @@ export function useFormationProgramDraft() {
   })
 }
 
+export interface ActionProposal {
+  title: string
+  description: string
+}
+
+export interface SurveyAnalysisDraft {
+  summary: string
+  strengths: string[]
+  weaknesses: string[]
+  actions: ActionProposal[]
+}
+
+/** `excluded`: comments about health, which are not sent to the AI. */
+export function useSurveyAnalysis() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      callAssistant<{ draft: SurveyAnalysisDraft; excluded: number }>({ kind: 'survey_analysis', id }),
+  })
+}
+
+export function useComplaintHelp() {
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (
+        await callAssistant<{ draft: { causes: string[]; checks: string[]; response: string } }>({
+          kind: 'complaint_help',
+          id,
+        })
+      ).draft,
+  })
+}
+
+export function useReviewDraft() {
+  return useMutation({
+    mutationFn: async () =>
+      (
+        await callAssistant<{ draft: { summary: string; findings: string[]; decisions: string[] } }>({
+          kind: 'review_draft',
+        })
+      ).draft,
+  })
+}
+
 const RUN_LIMIT_MS = 10 * 60_000
 
 /** Latest search of regulatory news. The server drops a run after ten minutes, so does this. */

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Download, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Download, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { DraftButton } from '@/features/ai/components/DraftButton'
 import { useFormationProgramDraft } from '@/features/ai/hooks/use-ai'
 import { readOrgSettings, toPDFOrgInfo } from '@/features/shared/pdf/org-info'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
@@ -220,10 +221,7 @@ function ProgramForm({ formation, modules, onSubmit, onCancel, isSubmitting }: P
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="flex flex-col gap-3 rounded-lg border bg-accent/40 p-4 sm:flex-row sm:items-center">
-        <Button type="button" variant="outline" onClick={handleDraft} disabled={draft.isPending} className="shrink-0">
-          {draft.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-          {draft.isPending ? 'Rédaction en cours…' : 'Proposer les modules'}
-        </Button>
+        <DraftButton label="Proposer les modules" pending={draft.isPending} onClick={handleDraft} />
         <p className="text-xs text-muted-foreground">
           L’IA s’appuie sur le titre, la durée et les objectifs de la fiche. Vous relisez et corrigez avant
           d’enregistrer.
