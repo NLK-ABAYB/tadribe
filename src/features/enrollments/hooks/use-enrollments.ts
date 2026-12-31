@@ -39,7 +39,7 @@ export function useEnrollments(sessionId?: string) {
 }
 
 export interface EnrollmentDetailed extends Enrollment {
-  beneficiaries: { first_name: string; last_name: string; email: string | null; phone: string | null; company_id: string | null } | null
+  beneficiaries: { first_name: string; last_name: string; email: string | null; phone: string | null; company_id: string | null; is_apprentice: boolean | null; birth_date: string | null } | null
   sessions: {
     code: string | null
     start_date: string
@@ -51,6 +51,7 @@ export interface EnrollmentDetailed extends Enrollment {
     locations: { name: string; address: unknown } | null
     formations: {
       title: string
+      category: string | null
       duration_hours: number | null
       objectives: string[] | null
       prerequisites: string | null
@@ -68,12 +69,12 @@ export function useEnrollment(id: string | undefined) {
         .from('enrollments')
         .select(`
           *,
-          beneficiaries:beneficiary_id (first_name, last_name, email, phone, company_id),
+          beneficiaries:beneficiary_id (first_name, last_name, email, phone, company_id, is_apprentice, birth_date),
           sessions:session_id (
             code, start_date, end_date, status, is_remote, remote_url,
             trainers:trainer_id (first_name, last_name),
             locations:location_id (name, address),
-            formations:formation_id (title, duration_hours, objectives, prerequisites, accessibility)
+            formations:formation_id (title, category, duration_hours, objectives, prerequisites, accessibility)
           ),
           companies:company_id (name)
         `)

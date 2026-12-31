@@ -4,11 +4,13 @@ import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { emptyToNull } from '@/lib/form'
 import { QUALIFICATION_LEVELS } from '@/lib/constants'
 import { useCompanies } from '@/features/commercial/hooks/use-companies'
-import type { Beneficiary } from '@/lib/types/database'
+import { useContacts } from '@/features/commercial/hooks/use-contacts'
+import type { Beneficiary } from '../hooks/use-beneficiaries'
 
 const beneficiarySchema = z.object({
   first_name: z.string().min(1, 'Le prénom est requis'),
@@ -27,6 +29,7 @@ const beneficiarySchema = z.object({
   is_apprentice: z.boolean(),
   apprentice_contract_start: z.string().nullable().or(z.literal('')),
   apprentice_contract_end: z.string().nullable().or(z.literal('')),
+  tutor_contact_id: z.string().nullable().or(z.literal('')),
   // Métadonnées
   france_travail_id: z.string().nullable().or(z.literal('')),
   cpf_holder: z.boolean(),
@@ -66,6 +69,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
       is_apprentice: defaultValues?.is_apprentice ?? false,
       apprentice_contract_start: defaultValues?.apprentice_contract_start ?? '',
       apprentice_contract_end: defaultValues?.apprentice_contract_end ?? '',
+      tutor_contact_id: defaultValues?.tutor_contact_id ?? '',
       france_travail_id: defaultValues?.france_travail_id ?? '',
       cpf_holder: defaultValues?.cpf_holder ?? false,
       notes: defaultValues?.notes ?? '',
@@ -74,9 +78,18 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
 
   const hasDisability = watch('has_disability')
   const isApprentice = watch('is_apprentice')
+  const companyId = watch('company_id')
+  const { data: contacts, isSuccess: contactsLoaded } = useContacts(companyId || undefined)
+  const tutors = companyId ? (contacts ?? []) : []
+
+  function save(data: BeneficiaryFormData) {
+    // Un maître d'apprentissage d'une autre entreprise ne suit plus la personne
+    const keepTutor = !contactsLoaded || tutors.some((c) => c.id === data.tutor_contact_id)
+    return onSubmit(emptyToNull({ ...data, tutor_contact_id: companyId && keepTutor ? data.tutor_contact_id : '' }))
+  }
 
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit(emptyToNull(data)))} className="space-y-6">
+    <form onSubmit={handleSubmit(save)} className="space-y-6">
       {/* Identité */}
       <fieldset className="space-y-4">
         <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
@@ -120,6 +133,7 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
           <div className="space-y-2">
             <Label htmlFor="company_id">Entreprise</Label>
             <select
+              key={companies?.length ?? 0}
               id="company_id"
               className="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               {...register('company_id')}
@@ -227,6 +241,22 @@ export function BeneficiaryForm({ defaultValues, onSubmit, isSubmitting, onCance
             <div className="space-y-2">
               <Label htmlFor="apprentice_contract_end">Fin du contrat</Label>
               <Input id="apprentice_contract_end" type="date" {...register('apprentice_contract_end')} />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="tutor_contact_id">Maître d’apprentissage</Label>
+              <Select key={tutors.length} id="tutor_contact_id" disabled={tutors.length === 0} {...register('tutor_contact_id')}>
+                <option value="">Non précisé</option>
+                {tutors.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.first_name} {c.last_name}
+                  </option>
+                ))}
+              </Select>
+              {tutors.length === 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {companyId ? 'Ajoutez d’abord cette personne aux contacts de l’entreprise.' : 'Choisissez d’abord l’entreprise.'}
+                </p>
+              )}
             </div>
           </div>
         )}

@@ -6,6 +6,7 @@ import { toIsoDay } from '@/lib/dates'
 import { isInOrder } from '@/features/subcontractors/lib/subcontractors'
 import { coverage, readBlocks, readMapping } from '@/features/catalogue/lib/certification'
 import { readProgram } from '@/features/catalogue/lib/program'
+import { hasReport, isChecklistDone } from '@/features/apprenticeship/lib/apprenticeship'
 import type { ScoringInput } from '../lib/scoring'
 
 /** Ce que le calcul demande en plus des formations, formateurs, inscriptions et enquêtes. */
@@ -53,9 +54,24 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
             .order('id')
             .range(from, to),
         ),
+        fetchAll((from, to) =>
+          supabase
+            .from('enrollments')
+            .select(`
+              apprentice_checklist,
+              beneficiaries:beneficiary_id!inner (birth_date, tutor_contact_id, is_apprentice),
+              sessions:session_id (start_date),
+              apprenticeship_periods (id),
+              apprentice_visits (summary)
+            `)
+            .eq('beneficiaries.is_apprentice', true)
+            .in('status', ['en_formation', 'termine'])
+            .order('id')
+            .range(from, to),
+        ),
       ]), Promise.all([
-        supabase.from('beneficiaries').select('id', head).eq('has_disability', true).eq('disability_consent', true),
-        supabase.from('beneficiaries').select('id', head).eq('has_disability', true),
+        supabase.from('beneficiary_private').select('id', head).eq('has_disability', true).eq('disability_consent', true),
+        supabase.from('beneficiary_private').select('id', head).eq('has_disability', true),
         supabase.from('beneficiaries').select('id', head).eq('is_apprentice', true),
         supabase.from('complaints').select('id', head).in('status', ['resolu', 'clos']),
         supabase.from('complaints').select('id', head),
@@ -80,7 +96,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       ])])
       const failed = results.find((r) => r.error)
       if (failed?.error) throw failed.error
-      const [attendances, needs, adaptations, finished, responses, sessions] = lists
+      const [attendances, needs, adaptations, finished, responses, sessions, apprenticeships] = lists
 
       const [
         consented, disabled, apprentices, resolved, complaints, improvements, reviews, funding,
@@ -135,6 +151,11 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           remote: sessions.filter((s) => s.is_remote).length,
         },
         apprenticesCount: apprentices.count ?? 0,
+        apprenticeships: {
+          total: apprenticeships.length,
+          followed: apprenticeships.filter((a) => a.apprenticeship_periods.length > 0 && a.apprentice_visits.some(hasReport)).length,
+          informed: apprenticeships.filter(isChecklistDone).length,
+        },
         trainersValidated: new Set((competenciesRes.data ?? []).map((c) => c.trainer_id)),
         referents: {
           handicap: members.some((m) => m.is_referent_handicap),

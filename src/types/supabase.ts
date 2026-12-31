@@ -199,6 +199,70 @@ export type Database = {
           },
         ]
       }
+      apprenticeship_periods: {
+        Row: {
+          apprentice_comment: string | null
+          apprentice_comment_at: string | null
+          centre_work: string
+          company_work: string
+          created_at: string
+          enrollment_id: string
+          id: string
+          next_goals: string | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          tutor_comment: string | null
+          tutor_comment_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          apprentice_comment?: string | null
+          apprentice_comment_at?: string | null
+          centre_work: string
+          company_work: string
+          created_at?: string
+          enrollment_id: string
+          id?: string
+          next_goals?: string | null
+          organization_id: string
+          period_end: string
+          period_start: string
+          tutor_comment?: string | null
+          tutor_comment_at?: string | null
+        }
+        Update: {
+          apprentice_comment?: string | null
+          apprentice_comment_at?: string | null
+          centre_work?: string
+          company_work?: string
+          created_at?: string
+          enrollment_id?: string
+          id?: string
+          next_goals?: string | null
+          organization_id?: string
+          period_end?: string
+          period_start?: string
+          tutor_comment?: string | null
+          tutor_comment_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "apprenticeship_periods_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "apprenticeship_periods_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendances: {
         Row: {
           absence_justified: boolean | null
@@ -432,6 +496,49 @@ export type Database = {
             columns: ["tutor_contact_id"]
             isOneToOne: false
             referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      beneficiary_private: {
+        Row: {
+          disability_consent: boolean
+          disability_details: string | null
+          has_disability: boolean
+          id: string
+          notes: string | null
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          disability_consent?: boolean
+          disability_details?: string | null
+          has_disability?: boolean
+          id: string
+          notes?: string | null
+          organization_id: string
+        }
+        Update: {
+          disability_consent?: boolean
+          disability_details?: string | null
+          has_disability?: boolean
+          id?: string
+          notes?: string | null
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "beneficiary_private_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "beneficiaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "beneficiary_private_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1420,6 +1527,7 @@ export type Database = {
       }
       enrollments: {
         Row: {
+          apprentice_checklist: Json
           beneficiary_id: string
           company_id: string | null
           completion_date: string | null
@@ -1448,6 +1556,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          apprentice_checklist?: Json
           beneficiary_id: string
           company_id?: string | null
           completion_date?: string | null
@@ -1475,6 +1584,7 @@ export type Database = {
           welcome_booklet_sent?: boolean | null
         }
         Update: {
+          apprentice_checklist?: Json
           beneficiary_id?: string
           company_id?: string | null
           completion_date?: string | null
@@ -4289,6 +4399,10 @@ export type Database = {
       claim_slot_signature: {
         Args: { enrollment: string; sig_data: string; token: string }
         Returns: string
+      }
+      comment_apprenticeship_period: {
+        Args: { p_comment: string; p_period: string }
+        Returns: undefined
       }
       compute_bpf_aggregates: {
         Args: { bpf_year: number; org: string }

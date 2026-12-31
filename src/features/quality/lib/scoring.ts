@@ -106,6 +106,8 @@ export interface ScoringInput {
   /** Sessions non annulées. */
   sessions: { total: number; withPlace: number; withTrainer: number; remote: number }
   apprenticesCount: number
+  /** Parcours d'apprentis commencés, avec livret et visite, et avec toutes les informations d'arrivée. */
+  apprenticeships: { total: number; followed: number; informed: number }
   trainersValidated: Set<string>
   referents: { handicap: boolean; mobilite: boolean }
   disabilityCount: number
@@ -160,6 +162,7 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
   const certifying = formations.filter((f) => f.certification_id != null)
   const hasCfa = formations.some((f) => f.category === 'cfa')
   const hasAlternance = hasCfa || input.apprenticesCount > 0
+  const { apprenticeships } = input
 
   const share = <T,>(
     items: T[],
@@ -329,13 +332,29 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       href: '/dashboard/absences',
     },
     13: {
-      score: null,
       applicable: hasAlternance,
-      evidence: hasAlternance ? 'Le CRM ne contient pas les échanges avec les entreprises d’accueil' : 'Aucune formation ni aucun bénéficiaire en alternance',
-      actions: ['Tenir un livret de suivi partagé avec l’entreprise et noter les visites'],
+      score: apprenticeships.total > 0 ? pct(apprenticeships.followed, apprenticeships.total) : null,
+      evidence: !hasAlternance
+        ? 'Aucune formation ni aucun bénéficiaire en alternance'
+        : apprenticeships.total > 0
+          ? `${apprenticeships.followed}/${apprenticeships.total} apprentis avec un livret commencé et un compte rendu de visite`
+          : 'Aucun parcours d’apprenti commencé à ce jour',
+      toConfirm: 'Le calendrier de l’alternance est remis à l’apprenti et à son entreprise.',
+      actions: ['Remplir le livret de chaque apprenti et écrire les comptes rendus de visite'],
+      href: '/dashboard/apprentissage',
     },
     14: cfaOnly('Formaliser les projets d’accompagnement et la procédure de traitement des ruptures'),
-    15: cfaOnly('Remettre à chaque apprenti ses droits et devoirs et les coordonnées du médiateur de l’apprentissage'),
+    15: {
+      applicable: hasAlternance,
+      score: apprenticeships.total > 0 ? pct(apprenticeships.informed, apprenticeships.total) : null,
+      evidence: !hasAlternance
+        ? 'Aucune formation ni aucun bénéficiaire en apprentissage'
+        : apprenticeships.total > 0
+          ? `${apprenticeships.informed}/${apprenticeships.total} apprentis ont reçu toutes les informations d’arrivée`
+          : 'Aucun parcours d’apprenti commencé à ce jour',
+      actions: ['Donner à chaque apprenti ses droits et devoirs, les règles de sécurité et les contacts utiles, et le noter sur son inscription'],
+      href: '/dashboard/apprentissage',
+    },
     16: {
       score: null,
       applicable: certifying.length > 0,

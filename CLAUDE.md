@@ -629,3 +629,10 @@ tadribe/
 - [x] **Trois propositions** : analyse d'une enquête (ind. 30), pistes et projet de réponse pour une réclamation (ind. 31), préparation d'une revue qualité (ind. 32). Le navigateur n'envoie que l'identifiant : la fonction lit elle-même les lignes de l'organisme.
 - [x] **`quality.ts`** : tout texte libre passe par `redactor()` (noms connus de l'organisme, emails, téléphones). Un commentaire qui touche à la santé ou au handicap (`mentionsHealth()`) n'est pas envoyé ; une réclamation sur ce sujet est refusée. Un prénom sans majuscule ou inconnu de l'organisme n'est pas masqué.
 - [x] **Migration 048** : `evaluation_analyses`, l'analyse retenue par l'équipe. Table à part, car apprenants et formateurs lisent `evaluations`.
+
+### Phase 36 : Apprentissage (CFA) et données confidentielles
+- [x] **Migration 049** : handicap et notes internes d'un bénéficiaire sont dans `beneficiary_private` (équipe, et formateur pour ses sessions). RLS ne masque pas une colonne : ne jamais remettre une information confidentielle dans une table que l'entreprise lit (`beneficiaries`, `enrollments`). Les anciennes colonnes de `beneficiaries` restent vides, une contrainte l'impose. Passer par `use-beneficiaries.ts`, qui sépare et regroupe les deux tables.
+- [x] **Migration 050** : `apprenticeship_periods` (livret), `enrollments.apprentice_checklist` (ind. 15), règles de `apprentice_visits`. Les avis de l'apprenti et de l'entreprise ne s'écrivent que par la RPC `comment_apprenticeship_period`, qui choisit la colonne d'après le compte : l'organisme ne peut pas les modifier.
+- [x] **Écrans** (`src/features/apprenticeship/`) : `/dashboard/apprentissage` (ce qui manque pour chaque apprenti), livret, visites et informations d'arrivée sur la fiche inscription, `/espace-entreprise/apprentis`, livret dans l'espace apprenant. Maître d'apprentissage choisi parmi les contacts de l'entreprise.
+- [x] Tableau Qualiopi : 27 indicateurs notés (ajout des 13 et 15).
+- Reste pour les CFA : conseil de perfectionnement (ind. 20), accompagnement et ruptures (14), examens (16), partenaires (28), insertion (29), évaluation des enseignements (33), calendrier de l'alternance.

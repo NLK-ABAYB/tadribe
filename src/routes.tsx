@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Award, CheckCircle2,
-  Users, Wallet, GraduationCap, Loader2, FolderOpen,
+  Users, Repeat, Wallet, GraduationCap, Loader2, FolderOpen,
 } from 'lucide-react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { PortalLayout } from '@/components/layout/PortalLayout'
@@ -97,6 +97,7 @@ const PublicSurveyPage = lazyNamed(() => import('@/features/evaluations/pages/Pu
 // Qualité
 const ComplaintsPage = lazyNamed(() => import('@/features/quality/pages/ComplaintsPage'), 'ComplaintsPage')
 const ComplaintDetailPage = lazyNamed(() => import('@/features/quality/pages/ComplaintDetailPage'), 'ComplaintDetailPage')
+const ApprenticeshipPage = lazyNamed(() => import('@/features/apprenticeship/pages/ApprenticeshipPage'), 'ApprenticeshipPage')
 const AbsencesPage = lazyNamed(() => import('@/features/attendance/pages/AbsencesPage'), 'AbsencesPage')
 const CertificationsPage = lazyNamed(() => import('@/features/catalogue/pages/CertificationsPage'), 'CertificationsPage')
 const ResourcesPage = lazyNamed(() => import('@/features/resources/pages/ResourcesPage'), 'ResourcesPage')
@@ -141,6 +142,7 @@ const LearnerEvaluationsPage = lazyNamed(() => import('@/features/portal-learner
 
 // Portail Entreprise
 const CompanyDashboardPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyDashboardPage'), 'CompanyDashboardPage')
+const CompanyApprenticesPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyApprenticesPage'), 'CompanyApprenticesPage')
 const CompanyCollaboratorsPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyCollaboratorsPage'), 'CompanyCollaboratorsPage')
 const CompanyFormationsPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyFormationsPage'), 'CompanyFormationsPage')
 const CompanyInvoicesPage = lazyNamed(() => import('@/features/portal-company/pages/CompanyInvoicesPage'), 'CompanyInvoicesPage')
@@ -263,6 +265,7 @@ export const router = createBrowserRouter([
       { path: 'reclamations', element: <ComplaintsPage /> },
       { path: 'reclamations/:id', element: <ComplaintDetailPage /> },
       { path: 'ameliorations', element: <ImprovementActionsPage /> },
+      { path: 'apprentissage', element: <ApprenticeshipPage /> },
       { path: 'absences', element: <AbsencesPage /> },
       { path: 'certifications', element: <CertificationsPage /> },
       { path: 'ressources', element: <ResourcesPage /> },
@@ -333,6 +336,7 @@ export const router = createBrowserRouter([
           navItems={[
             { label: 'Tableau de bord', href: '/espace-entreprise', icon: LayoutDashboard },
             { label: 'Collaborateurs', href: '/espace-entreprise/collaborateurs', icon: Users },
+            { label: 'Apprentis', href: '/espace-entreprise/apprentis', icon: Repeat },
             { label: 'Formations', href: '/espace-entreprise/formations', icon: GraduationCap },
             { label: 'Factures', href: '/espace-entreprise/factures', icon: FileText },
             { label: 'Financements', href: '/espace-entreprise/financements', icon: Wallet },
@@ -343,6 +347,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <CompanyDashboardPage /> },
+      { path: 'apprentis', element: <CompanyApprenticesPage /> },
       { path: 'collaborateurs', element: <CompanyCollaboratorsPage /> },
       { path: 'formations', element: <CompanyFormationsPage /> },
       { path: 'factures', element: <CompanyInvoicesPage /> },

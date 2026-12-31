@@ -33,6 +33,7 @@ import {
   BadgeCheck,
   Library,
   UserX,
+  Repeat,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -64,6 +65,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
           { label: 'Planning', href: '/dashboard/planning', icon: CalendarRange },
           { label: 'Sessions', href: '/dashboard/sessions', icon: CalendarDays },
           { label: 'Apprenants', href: '/dashboard/beneficiaires', icon: GraduationCap },
+          { label: 'Apprentissage', href: '/dashboard/apprentissage', icon: Repeat },
           { label: 'Ressources', href: '/dashboard/ressources', icon: Library },
         ],
       },
@@ -102,6 +104,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Sous-traitants', href: '/dashboard/sous-traitants', icon: Handshake },
         { label: 'Bénéficiaires', href: '/dashboard/beneficiaires', icon: GraduationCap },
         { label: 'Inscriptions', href: '/dashboard/inscriptions', icon: ClipboardList },
+        { label: 'Apprentissage', href: '/dashboard/apprentissage', icon: Repeat },
       ],
     },
     {

@@ -35,6 +35,7 @@ function input(overrides: Partial<ScoringInput> = {}): ScoringInput {
     assessedEnrollments: 0,
     sessions: { total: 0, withPlace: 0, withTrainer: 0, remote: 0 },
     apprenticesCount: 0,
+    apprenticeships: { total: 0, followed: 0, informed: 0 },
     trainersValidated: new Set(),
     referents: { handicap: false, mobilite: false },
     disabilityCount: 0,
@@ -224,5 +225,16 @@ describe('score, verdict et simulateur', () => {
     expect(steps.at(-1)!.cumulative).toBeGreaterThanOrEqual(50)
     expect(simulateToTarget(allConform(), 95)).toEqual([])
     expect(topActions(indicators).every((i) => i.strict)).toBe(true)
+  })
+})
+
+describe('apprenticeship indicators', () => {
+  it('score 13 and 15 from the follow-up of each apprentice', () => {
+    const followed = input({ apprenticesCount: 2, apprenticeships: { total: 2, followed: 2, informed: 1 } })
+    const byId = new Map(computeIndicators(followed).map((i) => [i.id, i]))
+    expect(byId.get(13)).toMatchObject({ score: 60 })
+    expect(byId.get(15)).toMatchObject({ score: 50 })
+    const none = computeIndicators(input({ apprenticesCount: 1 }))
+    expect(none.find((i) => i.id === 13)?.status).toBe('a_evaluer')
   })
 })

@@ -9,6 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { ChecklistCard } from '@/features/apprenticeship/components/ChecklistCard'
+import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
+import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
 import { AdaptationsCard } from '../components/AdaptationsCard'
 import { NeedsAnalysisCard } from '../components/NeedsAnalysisCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
@@ -352,6 +355,19 @@ export function EnrollmentDetailPage() {
           </Card>
         )}
       </div>
+
+      {(enrollment.beneficiaries?.is_apprentice || enrollment.sessions?.formations?.category === 'cfa') && (
+        <>
+          <LogbookCard enrollmentId={enrollment.id} />
+          <VisitsCard enrollmentId={enrollment.id} />
+          <ChecklistCard
+            enrollmentId={enrollment.id}
+            checklist={enrollment.apprentice_checklist}
+            birthDate={enrollment.beneficiaries?.birth_date ?? null}
+            startDate={enrollment.sessions?.start_date ?? null}
+          />
+        </>
+      )}
 
       <NeedsAnalysisCard enrollmentId={enrollment.id} />
 

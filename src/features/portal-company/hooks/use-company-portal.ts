@@ -59,7 +59,7 @@ export function useCompanyEnrollments(companyId: string | undefined) {
         .from('enrollments')
         .select(`
           *,
-          beneficiaries:beneficiary_id (first_name, last_name),
+          beneficiaries:beneficiary_id (first_name, last_name, is_apprentice),
           sessions:session_id (
             code, start_date, end_date, status,
             formations:formation_id (title, duration_hours)
@@ -69,7 +69,7 @@ export function useCompanyEnrollments(companyId: string | undefined) {
         .order('created_at', { ascending: false })
       if (error) throw error
       return data as unknown as (Enrollment & {
-        beneficiaries: { first_name: string; last_name: string } | null
+        beneficiaries: { first_name: string; last_name: string; is_apprentice: boolean | null } | null
         sessions: {
           code: string | null
           start_date: string

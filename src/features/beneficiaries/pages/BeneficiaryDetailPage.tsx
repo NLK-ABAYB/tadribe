@@ -226,6 +226,12 @@ export function BeneficiaryDetailPage() {
                     </p>
                   </div>
                 </div>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground uppercase">Maître d’apprentissage</p>
+                  <p className="text-sm">
+                    {beneficiary.tutor ? `${beneficiary.tutor.first_name} ${beneficiary.tutor.last_name}` : '—'}
+                  </p>
+                </div>
               </CardContent>
             </Card>
           )}

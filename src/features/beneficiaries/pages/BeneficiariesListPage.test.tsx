@@ -3,9 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithQueryClient } from '@/test/query-client'
-import type { Tables } from '@/types/supabase'
-
-type Beneficiary = Tables<'beneficiaries'>
+import type { Beneficiary } from '../hooks/use-beneficiaries'
 
 interface BeneficiaryWithCompany extends Beneficiary {
   companies: { name: string } | null
@@ -50,7 +48,7 @@ function makeBeneficiary(overrides: Partial<BeneficiaryWithCompany> = {}): Benef
     qualification_level: '5',
     is_apprentice: false,
     has_disability: false,
-    disability_consent: null,
+    disability_consent: false,
     disability_details: null,
     cpf_holder: true,
     france_travail_id: null,
