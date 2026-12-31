@@ -1199,6 +1199,60 @@ export type Database = {
           },
         ]
       }
+      disability_partners: {
+        Row: {
+          checked_on: string
+          contact_name: string | null
+          created_at: string
+          email: string | null
+          id: string
+          is_active: boolean
+          missions: string[]
+          name: string
+          notes: string | null
+          organization_id: string
+          phone: string | null
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_on?: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          missions?: string[]
+          name: string
+          notes?: string | null
+          organization_id: string
+          phone?: string | null
+          website?: string | null
+        }
+        Update: {
+          checked_on?: string
+          contact_name?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          missions?: string[]
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          phone?: string | null
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "disability_partners_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_emails: {
         Row: {
           body: string | null
@@ -2445,6 +2499,7 @@ export type Database = {
           adaptation_type: string
           created_at: string | null
           description: string
+          disability_partner_id: string | null
           enrollment_id: string
           id: string
           implemented_at: string | null
@@ -2456,6 +2511,7 @@ export type Database = {
           adaptation_type: string
           created_at?: string | null
           description: string
+          disability_partner_id?: string | null
           enrollment_id: string
           id?: string
           implemented_at?: string | null
@@ -2466,6 +2522,7 @@ export type Database = {
           adaptation_type?: string
           created_at?: string | null
           description?: string
+          disability_partner_id?: string | null
           enrollment_id?: string
           id?: string
           implemented_at?: string | null
@@ -2473,6 +2530,13 @@ export type Database = {
           notes?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "individual_adaptations_disability_partner_id_fkey"
+            columns: ["disability_partner_id"]
+            isOneToOne: false
+            referencedRelation: "disability_partners"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "individual_adaptations_enrollment_id_fkey"
             columns: ["enrollment_id"]
@@ -2759,6 +2823,9 @@ export type Database = {
       }
       locations: {
         Row: {
+          accessibility_checked_on: string | null
+          accessibility_checks: Json
+          accessibility_plan: string | null
           address: Json | null
           capacity: number | null
           created_at: string | null
@@ -2773,6 +2840,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accessibility_checked_on?: string | null
+          accessibility_checks?: Json
+          accessibility_plan?: string | null
           address?: Json | null
           capacity?: number | null
           created_at?: string | null
@@ -2786,6 +2856,9 @@ export type Database = {
           organization_id: string
         }
         Update: {
+          accessibility_checked_on?: string | null
+          accessibility_checks?: Json
+          accessibility_plan?: string | null
           address?: Json | null
           capacity?: number | null
           created_at?: string | null

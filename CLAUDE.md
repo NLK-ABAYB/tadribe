@@ -667,3 +667,9 @@ tadribe/
 - [x] **Réglages** `/dashboard/alertes`, propres à chaque membre de l'équipe : `alert_preferences` (alertes masquées, jours avant, fréquence des emails, « jamais » par défaut). Un signalement ne peut pas être masqué.
 - [x] **Email** : `prepare_alert_emails()` (pg_cron, 5 h 11 UTC les jours ouvrés) prend l'identité de chaque destinataire pour que RLS s'applique, écrit dans `alert_emails`, puis la fonction `alert-digest` envoie (5 h 16). Lundi : tout ; autres jours : seulement s'il y a du nouveau. L'email ne contient que des nombres, aucun nom.
 - [x] Nouvelles alertes : BPF à déclarer (60 jours avant le 31 mai, jusqu'au 30 juin), fin de la certification Qualiopi, devis et contrats de sous-traitance qui se terminent.
+
+### Phase 42 : Handicap (ind. 26)
+- [x] **Migration 057** : `disability_partners`, carnet lisible par l'équipe et les formateurs, modifiable par l'équipe. Table à part de `partnerships`, réservée à l'équipe et comptée dans l'indicateur 28. `individual_adaptations.disability_partner_id` = partenaire sollicité pour une adaptation.
+- [x] **Page `/dashboard/handicap`** (`src/features/disability/`) : référent, partenaires, personnes accompagnées et accessibilité des lieux (ces deux derniers pour l'équipe seulement). Les acteurs proposés n'ont pas de coordonnées préremplies, car elles dépendent du territoire.
+- [x] **Accessibilité d'un lieu** : contrôle en 9 points dans `locations.accessibility_checks`, lu avec `readChecks()`. `is_accessible` est déduit du contrôle, ne pas le rendre saisissable.
+- [x] Type de formation d'équipe « Sensibilisation au handicap ». L'indicateur 26 demande un référent et au moins un partenaire.

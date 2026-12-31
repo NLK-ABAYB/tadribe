@@ -42,6 +42,7 @@ function input(overrides: Partial<ScoringInput> = {}): ScoringInput {
     teaching: { answered: 0, shared: 0, acted: 0 },
     trainersValidated: new Set(),
     referents: { handicap: false, mobilite: false },
+    disabilityPartners: 0,
     disabilityCount: 0,
     disabilityConsentCount: 0,
     hasFunding: false,
@@ -158,7 +159,8 @@ describe('computeIndicators', () => {
   })
 
   it('reste partiel tant que la part invisible pour le CRM n’est pas confirmée', () => {
-    const overrides = { referents: { handicap: true, mobilite: false } }
+    const overrides = { referents: { handicap: true, mobilite: false }, disabilityPartners: 2 }
+    expect(get(26, { ...overrides, disabilityPartners: 0 })).toMatchObject({ score: 50 })
     expect(get(26, overrides)).toMatchObject({ status: 'partiel', score: 60 })
     expect(get(26, overrides, [assess(26, 'conforme')])).toMatchObject({ status: 'conforme', score: 100, source: 'organisme' })
   })

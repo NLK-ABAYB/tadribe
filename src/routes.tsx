@@ -102,6 +102,7 @@ const ExamsPage = lazyNamed(() => import('@/features/exams/ExamsPage'), 'ExamsPa
 const SupportPage = lazyNamed(() => import('@/features/support/SupportPage'), 'SupportPage')
 const WelcomeSettingsPage = lazyNamed(() => import('@/features/welcome/WelcomeSettingsPage'), 'WelcomeSettingsPage')
 const PublicWelcomePage = lazyNamed(() => import('@/features/welcome/PublicWelcomePage'), 'PublicWelcomePage')
+const DisabilityPage = lazyNamed(() => import('@/features/disability/DisabilityPage'), 'DisabilityPage')
 const PartnersPage = lazyNamed(() => import('@/features/partners/PartnersPage'), 'PartnersPage')
 const InsertionPage = lazyNamed(() => import('@/features/insertion/InsertionPage'), 'InsertionPage')
 const AbsencesPage = lazyNamed(() => import('@/features/attendance/pages/AbsencesPage'), 'AbsencesPage')
@@ -278,6 +279,7 @@ export const router = createBrowserRouter([
       { path: 'examens', element: <ExamsPage /> },
       { path: 'accompagnement', element: <SupportPage /> },
       { path: 'insertion', element: <InsertionPage /> },
+      { path: 'handicap', element: <DisabilityPage /> },
       { path: 'partenaires', element: <PartnersPage /> },
       { path: 'absences', element: <AbsencesPage /> },
       { path: 'certifications', element: <CertificationsPage /> },

@@ -118,6 +118,8 @@ export interface ScoringInput {
   teaching: { answered: number; shared: number; acted: number }
   trainersValidated: Set<string>
   referents: { handicap: boolean; mobilite: boolean }
+  /** Partenaires handicap mobilisables. */
+  disabilityPartners: number
   disabilityCount: number
   disabilityConsentCount: number
   hasFunding: boolean
@@ -424,13 +426,13 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
     24: watch(['metiers'], 'métiers'),
     25: watch(['pedagogique', 'technologique'], 'pédagogique ou technologique'),
     26: {
-      score: input.referents.handicap ? 100 : 0,
-      evidence: `Référent handicap ${input.referents.handicap ? 'désigné' : 'non désigné'}${
+      score: (input.referents.handicap ? 50 : 0) + (input.disabilityPartners > 0 ? 50 : 0),
+      evidence: `Référent handicap ${input.referents.handicap ? 'désigné' : 'non désigné'}, ${input.disabilityPartners} partenaire${input.disabilityPartners > 1 ? 's' : ''} handicap dans votre carnet${
         input.disabilityCount > 0 ? `, ${input.disabilityConsentCount}/${input.disabilityCount} bénéficiaires concernés avec leur accord RGPD` : ''
       }`,
-      toConfirm: 'Vous avez une liste de partenaires handicap de votre territoire, connue de l’équipe.',
+      toConfirm: 'Votre référent tient ses compétences à jour, et toute l’équipe sait à qui s’adresser.',
       actions: ['Désigner un référent handicap dans les paramètres', 'Lister vos partenaires : Agefiph, Cap emploi, MDPH, Ressource Handicap Formation'],
-      href: '/dashboard/parametres',
+      href: '/dashboard/handicap',
     },
     27: {
       applicable: input.activeSubcontractors > 0 || externalTrainers > 0,

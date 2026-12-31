@@ -8,7 +8,7 @@ export function useAdaptations(enrollmentId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('individual_adaptations')
-        .select('*')
+        .select('*, disability_partners (name)')
         .eq('enrollment_id', enrollmentId)
         .order('created_at', { ascending: false })
       if (error) throw error
@@ -26,6 +26,7 @@ export function useSaveAdaptation() {
     },
     onSuccess: (_data, { enrollment_id }) => {
       queryClient.invalidateQueries({ queryKey: ['adaptations', enrollment_id] })
+      queryClient.invalidateQueries({ queryKey: ['disability-learners'] })
       queryClient.invalidateQueries({ queryKey: ['qualiopi-metrics'] })
     },
   })

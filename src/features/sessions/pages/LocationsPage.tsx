@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { AccessibilityForm } from '@/features/disability/AccessibilityForm'
+import { ACCESSIBILITY_POINTS, readChecks, summarize } from '@/features/disability/accessibility'
+import { formatDay } from '@/lib/dates'
 import type { Tables } from '@/types/supabase'
 import { useCreateLocation, useLocations, useUpdateLocation } from '../hooks/use-locations'
 
@@ -23,7 +26,6 @@ interface LocationFormData {
   capacity: string
   equipment: string
   notes: string
-  is_accessible: boolean
   is_erp: boolean
   is_active: boolean
 }
@@ -41,6 +43,13 @@ export function LocationsPage() {
   const createLocation = useCreateLocation()
   const updateLocation = useUpdateLocation()
   const [editing, setEditing] = useState<Location | 'new' | null>(null)
+  const [checking, setChecking] = useState<Location | null>(null)
+
+  function open(next: Location | 'new' | null, check: Location | null) {
+    setEditing(next)
+    setChecking(check)
+    if (next || check) window.scrollTo({ top: 0 })
+  }
 
   async function handleSubmit(data: LocationFormData) {
     if (!profile?.organization_id) return
@@ -74,7 +83,7 @@ export function LocationsPage() {
           <h1 className="text-3xl font-semibold tracking-tight">Lieux</h1>
           <p className="text-muted-foreground">Vos salles, leur capacité et leur accessibilité</p>
         </div>
-        <Button onClick={() => setEditing('new')}>
+        <Button onClick={() => open('new', null)}>
           <Plus className="mr-2 h-4 w-4" />
           Nouveau lieu
         </Button>
@@ -97,6 +106,17 @@ export function LocationsPage() {
         </Card>
       )}
 
+      {checking && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Accessibilité : {checking.name}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <AccessibilityForm key={checking.id} location={checking} onDone={() => setChecking(null)} />
+          </CardContent>
+        </Card>
+      )}
+
       {isLoading ? (
         <div className="flex justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -115,6 +135,7 @@ export function LocationsPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {locations.map((location) => {
             const { street, postal_code, city } = addressOf(location)
+            const { label, problems } = summarize(readChecks(location.accessibility_checks))
             return (
               <Card key={location.id}>
                 <CardHeader className="pb-2">
@@ -133,12 +154,24 @@ export function LocationsPage() {
                   )}
                   <p className="flex items-center gap-2">
                     <Accessibility className="h-4 w-4" />
-                    {location.is_accessible ? 'Accessible aux personnes handicapées' : 'Accessibilité non confirmée'}
+                    {label}
                   </p>
+                  {problems.length > 0 && (
+                    <ul className="ml-10 list-disc">
+                      {problems.map((point) => <li key={point}>{ACCESSIBILITY_POINTS[point]}</li>)}
+                    </ul>
+                  )}
+                  {location.accessibility_plan && <p>Prévu : {location.accessibility_plan}</p>}
+                  {location.accessibility_checked_on && <p>Contrôlé le {formatDay(location.accessibility_checked_on)}</p>}
                   {location.equipment && location.equipment.length > 0 && <p>{location.equipment.join(', ')}</p>}
-                  <Button variant="outline" size="sm" onClick={() => setEditing(location)}>
-                    Modifier
-                  </Button>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button variant="outline" size="sm" onClick={() => open(location, null)}>
+                      Modifier
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => open(null, location)}>
+                      Contrôler l’accessibilité
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             )
@@ -168,7 +201,6 @@ function LocationForm({ location, onSubmit, onCancel, isSubmitting }: LocationFo
       capacity: location?.capacity?.toString() ?? '',
       equipment: location?.equipment?.join(', ') ?? '',
       notes: location?.notes ?? '',
-      is_accessible: location?.is_accessible ?? false,
       is_erp: location?.is_erp ?? false,
       is_active: location?.is_active ?? true,
     },
@@ -208,10 +240,6 @@ function LocationForm({ location, onSubmit, onCancel, isSubmitting }: LocationFo
         <Textarea id="location-notes" {...register('notes')} />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" className="h-4 w-4 accent-primary" {...register('is_accessible')} />
-          Accessible aux personnes handicapées
-        </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" className="h-4 w-4 accent-primary" {...register('is_erp')} />
           Établissement recevant du public

@@ -114,6 +114,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           .eq('eval_type', TEACHING_SURVEY)
           .gte('evaluation_responses.submitted_at', yearAgo),
         supabase.from('improvement_actions').select('source_id').eq('source_type', 'evaluation'),
+        supabase.from('disability_partners').select('id', head).eq('is_active', true),
       ])])
       const failed = results.find((r) => r.error)
       if (failed?.error) throw failed.error
@@ -122,7 +123,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const [
         consented, disabled, apprentices, resolved, complaints, improvements, reviews, funding,
         watchRes, subcontractorsRes, membersRes, trainingRes, competenciesRes, certifyingRes, resourcesRes,
-        supportRes, outcomesRes, partnersRes, exchangesRes, teachingRes, surveyActionsRes,
+        supportRes, outcomesRes, partnersRes, exchangesRes, teachingRes, surveyActionsRes, disabilityPartnersRes,
       ] = results
 
       const recentWatch: ScoringInput['recentWatch'] = {
@@ -206,6 +207,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           handicap: members.some((m) => m.is_referent_handicap),
           mobilite: members.some((m) => m.is_referent_mobilite),
         },
+        disabilityPartners: disabilityPartnersRes.count ?? 0,
         disabilityCount: disabled.count ?? 0,
         disabilityConsentCount: consented.count ?? 0,
         hasFunding: (funding.count ?? 0) > 0,

@@ -261,6 +261,7 @@ export const ADAPTATION_TYPES = {
 
 export const STAFF_TRAINING_TYPES = {
   formation: 'Formation',
+  handicap: 'Sensibilisation au handicap',
   webinaire: 'Webinaire ou conférence',
   certification: 'Certification',
   echange: 'Échange de pratiques',

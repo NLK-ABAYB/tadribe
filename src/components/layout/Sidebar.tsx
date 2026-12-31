@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import {
+  Accessibility,
   Bell,
   LayoutDashboard,
   Building2,
@@ -72,6 +73,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
           { label: 'Apprenants', href: '/dashboard/beneficiaires', icon: GraduationCap },
           { label: 'Apprentissage', href: '/dashboard/apprentissage', icon: Repeat },
           { label: 'Ressources', href: '/dashboard/ressources', icon: Library },
+          { label: 'Handicap', href: '/dashboard/handicap', icon: Accessibility },
         ],
       },
     ]
@@ -112,6 +114,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Apprentissage', href: '/dashboard/apprentissage', icon: Repeat },
         { label: 'Examens', href: '/dashboard/examens', icon: ClipboardCheck },
         { label: 'Accompagnement', href: '/dashboard/accompagnement', icon: HeartHandshake },
+        { label: 'Handicap', href: '/dashboard/handicap', icon: Accessibility },
         { label: 'Insertion', href: '/dashboard/insertion', icon: Rocket },
         { label: 'Partenaires', href: '/dashboard/partenaires', icon: Network },
       ],
