@@ -19,6 +19,7 @@ import { WithdrawalCard } from '../components/WithdrawalCard'
 import { useEnrollment, useUpdateEnrollment } from '../hooks/use-enrollments'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
 import { WelcomeCard } from '@/features/welcome/WelcomeCard'
+import { ContractCard } from '@/features/contracts/ContractCard'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import type { InscriptionStatus } from '@/lib/types/database'
 
@@ -248,7 +249,12 @@ export function EnrollmentDetailPage() {
 
         <WelcomeCard enrollment={enrollment} />
 
-        {role.isStaff && !enrollment.company_id && <WithdrawalCard enrollment={enrollment} />}
+        {role.isStaff && !enrollment.company_id && (
+          <>
+            <ContractCard enrollment={enrollment} />
+            <WithdrawalCard enrollment={enrollment} />
+          </>
+        )}
 
         {/* Notes */}
         {enrollment.notes && (

@@ -36,6 +36,8 @@ interface InvoicePDFProps {
     nda_mention: string | null
     tva_mention: string | null
     recipient_name: string
+    recipient_address: string | null
+    is_individual: boolean
   }
   lines: { description: string; quantity: number; unit_price_ht: number; total_ht: number }[]
   organization: PDFOrgInfo
@@ -74,6 +76,7 @@ export function InvoicePDF({ invoice, lines, organization, legalMentions }: Invo
         <View style={styles.partyBlock}>
           <Text style={styles.partyTitle}>Destinataire</Text>
           <Text style={styles.partyName}>{invoice.recipient_name}</Text>
+          {invoice.recipient_address && <Text>{invoice.recipient_address}</Text>}
         </View>
 
         <View style={styles.table}>
@@ -124,7 +127,7 @@ export function InvoicePDF({ invoice, lines, organization, legalMentions }: Invo
 
         <PDFFooter
           organization={organization}
-          docType="facture"
+          docType={invoice.is_individual ? 'facture_particulier' : 'facture'}
           tvaMention={invoice.tva_mention}
           legalMentions={legalMentions ?? null}
         />

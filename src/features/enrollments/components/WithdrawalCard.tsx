@@ -10,14 +10,19 @@ import { formatDay, toIsoDay } from '@/lib/dates'
 import type { TablesUpdate } from '@/types/supabase'
 import { useUpdateEnrollment, type EnrollmentDetailed } from '../hooks/use-enrollments'
 import { withdrawalDeadline } from '../lib/withdrawal'
+import { useSignatureRequests } from '@/features/signatures/hooks/use-signature-requests'
+import { useContract } from '@/features/contracts/use-contract'
 
 /** Contrat d'un particulier et délai de rétractation. */
 export function WithdrawalCard({ enrollment }: { enrollment: EnrollmentDetailed }) {
   const today = toIsoDay(new Date())
   const updateEnrollment = useUpdateEnrollment()
+  const { data: contract } = useContract(enrollment.id)
+  const { data: requests } = useSignatureRequests('contrat', contract?.id ?? null)
   const [mode, setMode] = useState<'contract' | 'withdrawal' | null>(null)
   const [signedOn, setSignedOn] = useState(enrollment.convention_date ?? today)
-  const [remote, setRemote] = useState(enrollment.contract_remote ?? false)
+  const [chosenRemote, setRemote] = useState(enrollment.contract_remote)
+  const remote = chosenRemote ?? contract?.signed_remotely ?? false
   const [withdrawnOn, setWithdrawnOn] = useState(today)
 
   const deadline = enrollment.retraction_deadline
@@ -47,6 +52,13 @@ export function WithdrawalCard({ enrollment }: { enrollment: EnrollmentDetailed 
     )
   }
 
+  function removeSignature() {
+    save(
+      { convention_signed: false, convention_date: null, contract_remote: null, retraction_deadline: null },
+      'Signature retirée : le contrat peut être modifié',
+    )
+  }
+
   function saveWithdrawal(event: FormEvent) {
     event.preventDefault()
     save({ withdrawn_on: withdrawnOn, status: 'annule' }, 'Rétractation enregistrée, inscription annulée')
@@ -67,7 +79,7 @@ export function WithdrawalCard({ enrollment }: { enrollment: EnrollmentDetailed 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Contrat et rétractation</CardTitle>
+        <CardTitle className="text-base">Signature et rétractation</CardTitle>
         <p className="text-sm text-muted-foreground">
           Pour un particulier qui paie sa formation. Pour un dossier CPF, le délai est géré sur Mon Compte Formation.
         </p>
@@ -106,6 +118,11 @@ export function WithdrawalCard({ enrollment }: { enrollment: EnrollmentDetailed 
               </p>
             )}
             {actions('Enregistrer')}
+            {enrollment.convention_signed && contract?.invoices.length === 0 && !requests?.some((r) => r.status === 'signed') && (
+              <Button type="button" size="sm" variant="ghost" disabled={updateEnrollment.isPending} onClick={removeSignature}>
+                Signature notée par erreur
+              </Button>
+            )}
           </form>
         ) : mode === 'withdrawal' ? (
           <form onSubmit={saveWithdrawal} className="space-y-4">

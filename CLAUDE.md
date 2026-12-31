@@ -654,3 +654,10 @@ tadribe/
 - [x] **Page publique `/inscription/:token`** : convocation PDF, livret, règlement à accepter. Lien valable jusqu'à 90 jours après la session.
 - [x] **Fonction `enrollment-welcome`** : envoi par l'équipe (`WelcomeCard`, `SessionWelcomeCard`), envoi quotidien par `pg_cron` si l'organisme l'a activé (`due_welcomes()`, arrêt après trois échecs), et accès public aux deux documents. Texte dans `message.ts`, remplacé par le modèle d'email « Convocation » par défaut. Le lien n'est pas suivi : `viewed_at` suffit.
 - [x] **Rétractation** (`enrollments/lib/withdrawal.ts`) : 10 jours, 14 à distance ou hors des locaux, reporté au jour ouvrable suivant. `WithdrawalCard` pour les inscriptions sans entreprise. Le délai CPF est géré par Mon Compte Formation.
+
+### Phase 40 : Contrat des particuliers et échéancier
+- [x] **Migration 055** : `training_contracts` (un par inscription sans entreprise, équipe seulement), écrit par la RPC `save_training_contract`, refusée une fois le contrat signé, envoyé en signature ou facturé. La signature reste sur l'inscription (`convention_signed`, `convention_date`, `retraction_deadline`).
+- [x] **Échéancier** (`src/features/contracts/installments.ts`) : aucun paiement avant la fin du délai de rétractation, 30 % au maximum avant le début (L.6353-6). `invoice_contract_installment` crée la facture brouillon d'une échéance ; `invoices.training_contract_id` + `contract_installment` empêchent de facturer deux fois. Le TTC fait foi, la TVA en est déduite.
+- [x] **Signature Docusign** : type `contrat`, seulement si le contrat prévoit une signature à distance (délai de 14 jours et formulaire de rétractation dans le PDF). `withdrawal.ts` est dans `request-signature/`, partagé avec l'application.
+- [x] **PDF** : avec react-pdf, tout style qui a `lineHeight` doit aussi avoir `fontSize`, sinon l'interligne est calculé sur 18 points.
+- Facture d'un particulier (`beneficiary_id` sans `company_id`) : l'indemnité de 40 € n'y figure pas.

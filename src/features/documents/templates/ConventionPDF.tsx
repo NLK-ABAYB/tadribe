@@ -12,7 +12,7 @@ const styles = StyleSheet.create({
   value: { width: '65%' },
   article: { marginBottom: 10 },
   articleTitle: { fontWeight: 'bold', marginBottom: 3 },
-  paragraph: { lineHeight: 1.4, marginBottom: 5 },
+  paragraph: { fontSize: 10, lineHeight: 1.4, marginBottom: 5 },
   signatureBlock: { flexDirection: 'row', marginTop: 30 },
   signatureColumn: { width: '50%', padding: 10 },
   signatureLine: { borderBottom: '1 solid #333', height: 60, justifyContent: 'flex-end', marginBottom: 5 },

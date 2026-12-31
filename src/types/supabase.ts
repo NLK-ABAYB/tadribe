@@ -2553,6 +2553,7 @@ export type Database = {
           amount_paid: number | null
           beneficiary_id: string | null
           company_id: string | null
+          contract_installment: number | null
           created_at: string | null
           due_date: string
           funding_dossier_id: string | null
@@ -2572,6 +2573,7 @@ export type Database = {
           status: Database["public"]["Enums"]["invoice_status"] | null
           total_ht: number
           total_ttc: number
+          training_contract_id: string | null
           tva_amount: number | null
           tva_mention: string | null
           tva_rate: number | null
@@ -2582,6 +2584,7 @@ export type Database = {
           amount_paid?: number | null
           beneficiary_id?: string | null
           company_id?: string | null
+          contract_installment?: number | null
           created_at?: string | null
           due_date: string
           funding_dossier_id?: string | null
@@ -2601,6 +2604,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["invoice_status"] | null
           total_ht: number
           total_ttc: number
+          training_contract_id?: string | null
           tva_amount?: number | null
           tva_mention?: string | null
           tva_rate?: number | null
@@ -2610,6 +2614,7 @@ export type Database = {
           amount_paid?: number | null
           beneficiary_id?: string | null
           company_id?: string | null
+          contract_installment?: number | null
           created_at?: string | null
           due_date?: string
           funding_dossier_id?: string | null
@@ -2629,12 +2634,20 @@ export type Database = {
           status?: Database["public"]["Enums"]["invoice_status"] | null
           total_ht?: number
           total_ttc?: number
+          training_contract_id?: string | null
           tva_amount?: number | null
           tva_mention?: string | null
           tva_rate?: number | null
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "invoices_training_contract_id_fkey"
+            columns: ["training_contract_id"]
+            isOneToOne: false
+            referencedRelation: "training_contracts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "invoices_beneficiary_id_fkey"
             columns: ["beneficiary_id"]
@@ -4649,6 +4662,70 @@ export type Database = {
           },
         ]
       }
+      training_contracts: {
+        Row: {
+          created_at: string
+          dropout_terms: string
+          enrollment_id: string
+          id: string
+          installments: Json
+          mediator: string | null
+          organization_id: string
+          price_ttc: number
+          reference: string
+          signed_remotely: boolean
+          trainer_credentials: string
+          tva_rate: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dropout_terms: string
+          enrollment_id: string
+          id?: string
+          installments: Json
+          mediator?: string | null
+          organization_id: string
+          price_ttc: number
+          reference: string
+          signed_remotely?: boolean
+          trainer_credentials: string
+          tva_rate?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dropout_terms?: string
+          enrollment_id?: string
+          id?: string
+          installments?: Json
+          mediator?: string | null
+          organization_id?: string
+          price_ttc?: number
+          reference?: string
+          signed_remotely?: boolean
+          trainer_credentials?: string
+          tva_rate?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_contracts_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: true
+            referencedRelation: "enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_contracts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trainers: {
         Row: {
           bio: string | null
@@ -4850,6 +4927,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      invoice_contract_installment: {
+        Args: { p_contract_id: string; p_number: number }
+        Returns: string
+      }
+      save_training_contract: {
+        Args: { p_contract: Json; p_enrollment_id: string }
+        Returns: string
+      }
       accept_internal_rules: {
         Args: { p_name: string; p_token: string }
         Returns: undefined

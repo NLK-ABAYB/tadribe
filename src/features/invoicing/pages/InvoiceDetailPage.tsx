@@ -16,7 +16,7 @@ import { usePayments, useCreatePayment } from '../hooks/use-payments'
 import { InvoiceWorkflow } from '../components/InvoiceWorkflow'
 import { RemindersCard } from '../components/RemindersCard'
 import { InvoicePDF } from '../templates/InvoicePDF'
-import { toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
+import { formatAddress, toPDFOrgInfo, readOrgSettings } from '@/features/shared/pdf/org-info'
 import { SendDocumentEmailDialog } from '@/features/shared/components/SendDocumentEmailDialog'
 import { DocumentEmailsHistory } from '@/features/shared/components/DocumentEmailsHistory'
 import { useSealDocument, useLatestDocumentSeal } from '@/features/audit/hooks/use-document-seal'
@@ -80,6 +80,8 @@ export function InvoiceDetailPage() {
           nda_mention: invoice.nda_mention,
           tva_mention: invoice.tva_mention,
           recipient_name: invoice.recipient_name,
+          recipient_address: formatAddress(invoice.recipient_address),
+          is_individual: !!invoice.beneficiary_id && !invoice.company_id,
         }}
         lines={lines}
         organization={toPDFOrgInfo(organization)}
@@ -452,6 +454,11 @@ export function InvoiceDetailPage() {
           {invoice.company_id && (
             <Link to={`/dashboard/entreprises/${invoice.company_id}`}>
               <Button variant="outline" size="sm">Entreprise</Button>
+            </Link>
+          )}
+          {invoice.beneficiary_id && (
+            <Link to={`/dashboard/beneficiaires/${invoice.beneficiary_id}`}>
+              <Button variant="outline" size="sm">Bénéficiaire</Button>
             </Link>
           )}
           {invoice.session_id && (

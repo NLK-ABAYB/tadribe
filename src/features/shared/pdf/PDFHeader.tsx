@@ -30,6 +30,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   orgDetail: {
+    fontSize: 9,
     lineHeight: 1.35,
   },
   docTitleBlock: {

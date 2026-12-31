@@ -34,6 +34,8 @@ function makeInvoice(overrides: Partial<Invoice> = {}): Invoice {
     nda_mention: null,
     tva_mention: null,
     payment_schedule: null,
+    training_contract_id: null,
+    contract_installment: null,
     issue_date: '2026-04-01',
     due_date: '2026-05-01',
     payment_date: null,

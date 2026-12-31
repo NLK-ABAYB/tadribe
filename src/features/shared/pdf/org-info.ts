@@ -19,7 +19,7 @@ export function readOrgSettings(raw: unknown): OrgSettings {
   return raw as OrgSettings
 }
 
-function formatAddress(raw: unknown): string | null {
+export function formatAddress(raw: unknown): string | null {
   if (!raw || typeof raw !== 'object') return null
   const a = raw as Record<string, string | undefined>
   const parts = [a.street, a.postal_code ? `${a.postal_code} ${a.city ?? ''}`.trim() : a.city, a.country].filter(Boolean)

@@ -2,6 +2,7 @@ import { STAKEHOLDER_SURVEYS, TEACHING_SURVEY } from '@/features/evaluations/lib
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { addDays, toIsoDay } from '@/lib/dates'
+import { readInstallments } from '@/features/contracts/installments'
 import { followUps } from '@/features/attendance/lib/absences'
 import { toFile } from '@/features/funding/lib/funding'
 import { holdsSeat } from '@/features/sessions/lib/seats'
@@ -80,6 +81,7 @@ export function useDashboardStats() {
         absenceRemindersRes,
         examsRes,
         casesRes,
+        contractsRes,
       ] = await Promise.all([
         supabase.from('companies').select('id, is_client'),
         supabase.from('sessions').select('id, status, start_date, max_participants'),
@@ -120,6 +122,11 @@ export function useDashboardStats() {
           .gte('exam_date', toIsoDay(now))
           .lte('registration_deadline', addDays(toIsoDay(now), 14)),
         supabase.from('support_cases').select('id', { count: 'exact', head: true }).is('handled_on', null),
+        supabase
+          .from('training_contracts')
+          .select('enrollment_id, installments, invoices (contract_installment), enrollments!inner (status, retraction_deadline)')
+          .eq('enrollments.convention_signed', true)
+          .lt('enrollments.retraction_deadline', toIsoDay(now)),
       ])
 
       const companies = companiesRes.data ?? []
@@ -158,6 +165,22 @@ export function useDashboardStats() {
         alertes.push({
           label: `${lateInvoices.length} facture${lateInvoices.length > 1 ? 's' : ''} en retard de paiement`,
           href: '/dashboard/paiements',
+        })
+      }
+      const toInvoice = (contractsRes.data ?? [])
+        .filter((c) => c.enrollments.status !== 'annule' && c.enrollments.status !== 'abandonne')
+        .flatMap((c) =>
+          readInstallments(c.installments)
+            .filter(
+              (line, i) =>
+                line.due_on <= addDays(toIsoDay(now), 7) && !c.invoices.some((row) => row.contract_installment === i + 1),
+            )
+            .map(() => c.enrollment_id),
+        )
+      if (toInvoice.length > 0) {
+        alertes.push({
+          label: `${toInvoice.length} échéance${toInvoice.length > 1 ? 's' : ''} de particulier à facturer`,
+          href: new Set(toInvoice).size > 1 ? '/dashboard/inscriptions' : `/dashboard/inscriptions/${toInvoice[0]}`,
         })
       }
       const toRemind = absenceRemindersRes.data

@@ -44,7 +44,8 @@ interface SignatureRequestPanelProps {
   documentType: SignableType
   documentId: string
   documentName: string
-  companyId: string
+  /** Missing for an individual. */
+  companyId?: string
   buildPdfBlob: () => Promise<Blob>
   /** Contact already chosen on the document. */
   defaultClient?: { first_name: string; last_name: string; email: string | null } | null
@@ -165,7 +166,6 @@ function SignatureForm({
   onClose,
 }: SignatureRequestPanelProps & { onClose: () => void }) {
   const { profile } = useAuthContext()
-  const { data: contacts } = useContacts(companyId)
   const send = useSendForSignature()
   const [isBuilding, setIsBuilding] = useState(false)
   const [client, setClient] = useState<Person>(
@@ -176,9 +176,8 @@ function SignatureForm({
     last_name: profile?.last_name ?? '',
     email: profile?.email ?? '',
   })
-  // A convention is signed by both parties, a quote only by the client.
-  const both = documentType === 'convention'
-  const reachable = (contacts ?? []).filter((c) => c.email)
+  // Only a quote is signed by the client alone.
+  const both = documentType !== 'devis'
   const isBusy = isBuilding || send.isPending
 
   async function handleSubmit(event: React.FormEvent) {
@@ -211,28 +210,7 @@ function SignatureForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 border-t pt-3">
-      {reachable.length > 0 && (
-        <div className="space-y-1">
-          <Label htmlFor="sig-contact" className="text-xs">Contact de l’entreprise</Label>
-          <Select
-            id="sig-contact"
-            value={reachable.find((c) => c.email === client.email)?.id ?? ''}
-            onChange={(e) => {
-              const contact = reachable.find((c) => c.id === e.target.value)
-              setClient(
-                contact
-                  ? { first_name: contact.first_name, last_name: contact.last_name, email: contact.email ?? '' }
-                  : EMPTY,
-              )
-            }}
-          >
-            <option value="">Autre personne</option>
-            {reachable.map((c) => (
-              <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
-            ))}
-          </Select>
-        </div>
-      )}
+      {companyId && <ContactPicker companyId={companyId} client={client} onChange={setClient} />}
       <PersonFields id="client" legend="Signataire pour le client" person={client} onChange={setClient} />
       {both && (
         <PersonFields
@@ -250,6 +228,38 @@ function SignatureForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+function ContactPicker({ companyId, client, onChange }: {
+  companyId: string
+  client: Person
+  onChange: (person: Person) => void
+}) {
+  const { data: contacts } = useContacts(companyId)
+  const reachable = (contacts ?? []).filter((c) => c.email)
+  if (reachable.length === 0) return null
+  return (
+    <div className="space-y-1">
+      <Label htmlFor="sig-contact" className="text-xs">Contact de l’entreprise</Label>
+      <Select
+        id="sig-contact"
+        value={reachable.find((c) => c.email === client.email)?.id ?? ''}
+        onChange={(e) => {
+          const contact = reachable.find((c) => c.id === e.target.value)
+          onChange(
+            contact
+              ? { first_name: contact.first_name, last_name: contact.last_name, email: contact.email ?? '' }
+              : EMPTY,
+          )
+        }}
+      >
+        <option value="">Autre personne</option>
+        {reachable.map((c) => (
+          <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+        ))}
+      </Select>
+    </div>
   )
 }
 

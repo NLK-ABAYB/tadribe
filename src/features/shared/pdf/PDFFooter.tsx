@@ -14,17 +14,19 @@ const styles = StyleSheet.create({
     fontSize: 7,
     color: '#666',
   },
-  line: { marginBottom: 2, textAlign: 'center', lineHeight: 1.35 },
+  line: { marginBottom: 2, textAlign: 'center', fontSize: 7, lineHeight: 1.35 },
   pageNumber: { marginTop: 4, textAlign: 'center', color: '#999' },
 })
 
-export type PDFDocType = 'devis' | 'convention' | 'facture' | 'certificat' | 'convocation' | 'emargement' | 'bpf' | 'audit' | 'programme' | 'calendrier'
+export type PDFDocType = 'devis' | 'convention' | 'facture' | 'certificat' | 'convocation' | 'emargement' | 'bpf' | 'audit' | 'programme' | 'calendrier' | 'contrat' | 'facture_particulier'
 
 const DEFAULT_MENTIONS: Record<PDFDocType, string> = {
   devis: "Devis valable 30 jours à compter de sa date d'émission. Toute acceptation doit être notifiée par retour signé.",
   convention: 'Convention régie par les articles L.6353-1 et L.6353-2 du Code du travail. Délai de rétractation de 10 jours pour les conventions B2C.',
   facture:
     'En cas de retard de paiement, seront exigibles une indemnité forfaitaire pour frais de recouvrement de 40€ (Art. L.441-10 du Code de commerce) et des pénalités de retard au taux légal.',
+  facture_particulier: 'Facture à régler au plus tard à la date d\'échéance indiquée.',
+  contrat: 'Contrat régi par les articles L.6353-3 à L.6353-7 du Code du travail.',
   certificat: 'Certificat délivré en application de l\'article L.6353-1 du Code du travail.',
   calendrier: 'Calendrier remis à l’apprenti et à son entreprise. Tout changement leur est communiqué.',
   convocation: 'Document à présenter le premier jour de la formation. Toute absence doit être signalée à l\'avance.',
@@ -59,7 +61,7 @@ export function PDFFooter({
   const tvaText =
     tvaMention && tvaMention.trim().length > 0
       ? tvaMention
-      : organization.tva_exempt && (docType === 'facture' || docType === 'devis' || docType === 'convention')
+      : organization.tva_exempt && (docType === 'facture' || docType === 'facture_particulier' || docType === 'contrat' || docType === 'devis' || docType === 'convention')
         ? "TVA non applicable, art. 261-4-4°a du CGI (formation professionnelle continue exonérée)."
         : null
 

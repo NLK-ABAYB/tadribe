@@ -7,21 +7,22 @@ import type { Signatory } from '../../../../supabase/functions/request-signature
 
 export type { Signatory }
 export type SignatureRequest = Tables<'signature_requests'>
-export type SignableType = 'devis' | 'convention'
+export type SignableType = 'devis' | 'convention' | 'contrat'
 export type SignatureStatus = Enums<'signature_status'>
 
 export const OPEN_STATUSES: SignatureStatus[] = ['draft', 'pending', 'in_progress']
 
 /** Most recent first. */
-export function useSignatureRequests(documentType: SignableType, documentId: string) {
+export function useSignatureRequests(documentType: SignableType, documentId: string | null) {
   return useQuery({
+    enabled: documentId !== null,
     queryKey: ['signature-requests', documentType, documentId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('signature_requests')
         .select('*')
         .eq('document_type', documentType)
-        .eq('document_id', documentId)
+        .eq('document_id', documentId!)
         .order('created_at', { ascending: false })
       if (error) throw error
       return data
@@ -39,11 +40,11 @@ async function callSignature(body: Record<string, unknown>): Promise<SignatureSt
   return data.status
 }
 
-/** Requests are only written by the edge function; signing also changes the quote or convention. */
+/** Requests are only written by the edge function; signing also changes the quote, convention or enrollment. */
 function useRefresh() {
   const queryClient = useQueryClient()
   return () => {
-    for (const key of ['signature-requests', 'quotes', 'conventions', 'documents']) {
+    for (const key of ['signature-requests', 'quotes', 'conventions', 'documents', 'enrollments']) {
       queryClient.invalidateQueries({ queryKey: [key] })
     }
   }

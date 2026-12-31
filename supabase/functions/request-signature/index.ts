@@ -1,8 +1,8 @@
 // @ts-nocheck - Deno runtime
-// Electronic signature of quotes and conventions through Docusign.
+// Electronic signature of quotes, conventions and contracts with individuals through Docusign.
 //
 // Staff calls (session token required), JSON body:
-//   { action: 'send', document_type: 'devis'|'convention', document_id, document_name, pdf_base64, signatories }
+//   { action: 'send', document_type: 'devis'|'convention'|'contrat', document_id, document_name, pdf_base64, signatories }
 //   { action: 'sync',   request_id }   refreshes the status from Docusign
 //   { action: 'cancel', request_id }   voids the envelope
 // Docusign calls ?hook=1 without a token. Its message is never trusted: it only says which
@@ -21,6 +21,7 @@ import {
   sendEnvelope,
   voidEnvelope,
 } from './docusign.ts'
+import { withdrawalDeadline } from './withdrawal.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -35,7 +36,7 @@ const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'
   auth: { persistSession: false },
 })
 
-const TABLES = { devis: 'quotes', convention: 'conventions' }
+const TABLES = { devis: 'quotes', convention: 'conventions', contrat: 'training_contracts' }
 const OPEN = ['draft', 'pending', 'in_progress']
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -117,12 +118,22 @@ async function send(caller, body) {
   const document = must(
     await admin
       .from(table)
-      .select('id, status, organizations(name)')
+      .select(
+        table === 'training_contracts'
+          ? 'id, signed_remotely, organizations(name), enrollments(status, convention_signed)'
+          : 'id, status, organizations(name)',
+      )
       .eq('id', body.document_id)
       .eq('organization_id', caller.organization_id)
       .maybeSingle(),
   )
   if (!document) return json(404, { error: 'Document introuvable' })
+  if (table === 'training_contracts') {
+    if (document.enrollments.convention_signed) return json(409, { error: 'Ce contrat est déjà signé' })
+    if (['annule', 'abandonne'].includes(document.enrollments.status)) return json(409, { error: 'Inscription annulée' })
+    // The contract states the withdrawal period, longer for a remote signature.
+    if (!document.signed_remotely) return json(409, { error: 'Ce contrat prévoit une signature dans vos locaux' })
+  }
 
   const open = must(
     await admin
@@ -235,6 +246,7 @@ async function sync(request) {
 async function fileSignedDocument(request, signatories, path, size, now) {
   const table = TABLES[request.document_type]
   if (!table) return
+  if (table === 'training_contracts') return await fileSignedContract(request, signatories, path, size, now)
   const document = must(
     await admin.from(table).select('id, status, company_id').eq('id', request.document_id).maybeSingle(),
   )
@@ -272,6 +284,49 @@ async function fileSignedDocument(request, signatories, path, size, now) {
         .eq('id', document.id),
     )
   }
+}
+
+/** The contract is concluded, and the withdrawal period starts, with the last signature. */
+async function fileSignedContract(request, signatories, path, size, now) {
+  const contract = must(
+    await admin
+      .from('training_contracts')
+      .select('enrollment_id, enrollments(beneficiary_id)')
+      .eq('id', request.document_id)
+      .maybeSingle(),
+  )
+  const existing = must(await admin.from('documents').select('id').eq('file_url', path).limit(1))
+  if (existing.length === 0) {
+    must(
+      await admin.from('documents').insert({
+        organization_id: request.organization_id,
+        document_type: 'contrat_formation',
+        title: `${request.document_name} (signé)`,
+        file_url: path,
+        file_size: size,
+        mime_type: 'application/pdf',
+        enrollment_id: contract?.enrollment_id ?? null,
+        beneficiary_id: contract?.enrollments?.beneficiary_id ?? null,
+        is_signed: true,
+        signed_at: now,
+        uploaded_by: request.created_by,
+      }),
+    )
+  }
+  if (!contract) return
+  const last = signatories.map((s) => s.signed_at).filter(Boolean).sort().at(-1) ?? now
+  const signedOn = new Date(last).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' })
+  must(
+    await admin
+      .from('enrollments')
+      .update({
+        convention_signed: true,
+        convention_date: signedOn,
+        contract_remote: true,
+        retraction_deadline: withdrawalDeadline(signedOn, true),
+      })
+      .eq('id', contract.enrollment_id),
+  )
 }
 
 async function handleHook(req) {
