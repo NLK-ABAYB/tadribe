@@ -106,12 +106,16 @@ export interface ScoringInput {
   /** Sessions non annulées. */
   sessions: { total: number; withPlace: number; withTrainer: number; remote: number }
   apprenticesCount: number
-  /** Parcours d'apprentis commencés, avec livret et visite, et avec toutes les informations d'arrivée. */
-  apprenticeships: { total: number; followed: number; informed: number }
+  /** Parcours d'apprentis commencés, avec livret et visite, avec calendrier de l'alternance, et avec toutes les informations d'arrivée. */
+  apprenticeships: { total: number; followed: number; planned: number; informed: number }
   /** Parcours terminés d'une formation certifiante, et ceux inscrits à l'examen. */
   exams: { total: number; registered: number }
   /** Sur les 12 derniers mois. */
   cfa: { councils: number; supportActions: number; insertionActions: number; outcomes: number }
+  /** Partenaires en cours, dont ceux qui aident à concevoir les formations, et échanges sur 12 mois. */
+  partners: { active: number; designing: number; exchanges: number }
+  /** Enquêtes sur les enseignements : avec réponses sur 12 mois, partagées aux formateurs, suivies d'une action. */
+  teaching: { answered: number; shared: number; acted: number }
   trainersValidated: Set<string>
   referents: { handicap: boolean; mobilite: boolean }
   disabilityCount: number
@@ -166,7 +170,7 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
   const certifying = formations.filter((f) => f.certification_id != null)
   const hasCfa = formations.some((f) => f.category === 'cfa')
   const hasAlternance = hasCfa || input.apprenticesCount > 0
-  const { apprenticeships } = input
+  const { apprenticeships, partners, teaching } = input
 
   const share = <T,>(
     items: T[],
@@ -209,12 +213,6 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
     }
   }
 
-  const cfaOnly = (action: string): AutoResult => ({
-    score: null,
-    applicable: hasCfa,
-    evidence: hasCfa ? 'Le CRM ne contient pas cette preuve' : noCfa,
-    actions: [action],
-  })
   const noCfa = 'Aucune formation par apprentissage active au catalogue'
   const noCertifying = 'Aucune formation certifiante active au catalogue'
 
@@ -338,14 +336,13 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
     },
     13: {
       applicable: hasAlternance,
-      score: apprenticeships.total > 0 ? pct(apprenticeships.followed, apprenticeships.total) : null,
+      score: apprenticeships.total > 0 ? pct(apprenticeships.followed + apprenticeships.planned, apprenticeships.total * 2) : null,
       evidence: !hasAlternance
         ? 'Aucune formation ni aucun bénéficiaire en alternance'
         : apprenticeships.total > 0
-          ? `${apprenticeships.followed}/${apprenticeships.total} apprentis avec un livret commencé et un compte rendu de visite`
+          ? `${apprenticeships.followed}/${apprenticeships.total} apprentis avec un livret commencé et un compte rendu de visite, ${apprenticeships.planned}/${apprenticeships.total} avec un calendrier de l’alternance`
           : 'Aucun parcours d’apprenti commencé à ce jour',
-      toConfirm: 'Le calendrier de l’alternance est remis à l’apprenti et à son entreprise.',
-      actions: ['Remplir le livret de chaque apprenti et écrire les comptes rendus de visite'],
+      actions: ['Remplir le livret de chaque apprenti et écrire les comptes rendus de visite', 'Créer le calendrier de l’alternance sur la fiche de chaque session'],
       href: '/dashboard/apprentissage',
     },
     14: {
@@ -448,11 +445,18 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       href: '/dashboard/sous-traitants',
     },
     28: {
-      score: null,
-      evidence: hasAlternance
-        ? 'Le CRM ne contient pas vos partenariats avec les entreprises d’accueil'
-        : 'Vos formations prévoient-elles un stage ou une période en entreprise ? Sinon, indiquez « Non concerné »',
-      actions: ['Tenir la liste des entreprises partenaires et les comptes rendus d’échanges'],
+      score:
+        partners.active > 0
+          ? 40 + (partners.exchanges > 0 ? 30 : 0) + (partners.designing > 0 ? 30 : 0)
+          : hasAlternance ? 0 : null,
+      evidence:
+        partners.active > 0
+          ? `${partners.active} partenaire${partners.active > 1 ? 's' : ''}, dont ${partners.designing} pour la conception des formations, et ${partners.exchanges} échange${partners.exchanges > 1 ? 's' : ''} sur 12 mois`
+          : hasAlternance
+            ? 'Aucun partenaire enregistré'
+            : 'Vos formations prévoient-elles un stage ou une période en entreprise ? Sinon, indiquez « Non concerné »',
+      actions: ['Enregistrer vos entreprises partenaires avec leur convention', 'Réunir vos partenaires au moins une fois par an sur le contenu des formations et noter le compte rendu'],
+      href: '/dashboard/partenaires',
     },
     29: {
       applicable: hasCfa,
@@ -486,7 +490,15 @@ function autoResults(input: ScoringInput): Record<number, AutoResult> {
       actions: ['Enregistrer les actions tirées des avis et des réclamations', 'Tenir une revue qualité annuelle qui comprend l’analyse des risques'],
       href: '/dashboard/ameliorations',
     },
-    33: cfaOnly('Faire évaluer les contenus et enseignements à part de la satisfaction générale, et partager les résultats avec les formateurs'),
+    33: {
+      applicable: hasCfa,
+      score: (teaching.answered > 0 ? 40 : 0) + (teaching.shared > 0 ? 30 : 0) + (teaching.acted > 0 ? 30 : 0),
+      evidence: hasCfa
+        ? `Sur 12 mois, ${teaching.answered} évaluation${teaching.answered > 1 ? 's' : ''} des enseignements avec réponses, ${teaching.shared} partagée${teaching.shared > 1 ? 's' : ''} avec les formateurs, ${teaching.acted} suivie${teaching.acted > 1 ? 's' : ''} d’une action`
+        : noCfa,
+      actions: ['Envoyer l’évaluation des enseignements aux apprentis', 'Partager les résultats avec les formateurs et noter les décisions', 'En tirer une action d’amélioration, puis mesurer son effet'],
+      href: '/dashboard/evaluations?type=evaluation_enseignements',
+    },
   }
 }
 

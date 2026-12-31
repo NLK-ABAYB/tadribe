@@ -83,6 +83,11 @@ export const TRAINEE_SURVEYS = ['satisfaction_chaud', 'satisfaction_froid'] as c
 /** Sent to companies and funders, who may sign their answer. */
 export const STAKEHOLDER_SURVEYS = ['satisfaction_entreprise', 'satisfaction_financeur'] as const
 
+/** Kept apart from general satisfaction, as indicator 33 asks. */
+export const TEACHING_SURVEY = 'evaluation_enseignements'
+
+export const hasPublicLink = (type: string) => type.startsWith('satisfaction') || type === TEACHING_SURVEY
+
 export const isOneOf = <T extends string>(types: readonly T[], type: string): type is T =>
   (types as readonly string[]).includes(type)
 

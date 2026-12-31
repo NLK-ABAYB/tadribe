@@ -1,12 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { addDays } from '@/lib/dates'
 import { supabase } from '@/lib/supabase'
-import type { Tables, TablesInsert, TablesUpdate, Json } from '@/types/supabase'
+import type { Tables, TablesInsert, TablesUpdate, Json, Enums } from '@/types/supabase'
 
 type Session = Tables<'sessions'>
 
 interface SessionWithRelations extends Session {
-  formations: { title: string; duration_hours: number | null; objectives: string[] | null } | null
+  formations: { title: string; category: Enums<'action_category'>; duration_hours: number | null; objectives: string[] | null } | null
   trainers: { first_name: string; last_name: string; email: string | null } | null
   locations: { name: string; address: Json | null; capacity: number | null } | null
 }
@@ -38,7 +38,7 @@ export function useSession(id: string | undefined) {
         .from('sessions')
         .select(`
           *,
-          formations:formation_id (title, duration_hours, objectives),
+          formations:formation_id (title, category, duration_hours, objectives),
           trainers:trainer_id (first_name, last_name, email),
           locations:location_id (name, address, capacity)
         `)
@@ -46,6 +46,22 @@ export function useSession(id: string | undefined) {
         .single()
       if (error) throw error
       return data as unknown as SessionWithRelations
+    },
+    enabled: !!id,
+  })
+}
+
+export function useHasApprentices(id: string | undefined) {
+  return useQuery({
+    queryKey: ['sessions', id, 'apprentices'],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('enrollments')
+        .select('id, beneficiaries:beneficiary_id!inner (is_apprentice)', { count: 'exact', head: true })
+        .eq('session_id', id!)
+        .eq('beneficiaries.is_apprentice', true)
+      if (error) throw error
+      return (count ?? 0) > 0
     },
     enabled: !!id,
   })

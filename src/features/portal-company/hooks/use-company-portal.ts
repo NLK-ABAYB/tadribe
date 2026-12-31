@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
-import type { Tables } from '@/types/supabase'
+import type { Json, Tables } from '@/types/supabase'
 
 type Company = Tables<'companies'>
 type Beneficiary = Tables<'beneficiaries'>
@@ -61,7 +61,7 @@ export function useCompanyEnrollments(companyId: string | undefined) {
           *,
           beneficiaries:beneficiary_id (first_name, last_name, is_apprentice),
           sessions:session_id (
-            code, start_date, end_date, status,
+            id, alternance_calendar, code, start_date, end_date, status,
             formations:formation_id (title, duration_hours)
           )
         `)
@@ -71,6 +71,8 @@ export function useCompanyEnrollments(companyId: string | undefined) {
       return data as unknown as (Enrollment & {
         beneficiaries: { first_name: string; last_name: string; is_apprentice: boolean | null } | null
         sessions: {
+          id: string
+          alternance_calendar: Json | null
           code: string | null
           start_date: string
           end_date: string

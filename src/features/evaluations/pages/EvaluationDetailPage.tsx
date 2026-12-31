@@ -14,6 +14,7 @@ import { AnalysisCard } from '../components/AnalysisCard'
 import { ImprovementsCard } from '../components/ImprovementsCard'
 import { QuestionEditor } from '../components/QuestionEditor'
 import { QuestionResults } from '../components/QuestionResults'
+import { TeachingReviewCard } from '../components/TeachingReviewCard'
 import {
   useAnalysis,
   useAnswerKey,
@@ -23,8 +24,8 @@ import {
   useUpdateEvaluation,
 } from '../hooks/use-evaluations'
 import {
-  average as averageOf, formatRating, formatScore, isOneOf, isQuiz, STAKEHOLDER_SURVEYS, TRAINEE_SURVEYS,
-  parseQuestions, responseRating, surveySummary, type AnswerKey, type Question,
+  average as averageOf, formatRating, formatScore, hasPublicLink, isOneOf, isQuiz, STAKEHOLDER_SURVEYS, TEACHING_SURVEY,
+  TRAINEE_SURVEYS, parseQuestions, responseRating, surveySummary, type AnswerKey, type Question,
 } from '../lib/survey'
 
 const SHARING_HINTS: Partial<Record<EvalType, string>> = {
@@ -32,6 +33,7 @@ const SHARING_HINTS: Partial<Record<EvalType, string>> = {
   satisfaction_froid: 'Envoyez ce lien aux participants environ trois mois après la formation.',
   satisfaction_entreprise: 'Envoyez ce lien aux entreprises des participants. Chacune peut répondre une fois.',
   satisfaction_financeur: 'Envoyez ce lien aux financeurs de la session. Une réponse est acceptée par dossier.',
+  evaluation_enseignements: 'Envoyez ce lien aux apprentis en cours d’année, puis en fin de parcours. Les formateurs n’y ont pas accès.',
 }
 
 const RESPONDENTS: Record<string, string> = {
@@ -73,7 +75,8 @@ export function EvaluationDetailPage() {
   const quiz = isQuiz(questions)
   const averageScore = averageOf((responses ?? []).flatMap((r) => (r.score === null ? [] : [r.score])))
   const hasResponses = (responses?.length ?? 0) > 0
-  const isSatisfaction = evaluation.eval_type.startsWith('satisfaction')
+  const isSurvey = hasPublicLink(evaluation.eval_type)
+  const isTeaching = evaluation.eval_type === TEACHING_SURVEY
   const surveyUrl = `${window.location.origin}/satisfaction/${evaluation.public_token}`
 
   async function save(updates: Parameters<typeof updateEvaluation.mutateAsync>[0], message: string) {
@@ -122,7 +125,7 @@ export function EvaluationDetailPage() {
         </Button>
       </div>
 
-      {isSatisfaction && evaluation.is_active && (
+      {isSurvey && evaluation.is_active && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Recueillir les avis</CardTitle>
@@ -210,7 +213,7 @@ export function EvaluationDetailPage() {
                 key={evaluation.id}
                 questions={questions}
                 answerKey={answerKey}
-                allowChoice={!isSatisfaction}
+                allowChoice={!isSurvey}
                 allowTrainer={isOneOf(TRAINEE_SURVEYS, evaluation.eval_type)}
                 isSaving={saveQuiz.isPending}
                 onSave={handleSaveQuestions}
@@ -220,11 +223,15 @@ export function EvaluationDetailPage() {
         </Card>
       </div>
 
-      {isSatisfaction && hasResponses && analysis !== undefined && (
+      {isSurvey && !isTeaching && hasResponses && analysis !== undefined && (
         <AnalysisCard key={evaluation.id} evaluationId={evaluation.id} analysis={analysis} onProposals={setProposals} />
       )}
 
-      {isSatisfaction && hasResponses && (
+      {isTeaching && hasResponses && evaluation.session_id && (
+        <TeachingReviewCard evaluation={{ ...evaluation, session_id: evaluation.session_id }} />
+      )}
+
+      {isSurvey && hasResponses && (
         <ImprovementsCard
           evaluation={evaluation}
           questions={questions}

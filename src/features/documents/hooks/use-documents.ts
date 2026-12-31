@@ -6,7 +6,7 @@ import { downloadName, extensionOf, mimeTypeOf } from '../lib/files'
 type Document = Tables<'documents'>
 
 export type DocumentLink = Partial<
-  Pick<Document, 'session_id' | 'enrollment_id' | 'beneficiary_id' | 'company_id' | 'trainer_id' | 'funding_dossier_id' | 'subcontractor_id'>
+  Pick<Document, 'session_id' | 'enrollment_id' | 'beneficiary_id' | 'company_id' | 'trainer_id' | 'funding_dossier_id' | 'subcontractor_id' | 'partnership_id'>
 >
 
 export interface DocumentWithLinks extends Document {

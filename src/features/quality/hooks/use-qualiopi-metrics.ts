@@ -6,6 +6,8 @@ import { toIsoDay } from '@/lib/dates'
 import { isInOrder } from '@/features/subcontractors/lib/subcontractors'
 import { coverage, readBlocks, readMapping } from '@/features/catalogue/lib/certification'
 import { readProgram } from '@/features/catalogue/lib/program'
+import { readCalendar } from '@/features/alternance/calendar'
+import { TEACHING_SURVEY } from '@/features/evaluations/lib/survey'
 import { hasReport, isChecklistDone } from '@/features/apprenticeship/lib/apprenticeship'
 import type { ScoringInput } from '../lib/scoring'
 
@@ -60,7 +62,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
             .select(`
               apprentice_checklist,
               beneficiaries:beneficiary_id!inner (birth_date, tutor_contact_id, is_apprentice),
-              sessions:session_id (start_date),
+              sessions:session_id (start_date, alternance_calendar),
               apprenticeship_periods (id),
               apprentice_visits (summary)
             `)
@@ -104,6 +106,14 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         supabase.from('formations').select('id, pedagogical_resources (id)').eq('is_active', true),
         supabase.from('support_actions').select('kind').gte('action_date', yearAgo).lte('action_date', today),
         supabase.from('outcome_followups').select('id', head).neq('situation', 'sans_reponse').gte('answered_on', yearAgo),
+        supabase.from('partnerships').select('contributions').eq('is_active', true),
+        supabase.from('partner_exchanges').select('id', head).gte('held_on', yearAgo).lte('held_on', today),
+        supabase
+          .from('evaluations')
+          .select('id, evaluation_responses!inner (id), teaching_reviews (id)')
+          .eq('eval_type', TEACHING_SURVEY)
+          .gte('evaluation_responses.submitted_at', yearAgo),
+        supabase.from('improvement_actions').select('source_id').eq('source_type', 'evaluation'),
       ])])
       const failed = results.find((r) => r.error)
       if (failed?.error) throw failed.error
@@ -112,7 +122,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const [
         consented, disabled, apprentices, resolved, complaints, improvements, reviews, funding,
         watchRes, subcontractorsRes, membersRes, trainingRes, competenciesRes, certifyingRes, resourcesRes,
-        supportRes, outcomesRes,
+        supportRes, outcomesRes, partnersRes, exchangesRes, teachingRes, surveyActionsRes,
       ] = results
 
       const recentWatch: ScoringInput['recentWatch'] = {
@@ -134,6 +144,8 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
       const members = membersRes.data ?? []
       const trained = new Set((trainingRes.data ?? []).map((t) => t.profile_id))
       const certifying = certifyingRes.data ?? []
+      const teaching = teachingRes.data ?? []
+      const acted = new Set((surveyActionsRes.data ?? []).map((a) => a.source_id))
 
       return {
         analysedEnrollments: new Set(needs.map((n) => n.enrollment_id)),
@@ -166,6 +178,7 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
         apprenticeships: {
           total: apprenticeships.length,
           followed: apprenticeships.filter((a) => a.apprenticeship_periods.length > 0 && a.apprentice_visits.some(hasReport)).length,
+          planned: apprenticeships.filter((a) => readCalendar(a.sessions?.alternance_calendar ?? null)).length,
           informed: apprenticeships.filter(isChecklistDone).length,
         },
         exams: {
@@ -177,6 +190,16 @@ export function useQualiopiMetrics(orgId: string | null | undefined) {
           supportActions: (supportRes.data ?? []).filter((a) => a.kind === 'accompagnement').length,
           insertionActions: (supportRes.data ?? []).filter((a) => a.kind === 'insertion').length,
           outcomes: outcomesRes.count ?? 0,
+        },
+        partners: {
+          active: partnersRes.data?.length ?? 0,
+          designing: (partnersRes.data ?? []).filter((p) => p.contributions.includes('conception')).length,
+          exchanges: exchangesRes.count ?? 0,
+        },
+        teaching: {
+          answered: teaching.length,
+          shared: teaching.filter((e) => e.teaching_reviews).length,
+          acted: teaching.filter((e) => acted.has(e.id)).length,
         },
         trainersValidated: new Set((competenciesRes.data ?? []).map((c) => c.trainer_id)),
         referents: {

@@ -1,4 +1,5 @@
 import { Loader2, Repeat } from 'lucide-react'
+import { AlternanceCard } from '@/features/alternance/AlternanceCard'
 import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
 import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -39,6 +40,7 @@ export function CompanyApprenticesPage() {
               {e.beneficiaries!.first_name} {e.beneficiaries!.last_name}
               <span className="block text-sm font-normal text-muted-foreground">{e.sessions?.formations?.title}</span>
             </h2>
+            {e.sessions && <AlternanceCard session={e.sessions} formation={e.sessions.formations?.title ?? 'Formation'} />}
             <LogbookCard enrollmentId={e.id} title="Livret d’apprentissage" />
             <VisitsCard enrollmentId={e.id} />
           </section>

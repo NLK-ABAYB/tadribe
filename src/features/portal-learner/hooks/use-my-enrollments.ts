@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { certificatesQuery } from '@/features/documents/hooks/use-certificates'
 import { supabase } from '@/lib/supabase'
-import type { Tables } from '@/types/supabase'
+import type { Json, Tables } from '@/types/supabase'
 
 type Enrollment = Tables<'enrollments'>
 type Beneficiary = Tables<'beneficiaries'>
 
 export interface MyEnrollmentWithRelations extends Enrollment {
   sessions: {
+    id: string
     formation_id: string
+    alternance_calendar: Json | null
     code: string | null
     start_date: string
     end_date: string
@@ -49,7 +51,7 @@ export function useMyEnrollments(beneficiaryId: string | undefined) {
         .select(`
           *,
           sessions:session_id (
-            formation_id, code, start_date, end_date, status, is_remote,
+            id, formation_id, alternance_calendar, code, start_date, end_date, status, is_remote,
             formations:formation_id (title, objectives, duration_hours, modality),
             trainers:trainer_id (first_name, last_name)
           )

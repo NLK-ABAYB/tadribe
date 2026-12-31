@@ -116,6 +116,7 @@ export const EVAL_TYPES = {
   satisfaction_froid: 'Satisfaction à froid',
   satisfaction_entreprise: 'Avis des entreprises',
   satisfaction_financeur: 'Avis des financeurs',
+  evaluation_enseignements: 'Évaluation des enseignements',
   insertion_3m: 'Insertion 3 mois',
   insertion_6m: 'Insertion 6 mois',
   insertion_12m: 'Insertion 12 mois',

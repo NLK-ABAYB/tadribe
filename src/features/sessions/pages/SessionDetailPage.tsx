@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
-import { useSession, useUpdateSession } from '../hooks/use-sessions'
+import { useHasApprentices, useSession, useUpdateSession } from '../hooks/use-sessions'
 import { useSessionSlots } from '@/features/attendance/hooks/use-attendance'
 import { buildICalendar, icsFilename, type ICalEvent } from '@/features/calendar/lib/ical'
+import { AlternanceCard } from '@/features/alternance/AlternanceCard'
+import { SharedReviewsCard } from '@/features/evaluations/components/SharedReviewsCard'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { DocumentsCard } from '@/features/documents/components/DocumentsCard'
 import { DuplicateSessionCard } from '../components/DuplicateSessionCard'
@@ -36,6 +38,7 @@ export function SessionDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: session, isLoading } = useSession(id)
   const { role } = useAuthContext()
+  const { data: hasApprentices } = useHasApprentices(id)
   const { data: slots } = useSessionSlots(id)
   const updateSession = useUpdateSession()
   const [editing, setEditing] = useState(false)
@@ -374,6 +377,15 @@ export function SessionDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <AlternanceCard
+        session={session}
+        formation={session.formations?.title ?? 'Formation'}
+        slotDays={slots?.map((slot) => slot.slot_date)}
+        editable={role.isStaff && (session.formations?.category === 'cfa' || !!hasApprentices || !!session.alternance_calendar)}
+      />
+
+      <SharedReviewsCard sessionId={session.id} />
 
       {role.isStaff && (session.status === 'planifiee' || session.status === 'confirmee' || session.status === 'en_cours') && (
         <WaitlistCard session={session} />

@@ -1290,6 +1290,7 @@ export type Database = {
           mime_type: string | null
           notes: string | null
           organization_id: string
+          partnership_id: string | null
           session_id: string | null
           signed_at: string | null
           subcontractor_id: string | null
@@ -1314,6 +1315,7 @@ export type Database = {
           mime_type?: string | null
           notes?: string | null
           organization_id: string
+          partnership_id?: string | null
           session_id?: string | null
           signed_at?: string | null
           subcontractor_id?: string | null
@@ -1337,6 +1339,7 @@ export type Database = {
           mime_type?: string | null
           notes?: string | null
           organization_id?: string
+          partnership_id?: string | null
           session_id?: string | null
           signed_at?: string | null
           subcontractor_id?: string | null
@@ -1386,6 +1389,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_partnership_id_fkey"
+            columns: ["partnership_id"]
+            isOneToOne: false
+            referencedRelation: "partnerships"
             referencedColumns: ["id"]
           },
           {
@@ -2965,6 +2975,110 @@ export type Database = {
           },
         ]
       }
+      partner_exchanges: {
+        Row: {
+          created_at: string
+          held_on: string
+          id: string
+          kind: string
+          organization_id: string
+          outcome: string | null
+          partnership_id: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          held_on: string
+          id?: string
+          kind: string
+          organization_id: string
+          outcome?: string | null
+          partnership_id: string
+          summary: string
+        }
+        Update: {
+          created_at?: string
+          held_on?: string
+          id?: string
+          kind?: string
+          organization_id?: string
+          outcome?: string | null
+          partnership_id?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_exchanges_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_exchanges_partnership_id_fkey"
+            columns: ["partnership_id"]
+            isOneToOne: false
+            referencedRelation: "partnerships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partnerships: {
+        Row: {
+          company_id: string | null
+          contributions: string[]
+          created_at: string
+          id: string
+          is_active: boolean
+          kind: string
+          name: string
+          notes: string | null
+          organization_id: string
+          signed_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_id?: string | null
+          contributions?: string[]
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind: string
+          name: string
+          notes?: string | null
+          organization_id: string
+          signed_on?: string | null
+        }
+        Update: {
+          company_id?: string | null
+          contributions?: string[]
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kind?: string
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          signed_on?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partnerships_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partnerships_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_reminders: {
         Row: {
           channel: string | null
@@ -4265,6 +4379,62 @@ export type Database = {
           },
         ]
       }
+      teaching_reviews: {
+        Row: {
+          created_at: string
+          evaluation_id: string
+          id: string
+          organization_id: string
+          participants: string
+          session_id: string
+          shared_on: string
+          summary: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          evaluation_id: string
+          id?: string
+          organization_id: string
+          participants: string
+          session_id: string
+          shared_on: string
+          summary: string
+        }
+        Update: {
+          created_at?: string
+          evaluation_id?: string
+          id?: string
+          organization_id?: string
+          participants?: string
+          session_id?: string
+          shared_on?: string
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teaching_reviews_evaluation_id_fkey"
+            columns: ["evaluation_id"]
+            isOneToOne: true
+            referencedRelation: "evaluations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teaching_reviews_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teaching_reviews_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trainer_competencies: {
         Row: {
           formation_id: string
@@ -4797,6 +4967,7 @@ export type Database = {
         | "insertion_12m"
         | "satisfaction_entreprise"
         | "satisfaction_financeur"
+        | "evaluation_enseignements"
       funding_status:
         | "brouillon"
         | "depose"
@@ -5057,6 +5228,7 @@ export const Constants = {
         "insertion_12m",
         "satisfaction_entreprise",
         "satisfaction_financeur",
+        "evaluation_enseignements",
       ],
       funding_status: [
         "brouillon",

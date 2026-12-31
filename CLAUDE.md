@@ -642,4 +642,9 @@ tadribe/
 - [x] **Écrans** : `/dashboard/examens` (ind. 16), `/dashboard/accompagnement` (14), `/dashboard/insertion` (29, suivi à 3, 6 et 12 mois), conseil de perfectionnement dans `/dashboard/revues` (20). Examens et suivis se saisissent sur la fiche inscription ; le candidat voit ses examens, l'entreprise non.
 - [x] Alertes « À traiter » : signalement sans suite, inscription à un examen à faire sous 14 jours.
 - [x] Tableau Qualiopi : 31 indicateurs notés. Restent à évaluer à la main : 28 et 33.
-- Reste pour les CFA : partenaires (ind. 28), évaluation des enseignements (33), calendrier de l'alternance.
+
+### Phase 38 : CFA, enseignements, partenaires et calendrier de l'alternance
+- [x] **Migrations 052 et 053** : type d'enquête `evaluation_enseignements` (ind. 33), créé à la fin d'une session de catégorie `cfa` et à la main en cours d'année. Même page publique `/satisfaction/:token`. Formateurs et entreprises ne lisent pas cette enquête ; le formateur de la session lit seulement la synthèse écrite par l'équipe (`teaching_reviews`, `SharedReviewsCard`). Pas d'analyse par l'IA pour ce type. `hasPublicLink()` dit quels types ont un lien public.
+- [x] **Partenaires** `/dashboard/partenaires` (ind. 28) : `partnerships`, `partner_exchanges`, `documents.partnership_id`, réservés à l'équipe. Les entreprises qui accueillent un apprenti sont proposées.
+- [x] **Calendrier de l'alternance** (ind. 13) : `sessions.alternance_calendar` = `{ weeks: { lundi: 'centre' | 'entreprise' | 'mixte' | 'conges' }, note }`, lu avec `readCalendar()`. Un calendrier par session, saisi sur sa fiche, visible par le formateur, l'apprenti et l'entreprise, avec PDF. Une session dupliquée ne le reprend pas.
+- [x] Tableau Qualiopi : les 33 indicateurs ont un calcul, mais certains restent « à évaluer » sans donnée.

@@ -13,10 +13,10 @@ import { ImprovementActionForm, type ImprovementActionFormData } from '@/feature
 import { useCreateImprovementAction, useImprovementActions } from '@/features/quality/hooks/use-registers'
 import { actionValues } from '@/features/quality/lib/registers'
 import { IMPROVEMENT_STATUS_VARIANT } from '@/features/quality/lib/status-variants'
-import { formatRating, weakPoints, type Question } from '../lib/survey'
+import { formatRating, TEACHING_SURVEY, weakPoints, type Question } from '../lib/survey'
 
 interface ImprovementsCardProps {
-  evaluation: Pick<Tables<'evaluations'>, 'id' | 'title' | 'organization_id'>
+  evaluation: Pick<Tables<'evaluations'>, 'id' | 'title' | 'organization_id' | 'eval_type'>
   questions: Question[]
   answers: Json[]
   /** Suggested by the AI from the answers. */
@@ -38,7 +38,7 @@ export function ImprovementsCard({ evaluation, questions, answers, proposals }: 
         organization_id: evaluation.organization_id,
         source_type: 'evaluation',
         source_id: evaluation.id,
-        qualiopi_indicators: [30, 32],
+        qualiopi_indicators: [evaluation.eval_type === TEACHING_SURVEY ? 33 : 30, 32],
       })
       toast.success('Action ajoutée au plan d’amélioration')
       setDraft(null)

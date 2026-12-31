@@ -6,7 +6,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/types/supabase'
 import { SurveyForm } from '../components/SurveyForm'
-import { isOneOf, parseQuestions, STAKEHOLDER_SURVEYS, type Answers } from '../lib/survey'
+import { isOneOf, parseQuestions, STAKEHOLDER_SURVEYS, TEACHING_SURVEY, type Answers } from '../lib/survey'
 
 interface PublicSurvey {
   title: string
@@ -15,6 +15,11 @@ interface PublicSurvey {
   eval_type: string
   formation: string
   organization: string
+}
+
+const HEADINGS: Record<string, string> = {
+  satisfaction_financeur: 'Votre avis sur notre collaboration',
+  [TEACHING_SURVEY]: 'Votre avis sur les cours',
 }
 
 export function PublicSurveyPage() {
@@ -73,7 +78,7 @@ export function PublicSurveyPage() {
           <>
             <header className="space-y-2">
               <p className="text-sm text-muted-foreground">{survey.organization}</p>
-              <h1 className="text-3xl font-semibold tracking-tight">{survey.eval_type === 'satisfaction_financeur' ? 'Votre avis sur notre collaboration' : 'Votre avis sur la formation'}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{HEADINGS[survey.eval_type] ?? 'Votre avis sur la formation'}</h1>
               <p className="text-muted-foreground">{survey.formation}</p>
               {!fromStakeholder && <p className="text-sm text-muted-foreground">Vos réponses sont anonymes.</p>}
             </header>

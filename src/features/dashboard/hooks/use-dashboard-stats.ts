@@ -1,4 +1,4 @@
-import { STAKEHOLDER_SURVEYS } from '@/features/evaluations/lib/survey'
+import { STAKEHOLDER_SURVEYS, TEACHING_SURVEY } from '@/features/evaluations/lib/survey'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { addDays, toIsoDay } from '@/lib/dates'
@@ -102,7 +102,7 @@ export function useDashboardStats() {
         supabase
           .from('evaluations')
           .select('eval_type, evaluation_responses (id)')
-          .in('eval_type', ['satisfaction_froid', ...STAKEHOLDER_SURVEYS])
+          .in('eval_type', ['satisfaction_froid', TEACHING_SURVEY, ...STAKEHOLDER_SURVEYS])
           .eq('is_active', true)
           .lte('scheduled_date', toIsoDay(now)),
         supabase.from('documents').select('trainer_id').eq('document_type', 'cv_formateur').gte('created_at', yearAgo),
@@ -195,6 +195,7 @@ export function useDashboardStats() {
         ['satisfaction_froid', 'à froid à envoyer'],
         ['satisfaction_entreprise', 'à envoyer aux entreprises'],
         ['satisfaction_financeur', 'à envoyer aux financeurs'],
+        [TEACHING_SURVEY, 'sur les cours à envoyer aux apprentis'],
       ]) {
         const count = unanswered.filter((e) => e.eval_type === type).length
         if (count > 0) {

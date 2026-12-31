@@ -35,9 +35,11 @@ function input(overrides: Partial<ScoringInput> = {}): ScoringInput {
     assessedEnrollments: 0,
     sessions: { total: 0, withPlace: 0, withTrainer: 0, remote: 0 },
     apprenticesCount: 0,
-    apprenticeships: { total: 0, followed: 0, informed: 0 },
+    apprenticeships: { total: 0, followed: 0, planned: 0, informed: 0 },
     exams: { total: 0, registered: 0 },
     cfa: { councils: 0, supportActions: 0, insertionActions: 0, outcomes: 0 },
+    partners: { active: 0, designing: 0, exchanges: 0 },
+    teaching: { answered: 0, shared: 0, acted: 0 },
     trainersValidated: new Set(),
     referents: { handicap: false, mobilite: false },
     disabilityCount: 0,
@@ -134,9 +136,18 @@ describe('computeIndicators', () => {
     const plain = { formations: [formation()] }
     for (const id of [3, 7, 13, 14, 15, 16, 20, 29, 33]) expect(get(id, plain).status).toBe('non_applicable')
     const cfa = { formations: [formation({ category: 'cfa' })] }
-    for (const id of [13, 15, 33]) expect(get(id, cfa).status).toBe('a_evaluer')
-    for (const id of [14, 20, 29]) expect(get(id, cfa).status).toBe('non_conforme')
+    for (const id of [13, 15]) expect(get(id, cfa).status).toBe('a_evaluer')
+    for (const id of [14, 20, 28, 29, 33]) expect(get(id, cfa).status).toBe('non_conforme')
     expect(get(16, { formations: [formation({ certification_id: 'c1' })] }).status).toBe('a_evaluer')
+  })
+
+  it('suit les partenaires et l’évaluation des enseignements', () => {
+    expect(get(28).status).toBe('a_evaluer')
+    expect(get(28, { partners: { active: 2, designing: 0, exchanges: 1 } })).toMatchObject({ score: 70, status: 'partiel' })
+    expect(get(28, { partners: { active: 2, designing: 1, exchanges: 1 } }).status).toBe('conforme')
+    const formations = [formation({ category: 'cfa' })]
+    expect(get(33, { formations, teaching: { answered: 1, shared: 0, acted: 0 } }).status).toBe('partiel')
+    expect(get(33, { formations, teaching: { answered: 1, shared: 1, acted: 1 } }).status).toBe('conforme')
   })
 
   it('cite les informations absentes des fiches formation', () => {
@@ -233,9 +244,9 @@ describe('score, verdict et simulateur', () => {
 
 describe('apprenticeship indicators', () => {
   it('score 13 and 15 from the follow-up of each apprentice', () => {
-    const followed = input({ apprenticesCount: 2, apprenticeships: { total: 2, followed: 2, informed: 1 } })
+    const followed = input({ apprenticesCount: 2, apprenticeships: { total: 2, followed: 2, planned: 1, informed: 1 } })
     const byId = new Map(computeIndicators(followed).map((i) => [i.id, i]))
-    expect(byId.get(13)).toMatchObject({ score: 60 })
+    expect(byId.get(13)).toMatchObject({ score: 75, status: 'partiel' })
     expect(byId.get(15)).toMatchObject({ score: 50 })
     const none = computeIndicators(input({ apprenticesCount: 1 }))
     expect(none.find((i) => i.id === 13)?.status).toBe('a_evaluer')

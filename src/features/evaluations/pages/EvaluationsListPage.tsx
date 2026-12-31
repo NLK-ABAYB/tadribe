@@ -21,6 +21,7 @@ const TYPE_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warnin
   satisfaction_froid: 'outline',
   satisfaction_entreprise: 'secondary',
   satisfaction_financeur: 'secondary',
+  evaluation_enseignements: 'warning',
   insertion_3m: 'success',
   insertion_6m: 'success',
   insertion_12m: 'success',

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { INSCRIPTION_STATUSES } from '@/lib/constants'
 import { useAuthContext } from '@/features/auth/auth-context'
+import { AlternanceCard } from '@/features/alternance/AlternanceCard'
 import { LogbookCard } from '@/features/apprenticeship/components/LogbookCard'
 import { VisitsCard } from '@/features/apprenticeship/components/VisitsCard'
 import { ExamsCard } from '@/features/exams/ExamsCard'
@@ -163,6 +164,8 @@ export function LearnerFormationDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {session && <AlternanceCard session={session} formation={formation?.title ?? 'Formation'} />}
 
       {beneficiary?.is_apprentice && (
         <>

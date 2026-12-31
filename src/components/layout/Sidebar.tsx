@@ -37,6 +37,7 @@ import {
   ClipboardCheck,
   HeartHandshake,
   Rocket,
+  Network,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -111,6 +112,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Examens', href: '/dashboard/examens', icon: ClipboardCheck },
         { label: 'Accompagnement', href: '/dashboard/accompagnement', icon: HeartHandshake },
         { label: 'Insertion', href: '/dashboard/insertion', icon: Rocket },
+        { label: 'Partenaires', href: '/dashboard/partenaires', icon: Network },
       ],
     },
     {

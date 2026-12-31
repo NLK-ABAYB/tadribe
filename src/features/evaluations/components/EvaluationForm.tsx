@@ -61,7 +61,8 @@ export function EvaluationForm({ onSubmit, isSubmitting }: EvaluationFormProps) 
       </div>
       <p className="text-sm text-muted-foreground">
         Les questionnaires de satisfaction sont préremplis. Quand vous terminez une session, ceux des stagiaires,
-        des entreprises et des financeurs concernés sont créés automatiquement.
+        des entreprises et des financeurs concernés sont créés automatiquement. En apprentissage, une évaluation des
+        enseignements s’y ajoute ; créez-en une aussi en cours d’année pour corriger les cours à temps.
       </p>
       <Button type="submit" disabled={!title.trim() || !sessionId || isSubmitting}>
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
