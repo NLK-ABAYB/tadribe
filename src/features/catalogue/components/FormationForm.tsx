@@ -6,8 +6,18 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { emptyToNull, optionalNumber } from '@/lib/form'
+import { toIsoDay } from '@/lib/dates'
 import { ACTION_CATEGORIES, FORMATION_MODALITIES } from '@/lib/constants'
 import type { Formation } from '@/lib/types/database'
+
+const rate = optionalNumber.refine((value) => value === null || value <= 100, 'Entre 0 et 100')
+
+const RESULT_RATES = [
+  { field: 'satisfaction_rate', label: 'Satisfaction (%)' },
+  { field: 'completion_rate', label: 'Parcours terminés (%)' },
+  { field: 'success_rate', label: 'Réussite, certification (%)' },
+  { field: 'insertion_rate', label: 'Insertion (%)' },
+] as const
 
 const formationSchema = z.object({
   title: z.string().min(1, 'Le titre est requis'),
@@ -28,6 +38,10 @@ const formationSchema = z.object({
   is_cpf_eligible: z.boolean(),
   mcf_id: z.string().nullable().or(z.literal('')),
   pedagogical_scenario: z.string().nullable().or(z.literal('')),
+  satisfaction_rate: rate,
+  completion_rate: rate,
+  success_rate: rate,
+  insertion_rate: rate,
 })
 
 type FormationFormData = z.infer<typeof formationSchema>
@@ -65,11 +79,24 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
       is_cpf_eligible: defaultValues?.is_cpf_eligible ?? false,
       mcf_id: defaultValues?.mcf_id ?? '',
       pedagogical_scenario: defaultValues?.pedagogical_scenario ?? '',
+      satisfaction_rate: defaultValues?.satisfaction_rate ?? '',
+      completion_rate: defaultValues?.completion_rate ?? '',
+      success_rate: defaultValues?.success_rate ?? '',
+      insertion_rate: defaultValues?.insertion_rate ?? '',
     } as never,
   })
 
+  function save(data: FormationFormData) {
+    const ratesChanged = RESULT_RATES.some(({ field }) => data[field] !== (defaultValues?.[field] ?? null))
+    return onSubmit({
+      ...emptyToNull(data),
+      objectives: data.objectives ? data.objectives.split('\n').filter(Boolean) : [],
+      ...(ratesChanged && { results_updated_at: toIsoDay(new Date()) }),
+    })
+  }
+
   return (
-    <form onSubmit={handleSubmit((data) => onSubmit({ ...emptyToNull(data), objectives: data.objectives ? data.objectives.split('\n').filter(Boolean) : [] }))} className="space-y-6">
+    <form onSubmit={handleSubmit(save)} className="space-y-6">
       {/* Informations générales */}
       <fieldset className="space-y-4">
         <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
@@ -210,6 +237,24 @@ export function FormationForm({ defaultValues, onSubmit, isSubmitting, onCancel 
             {...register('pedagogical_scenario')}
           />
         </div>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+          Résultats (Ind. 2 et 3)
+        </legend>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {RESULT_RATES.map(({ field, label }) => (
+            <div key={field} className="space-y-2">
+              <Label htmlFor={field}>{label}</Label>
+              <Input id={field} type="number" min={0} max={100} step={0.1} {...register(field)} />
+              {errors[field] && <p className="text-sm text-destructive">{errors[field].message}</p>}
+            </div>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Laissez vide ce que vous ne mesurez pas. Le référentiel demande de publier ces taux avec leur méthode de calcul.
+        </p>
       </fieldset>
 
       {/* Accessibilité et CPF */}

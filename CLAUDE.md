@@ -304,7 +304,7 @@ CRM SaaS multi-tenant pour organismes de formation en France, conforme Qualiopi.
 
 ## Points de vigilance
 
-- **Référentiel Qualiopi** : 33 indicateurs depuis le 1er novembre 2026 (décret n° 2026-728). Les fiches de la page Veille sont dans `quality/lib/regulatory-watch.ts` : les relire tous les trois mois et mettre à jour `REVIEWED_AT`. Les libellés de `scoring.ts` restent à comparer au guide de lecture V10.
+- **Référentiel Qualiopi** : 33 indicateurs depuis le 1er novembre 2026 (décret n° 2026-728). Les fiches de la page Veille sont dans `quality/lib/regulatory-watch.ts` : les relire tous les trois mois et mettre à jour `REVIEWED_AT`.
 
 - **Ordre des migrations** : respecter les dépendances FK (001 → 009)
 - **RLS helper functions** : doivent être `SECURITY DEFINER` + `STABLE` pour performance
@@ -611,3 +611,9 @@ tadribe/
 - [x] **Migration 045** : noms des OPCO. Non géré : en outre-mer, Akto traite les demandes de certains OPCO.
 - Envoi d'emails : seul un brouillon passe à « envoyé », un devis accepté ou une convention signée gardent leur statut.
 - Liens « mot de passe oublié » et invitation : si l'adresse demandée n'est pas autorisée dans Supabase, le lien arrive sur l'accueil. `src/lib/password-link.ts`, importé en premier dans `main.tsx`, le ramène sur `/reset-password`.
+
+### Phase 33 : Les 33 indicateurs Qualiopi (guide de lecture V10, novembre 2026)
+- [x] **Référentiel** : `quality/lib/referential.ts` contient le texte officiel, le niveau attendu et des exemples de preuves. À comparer à chaque nouvelle version du guide.
+- [x] **Calcul** (`scoring.ts`) : 25 indicateurs notés depuis le CRM. Un indicateur n'est jamais conforme par défaut : `score: null` = « à évaluer » (compte pour zéro), `toConfirm` = la note plafonne à 60 tant que l'organisme n'a pas confirmé ce que le CRM ne voit pas. `isStrict()` = un respect partiel est déjà une non-conformité majeure, donc 100 % exigés.
+- [x] **Migration 046** : `qualiopi_assessments`, une ligne par organisme et indicateur, écrite par l'administrateur et le gestionnaire. L'évaluation saisie remplace le calcul ; `status` NULL = retour au calcul. `qualiopi_evidence` (migration 007) reste inutilisée.
+- [x] Taux de résultat (ind. 2 et 3) enfin saisissables dans `FormationForm`.

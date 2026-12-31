@@ -2980,6 +2980,58 @@ export type Database = {
           },
         ]
       }
+      qualiopi_assessments: {
+        Row: {
+          assessed_at: string
+          assessed_by: string | null
+          created_at: string
+          evidence: string | null
+          id: string
+          indicator_number: number
+          organization_id: string
+          status: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessed_at?: string
+          assessed_by?: string | null
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          indicator_number: number
+          organization_id: string
+          status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          assessed_at?: string
+          assessed_by?: string | null
+          created_at?: string
+          evidence?: string | null
+          id?: string
+          indicator_number?: number
+          organization_id?: string
+          status?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qualiopi_assessments_assessed_by_fkey"
+            columns: ["assessed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qualiopi_assessments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qualiopi_evidence: {
         Row: {
           audit_type: string | null

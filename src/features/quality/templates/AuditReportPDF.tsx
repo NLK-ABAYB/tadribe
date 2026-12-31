@@ -1,10 +1,10 @@
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
 import { PDFHeader, type PDFOrgInfo } from '@/features/shared/pdf/PDFHeader'
 import { PDFFooter } from '@/features/shared/pdf/PDFFooter'
-import type { CriterionSummary, Indicator } from '../lib/scoring'
+import { STATUS_LABELS, statusOf, type CriterionSummary, type Indicator } from '../lib/scoring'
 
 const styles = StyleSheet.create({
-  page: { padding: 40, paddingBottom: 90, fontSize: 9.5, fontFamily: 'Helvetica' },
+  page: { padding: 40, paddingBottom: 130, fontSize: 9.5, fontFamily: 'Helvetica' },
   subtitle: { fontSize: 11, textAlign: 'center', marginBottom: 20, color: '#555' },
   globalScore: {
     marginBottom: 20,
@@ -60,30 +60,48 @@ const styles = StyleSheet.create({
   disclaimer: { fontSize: 8, color: '#888', marginTop: 20, fontStyle: 'italic', lineHeight: 1.4 },
 })
 
-const STATUS_LABELS = {
-  conforme: 'Conforme',
-  partiel: 'Partiel',
-  non_conforme: 'Non conforme',
-}
 const STATUS_COLORS = {
   conforme: '#16a34a',
   partiel: '#ea580c',
   non_conforme: '#dc2626',
+  a_evaluer: '#92400e',
+  non_applicable: '#666',
+  masque: '#666',
 }
 
 export interface AuditReportPDFData {
   organization: PDFOrgInfo
   generatedAt: string
   globalScore: number
+  verdict: string
   criteria: CriterionSummary[]
   topActions: Indicator[] // top 5 indicators by weighted gain
   legalMentions?: string | null
 }
 
-export function AuditReportPDF({ data }: { data: AuditReportPDFData }) {
-  const verdict =
-    data.globalScore >= 80 ? 'Prêt pour l\'audit' : data.globalScore >= 60 ? 'Audit possible avec réserves' : 'Audit non recommandé'
+function IndicatorLine({ ind }: { ind: Indicator }) {
+  return (
+    <View style={styles.indRow} wrap={false}>
+      <Text style={styles.indId}>#{ind.id}</Text>
+      <View style={styles.indTitle}>
+        <Text>{ind.title}</Text>
+        <Text style={styles.indEvidence}>
+          {ind.source === 'organisme' && ind.assessment?.evidence
+            ? `Évaluation de l'organisme : ${ind.assessment.evidence}`
+            : ind.evidence}
+        </Text>
+      </View>
+      <Text style={styles.indScore}>
+        {['a_evaluer', 'non_applicable', 'masque'].includes(ind.status) ? '' : `${ind.score}%`}
+      </Text>
+      <Text style={[styles.indBadge, { color: STATUS_COLORS[ind.status] }]}>
+        {STATUS_LABELS[ind.status]}
+      </Text>
+    </View>
+  )
+}
 
+export function AuditReportPDF({ data }: { data: AuditReportPDFData }) {
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -93,44 +111,38 @@ export function AuditReportPDF({ data }: { data: AuditReportPDFData }) {
           documentRef={`AUDIT-${new Date(data.generatedAt).toISOString().slice(0, 10)}`}
         />
         <Text style={styles.subtitle}>
-          Référentiel National Qualité — 7 critères, 33 indicateurs — préparation visite
+          Référentiel National Qualité — 7 critères, 33 indicateurs, version de novembre 2026
         </Text>
 
         <View style={styles.globalScore}>
           <Text style={styles.globalLabel}>Score global de conformité</Text>
-          <Text style={[styles.globalValue, { color: STATUS_COLORS[data.globalScore >= 80 ? 'conforme' : data.globalScore >= 40 ? 'partiel' : 'non_conforme'] }]}>
+          <Text style={[styles.globalValue, { color: STATUS_COLORS[statusOf(data.globalScore)] }]}>
             {data.globalScore}%
           </Text>
-          <Text style={styles.globalVerdict}>{verdict}</Text>
+          <Text style={styles.globalVerdict}>{data.verdict}</Text>
         </View>
 
         {data.criteria.map((crit) => (
-          <View key={crit.criterion} style={styles.criterionBlock} wrap={false}>
-            <View style={styles.criterionHeader}>
-              <Text style={styles.criterionTitle}>
-                Critère {crit.criterion} — {crit.title}
-              </Text>
-              <Text
-                style={[
-                  styles.criterionScore,
-                  { color: STATUS_COLORS[crit.score >= 80 ? 'conforme' : crit.score >= 40 ? 'partiel' : 'non_conforme'] },
-                ]}
-              >
-                {crit.score}%
-              </Text>
-            </View>
-            {crit.indicators.map((ind) => (
-              <View key={ind.id} style={styles.indRow}>
-                <Text style={styles.indId}>#{ind.id}</Text>
-                <View style={styles.indTitle}>
-                  <Text>{ind.title}</Text>
-                  <Text style={styles.indEvidence}>{ind.evidence}</Text>
-                </View>
-                <Text style={styles.indScore}>{ind.score}%</Text>
-                <Text style={[styles.indBadge, { color: STATUS_COLORS[ind.status] }]}>
-                  {STATUS_LABELS[ind.status]}
+          <View key={crit.criterion} style={styles.criterionBlock}>
+            {/* Le titre ne doit pas rester seul en bas de page. */}
+            <View wrap={false}>
+              <View style={styles.criterionHeader}>
+                <Text style={styles.criterionTitle}>
+                  Critère {crit.criterion} — {crit.title}
+                </Text>
+                <Text
+                  style={[
+                    styles.criterionScore,
+                    { color: STATUS_COLORS[crit.score === null ? 'non_applicable' : statusOf(crit.score)] },
+                  ]}
+                >
+                  {crit.score === null ? '' : `${crit.score}%`}
                 </Text>
               </View>
+              <IndicatorLine ind={crit.indicators[0]} />
+            </View>
+            {crit.indicators.slice(1).map((ind) => (
+              <IndicatorLine key={ind.id} ind={ind} />
             ))}
           </View>
         ))}
@@ -153,8 +165,7 @@ export function AuditReportPDF({ data }: { data: AuditReportPDFData }) {
 
         <Text style={styles.disclaimer}>
           Rapport généré le {new Date(data.generatedAt).toLocaleDateString('fr-FR')} à partir d'un instantané
-          des données CRM (formations, formateurs, inscriptions, émargements, évaluations, réclamations, actions
-          d'amélioration). Ce document est un outil de préparation ; l'audit officiel Qualiopi reste conduit par
+          des données CRM et des évaluations saisies par l'organisme. Ce document est un outil de préparation ; l'audit officiel Qualiopi reste conduit par
           un organisme certificateur accrédité COFRAC selon le Référentiel National Qualité.
         </Text>
 

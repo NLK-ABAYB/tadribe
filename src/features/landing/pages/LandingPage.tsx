@@ -30,12 +30,13 @@ const STEPS = [
 const INDICATORS = [
   { number: 1, label: 'Information du public' },
   { number: 2, label: 'Résultats' },
-  { number: 6, label: 'Conception' },
+  { number: 4, label: 'Analyse du besoin' },
+  { number: 6, label: 'Contenus et modalités' },
   { number: 8, label: 'Positionnement' },
   { number: 9, label: 'Conditions de déroulement' },
-  { number: 12, label: 'Engagement et assiduité' },
+  { number: 12, label: 'Engagement et abandons' },
   { number: 21, label: 'Compétences des formateurs' },
-  { number: 26, label: 'Accueil du handicap' },
+  { number: 26, label: 'Réseau handicap' },
   { number: 30, label: 'Recueil des appréciations' },
   { number: 31, label: 'Réclamations' },
   { number: 32, label: 'Amélioration continue' },
@@ -143,8 +144,8 @@ export function LandingPage() {
                 Avant l’auditeur, c’est vous qui voyez ce qui manque
               </h2>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-primary-foreground/85">
-                Tadribe suit 20 indicateurs du référentiel Qualiopi à partir de vos données réelles, répartis sur les
-                7 critères. Pour chacun, vous savez où vous en êtes et quoi faire ensuite.
+                Les 33 indicateurs du référentiel Qualiopi de novembre 2026 sont dans votre tableau de bord. La plupart se
+                calculent à partir de vos données, les autres vous rappellent les preuves à réunir. Pour chacun, vous savez où vous en êtes et quoi faire ensuite.
               </p>
             </div>
             <ul className="grid gap-x-8 sm:grid-cols-2">

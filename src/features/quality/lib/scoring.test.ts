@@ -1,195 +1,228 @@
 import { describe, it, expect } from 'vitest'
 import {
+  auditVerdict,
+  canBeExcluded,
   computeIndicators,
-  groupByCriterion,
+  counted,
   globalScore,
+  groupByCriterion,
   simulateToTarget,
   statusOf,
-  CRITERION_TITLES,
+  topActions,
+  type Assessment,
   type ScoringInput,
 } from './scoring'
+import { isStrict, REFERENTIAL } from './referential'
 
-function emptyInput(overrides: Partial<ScoringInput> = {}): ScoringInput {
+const none = { total: 0, used: 0 }
+
+function input(overrides: Partial<ScoringInput> = {}): ScoringInput {
   return {
     formations: [],
     trainers: [],
     enrollments: [],
     evaluations: [],
-    attendancesCount: 0,
-    enrollmentsWithAttendance: 0,
-    disabilityConsentCount: 0,
-    disabilityCount: 0,
-    complaintsResolvedCount: 0,
-    complaintsCount: 0,
-    improvementActionsCount: 0,
-    recentWatch: { legale: 0, metiers: 0, pedagogique: 0, technologique: 0 },
-    activeSubcontractors: 0,
-    subcontractorsInOrder: 0,
+    analysedEnrollments: new Set(),
+    attendedEnrollments: new Set(),
+    absencesCount: 0,
+    absencesHandled: 0,
     adaptationsNeeded: 0,
     adaptationsDone: 0,
     certifyingFormations: 0,
     alignedFormations: 0,
-    activeFormations: 0,
-    formationsWithResources: 0,
+    formationsWithResources: new Set(),
     finishedEnrollments: 0,
     assessedEnrollments: 0,
+    sessions: { total: 0, withPlace: 0, withTrainer: 0, remote: 0 },
+    apprenticesCount: 0,
+    trainersValidated: new Set(),
+    referents: { handicap: false, mobilite: false },
+    disabilityCount: 0,
+    disabilityConsentCount: 0,
+    hasFunding: false,
+    complaintsCount: 0,
+    complaintsResolvedCount: 0,
+    improvementActionsCount: 0,
+    recentReviewsCount: 0,
+    recentWatch: { legale: none, metiers: none, pedagogique: none, technologique: none },
+    activeSubcontractors: 0,
+    subcontractorsInOrder: 0,
     team: { members: 0, trained: 0 },
     ...overrides,
   }
 }
 
-describe('statusOf', () => {
-  it('maps 0 → non_conforme, 40-79 → partiel, 80+ → conforme', () => {
-    expect(statusOf(0)).toBe('non_conforme')
-    expect(statusOf(39)).toBe('non_conforme')
-    expect(statusOf(40)).toBe('partiel')
-    expect(statusOf(79)).toBe('partiel')
-    expect(statusOf(80)).toBe('conforme')
-    expect(statusOf(100)).toBe('conforme')
+const formation = (overrides: Partial<ScoringInput['formations'][number]> = {}): ScoringInput['formations'][number] => ({
+  id: 'f1',
+  is_active: true,
+  category: 'af',
+  certification_id: null,
+  objectives: ['Comprendre X'],
+  prerequisites: 'Aucun',
+  duration_hours: 21,
+  duration_days: 3,
+  modality: 'presentiel',
+  access_delay: '15 jours',
+  price_ht: 900,
+  teaching_methods: 'Ateliers',
+  assessment_methods: 'Quiz',
+  accessibility: 'Locaux accessibles',
+  program_content: [{ title: 'Module 1' }],
+  satisfaction_rate: null,
+  success_rate: null,
+  completion_rate: null,
+  insertion_rate: null,
+  ...overrides,
+})
+
+const enrollment = (id: string, overrides: Partial<ScoringInput['enrollments'][number]> = {}): ScoringInput['enrollments'][number] => ({
+  id,
+  status: 'termine',
+  company_id: null,
+  positioning_done: true,
+  convocation_sent: true,
+  welcome_booklet_sent: true,
+  rules_acknowledged: true,
+  dropout_reason: null,
+  ...overrides,
+})
+
+const NOW = new Date(2026, 11, 31)
+const assess = (indicator_number: number, status: string | null, assessed_at = '2026-12-01'): Assessment => ({
+  indicator_number,
+  status,
+  evidence: 'Classeur qualité',
+  assessed_at,
+})
+const get = (id: number, overrides: Partial<ScoringInput> = {}, assessments: Assessment[] = []) =>
+  computeIndicators(input(overrides), assessments, NOW).find((i) => i.id === id)!
+
+describe('référentiel', () => {
+  it('contient les 33 indicateurs, dans l’ordre, sur 7 critères', () => {
+    expect(REFERENTIAL.map((r) => r.id)).toEqual(Array.from({ length: 33 }, (_, i) => i + 1))
+    expect(new Set(REFERENTIAL.map((r) => r.criterion)).size).toBe(7)
+  })
+
+  it('distingue les indicateurs sans non-conformité mineure possible', () => {
+    expect(isStrict(4)).toBe(true)
+    expect(isStrict(12)).toBe(false)
+    expect(REFERENTIAL.filter((r) => isStrict(r.id))).toHaveLength(17)
   })
 })
 
 describe('computeIndicators', () => {
-  it('leaves the team indicator out when the reader cannot see every training', () => {
-    expect(computeIndicators(emptyInput({ team: null })).some((i) => i.id === 22)).toBe(false)
+  it('ne déclare aucun indicateur conforme quand le CRM est vide', () => {
+    const indicators = computeIndicators(input(), [], NOW)
+    expect(indicators).toHaveLength(33)
+    expect(indicators.filter((i) => i.status === 'conforme')).toEqual([])
+    expect(globalScore(indicators)).toBe(0)
   })
 
-  it('returns 20 indicators mapped to 7 RNQ criteria', () => {
-    const inds = computeIndicators(emptyInput())
-    expect(inds).toHaveLength(20)
-    const criteriaCovered = new Set(inds.map((i) => i.criterion))
-    expect([...criteriaCovered].sort()).toEqual([1, 2, 3, 4, 5, 6, 7])
+  it('demande 100 % aux indicateurs où un respect partiel est une non-conformité majeure', () => {
+    expect(statusOf(90)).toBe('conforme')
+    expect(statusOf(90, true)).toBe('partiel')
+    const enrollments = [enrollment('a'), enrollment('b'), enrollment('c'), enrollment('d'), enrollment('e')]
+    const analysedEnrollments = new Set(['a', 'b', 'c', 'd'])
+    expect(get(4, { enrollments, analysedEnrollments })).toMatchObject({ score: 80, status: 'partiel' })
+    expect(get(4, { enrollments, analysedEnrollments: new Set(['a', 'b', 'c', 'd', 'e']) }).status).toBe('conforme')
   })
 
-  it('gives 100% to ind.26 when no disabled beneficiary is recorded (vacuous truth)', () => {
-    const inds = computeIndicators(emptyInput())
-    const ind26 = inds.find((i) => i.id === 26)
-    expect(ind26?.score).toBe(100)
-    expect(ind26?.status).toBe('conforme')
+  it('réserve les indicateurs apprentissage et certification aux organismes concernés', () => {
+    const plain = { formations: [formation()] }
+    for (const id of [3, 7, 13, 14, 15, 16, 20, 29, 33]) expect(get(id, plain).status).toBe('non_applicable')
+    const cfa = { formations: [formation({ category: 'cfa' })] }
+    for (const id of [13, 14, 15, 20, 29, 33]) expect(get(id, cfa).status).toBe('a_evaluer')
+    expect(get(16, { formations: [formation({ certification_id: 'c1' })] }).status).toBe('a_evaluer')
   })
 
-  it('counts pedagogical and technological watch together for ind.25', () => {
-    const inds = computeIndicators(
-      emptyInput({ recentWatch: { legale: 0, metiers: 0, pedagogique: 0, technologique: 1 } }),
-    )
-    expect(inds.find((i) => i.id === 25)?.status).toBe('conforme')
-    expect(inds.find((i) => i.id === 23)?.status).toBe('non_conforme')
+  it('cite les informations absentes des fiches formation', () => {
+    expect(get(1, { formations: [formation()] }).status).toBe('conforme')
+    const incomplete = get(1, { formations: [formation({ access_delay: null })] })
+    expect(incomplete.status).toBe('partiel')
+    expect(incomplete.evidence).toContain('délai d’accès')
   })
 
-  it('scores ind.27 on active subcontractors only', () => {
-    const score = (activeSubcontractors: number, subcontractorsInOrder: number) =>
-      computeIndicators(emptyInput({ activeSubcontractors, subcontractorsInOrder })).find((i) => i.id === 27)?.score
-    expect(score(0, 0)).toBe(100)
-    expect(score(4, 1)).toBe(25)
+  it('reste partiel tant que la part invisible pour le CRM n’est pas confirmée', () => {
+    const overrides = { referents: { handicap: true, mobilite: false } }
+    expect(get(26, overrides)).toMatchObject({ status: 'partiel', score: 60 })
+    expect(get(26, overrides, [assess(26, 'conforme')])).toMatchObject({ status: 'conforme', score: 100, source: 'organisme' })
   })
 
-  it('gives 0% to ind.1 when there are no formations at all', () => {
-    const inds = computeIndicators(emptyInput())
-    const ind1 = inds.find((i) => i.id === 1)
-    expect(ind1?.score).toBe(0)
-    expect(ind1?.status).toBe('non_conforme')
+  it('n’applique l’indicateur 12 qu’aux formations de plus de 2 jours', () => {
+    expect(get(12, { formations: [formation({ duration_days: 2, duration_hours: 14 })] }).status).toBe('non_applicable')
+    expect(get(12, { formations: [formation({ duration_days: null, duration_hours: 21 })] }).status).toBe('a_evaluer')
   })
 
-  it('counts a formation as complete only if objectives, target_audience and duration_hours are all set', () => {
-    const complete = computeIndicators(
-      emptyInput({
-        formations: [
-          {
-            id: 'a',
-            objectives: ['Comprendre X'],
-            target_audience: 'Développeurs',
-            duration_hours: 14,
-            prerequisites: null,
-            satisfaction_rate: null,
-          },
-        ],
-      }),
-    ).find((i) => i.id === 1)
-    expect(complete?.score).toBe(100)
-
-    const missingAudience = computeIndicators(
-      emptyInput({
-        formations: [
-          {
-            id: 'a',
-            objectives: ['Comprendre X'],
-            target_audience: null,
-            duration_hours: 14,
-            prerequisites: null,
-            satisfaction_rate: null,
-          },
-        ],
-      }),
-    ).find((i) => i.id === 1)
-    expect(missingAudience?.score).toBe(0)
+  it('attend une veille exploitée, pas seulement collectée', () => {
+    const legale = { ...none, total: 2 }
+    const recentWatch = { legale, metiers: legale, pedagogique: none, technologique: { total: 1, used: 1 } }
+    expect(get(24, { recentWatch }).status).toBe('partiel')
+    expect(get(25, { recentWatch }).status).toBe('conforme')
   })
 
-  it('weights ind.12 (émargement) higher than ind.32 (amélioration continue)', () => {
-    const inds = computeIndicators(emptyInput())
-    const ind12 = inds.find((i) => i.id === 12)
-    const ind32 = inds.find((i) => i.id === 32)
-    expect(ind12!.weight).toBeGreaterThan(ind32!.weight)
+  it('signale un formateur externe sans contrat de sous-traitance enregistré', () => {
+    expect(get(27).status).toBe('non_applicable')
+    expect(get(27, { trainers: [{ id: 't', is_active: true, is_internal: false }] }).status).toBe('a_evaluer')
+    expect(get(27, { activeSubcontractors: 4, subcontractorsInOrder: 1 }).score).toBe(25)
+  })
+
+  it('attend une enquête par partie prenante', () => {
+    const evaluations: ScoringInput['evaluations'] = [{ id: 'e', eval_type: 'satisfaction_chaud', is_active: true }]
+    const indicator = get(30, { evaluations, hasFunding: true, enrollments: [enrollment('a', { company_id: 'c' })] })
+    expect(indicator.score).toBe(33)
+    expect(indicator.evidence).toContain('entreprises et des financeurs')
+  })
+
+  it('cache l’indicateur 22 à qui ne voit pas toute l’équipe, sans fausser le score', () => {
+    const indicators = computeIndicators(input({ team: null }), [], NOW)
+    expect(indicators.find((i) => i.id === 22)?.status).toBe('masque')
+    expect(counted(indicators).some((i) => i.id === 22)).toBe(false)
+  })
+
+  it('revient au calcul automatique quand l’évaluation est retirée, et signale celles de plus d’un an', () => {
+    expect(get(28, {}, [assess(28, null)])).toMatchObject({ status: 'a_evaluer', source: 'crm', outdated: false })
+    expect(get(28, {}, [assess(28, 'conforme', '2025-06-01')]).outdated).toBe(true)
+    expect(get(28, {}, [assess(28, 'conforme')]).outdated).toBe(false)
+  })
+
+  it('ne laisse pas écarter un indicateur commun', () => {
+    expect(canBeExcluded(REFERENTIAL[3])).toBe(false)
+    expect(canBeExcluded(REFERENTIAL[27])).toBe(true)
   })
 })
 
-describe('groupByCriterion', () => {
-  it('groups the indicators under their RNQ criterion with a weighted score', () => {
-    const inds = computeIndicators(emptyInput())
-    const groups = groupByCriterion(inds)
+describe('score, verdict et simulateur', () => {
+  const allConform = () =>
+    computeIndicators(input(), REFERENTIAL.map((r) => assess(r.id, 'conforme')), NOW)
 
+  it('exclut les indicateurs non concernés du score', () => {
+    const assessments = REFERENTIAL.map((r) => assess(r.id, r.scope === 'cfa' ? 'non_applicable' : 'conforme'))
+    const indicators = computeIndicators(input(), assessments, NOW)
+    expect(globalScore(indicators)).toBe(100)
+    expect(counted(indicators)).toHaveLength(28)
+  })
+
+  it('ne dit prêt que si aucune non-conformité majeure ne reste', () => {
+    expect(auditVerdict(allConform())).toBe('Prêt pour l’audit')
+    const replace = (id: number, status: string) =>
+      computeIndicators(input(), REFERENTIAL.map((r) => assess(r.id, r.id === id ? status : 'conforme')), NOW)
+    expect(auditVerdict(replace(12, 'partiel'))).toBe('Prêt, avec des points à compléter')
+    expect(auditVerdict(replace(4, 'partiel'))).toBe('Pas encore prêt')
+    expect(auditVerdict(replace(12, 'non_conforme'))).toBe('Pas encore prêt')
+  })
+
+  it('regroupe par critère, sans score pour un critère non concerné', () => {
+    const groups = groupByCriterion(computeIndicators(input(), [], NOW))
     expect(groups.map((g) => g.criterion)).toEqual([1, 2, 3, 4, 5, 6, 7])
-    for (const g of groups) {
-      expect(g.title).toBe(CRITERION_TITLES[g.criterion])
-      expect(g.indicators.every((i) => i.criterion === g.criterion)).toBe(true)
-      expect(g.score).toBeGreaterThanOrEqual(0)
-      expect(g.score).toBeLessThanOrEqual(100)
-    }
-  })
-})
-
-describe('globalScore + simulateToTarget', () => {
-  it('returns 0 when every indicator is at 0', () => {
-    const inds = computeIndicators(emptyInput())
-    // With empty DB we still get 100 on ind.26 (vacuous handicap) and ind.6 (any formation → 100) → not 0
-    // Build a hard-zero dataset by explicitly zeroing the vacuous indicators:
-    const forced = inds.map((i) => ({ ...i, score: 0 }))
-    expect(globalScore(forced)).toBe(0)
+    expect(groups.flatMap((g) => g.indicators)).toHaveLength(33)
   })
 
-  it('returns 100 when every indicator is at 100', () => {
-    const inds = computeIndicators(emptyInput()).map((i) => ({ ...i, score: 100 }))
-    expect(globalScore(inds)).toBe(100)
-  })
-
-  it('simulator returns an empty list when the target is already reached', () => {
-    const inds = computeIndicators(emptyInput()).map((i) => ({ ...i, score: 100 }))
-    expect(simulateToTarget(inds, 95)).toEqual([])
-  })
-
-  it('simulator steps are sorted by greatest weighted gain first', () => {
-    const inds = computeIndicators(emptyInput())
-    const steps = simulateToTarget(inds, 95)
-    for (let i = 1; i < steps.length; i++) {
-      expect(steps[i - 1].gainPoints).toBeGreaterThanOrEqual(steps[i].gainPoints)
-    }
-  })
-
-  it('simulator cumulative score strictly increases step by step', () => {
-    const inds = computeIndicators(emptyInput())
-    const steps = simulateToTarget(inds, 95)
-    for (let i = 1; i < steps.length; i++) {
-      expect(steps[i].cumulative).toBeGreaterThanOrEqual(steps[i - 1].cumulative)
-    }
-  })
-
-  it('simulator stops as soon as cumulative reaches target', () => {
-    const inds = computeIndicators(emptyInput())
-    const steps = simulateToTarget(inds, 50)
-    if (steps.length > 0) {
-      expect(steps[steps.length - 1].cumulative).toBeGreaterThanOrEqual(50)
-      if (steps.length >= 2) {
-        expect(steps[steps.length - 2].cumulative).toBeLessThan(50)
-      }
-    }
+  it('propose les gains les plus forts d’abord et s’arrête à l’objectif', () => {
+    const indicators = computeIndicators(input(), [], NOW)
+    const steps = simulateToTarget(indicators, 50)
+    steps.slice(1).forEach((step, i) => expect(steps[i].gainPoints).toBeGreaterThanOrEqual(step.gainPoints))
+    expect(steps.at(-1)!.cumulative).toBeGreaterThanOrEqual(50)
+    expect(simulateToTarget(allConform(), 95)).toEqual([])
+    expect(topActions(indicators).every((i) => i.strict)).toBe(true)
   })
 })

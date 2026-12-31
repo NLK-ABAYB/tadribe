@@ -19,6 +19,7 @@ const OP_VARIANT: Record<AuditOperation, 'default' | 'success' | 'warning' | 'de
 }
 
 const TABLE_LABELS: Record<string, string> = {
+  qualiopi_assessments: 'Auto-évaluation Qualiopi',
   enrollments: 'Inscriptions',
   attendances: 'Émargements',
   invoices: 'Factures',
