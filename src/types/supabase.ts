@@ -128,6 +128,78 @@ export type Database = {
           },
         ]
       }
+      alert_emails: {
+        Row: {
+          alerts: Json
+          created_at: string
+          error: string | null
+          id: string
+          profile_id: string
+          sent_for: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          alerts: Json
+          created_at?: string
+          error?: string | null
+          id?: string
+          profile_id: string
+          sent_for: string
+          status?: string
+        }
+        Update: {
+          alerts?: Json
+          created_at?: string
+          error?: string | null
+          id?: string
+          profile_id?: string
+          sent_for?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_emails_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      alert_preferences: {
+        Row: {
+          days: Json
+          email_frequency: string
+          muted: string[]
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          days?: Json
+          email_frequency?: string
+          muted?: string[]
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          days?: Json
+          email_frequency?: string
+          muted?: string[]
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       apprentice_visits: {
         Row: {
           apprentice_present: boolean | null
@@ -4950,6 +5022,15 @@ export type Database = {
       apprenant_session_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      my_alerts: {
+        Args: never
+        Returns: {
+          count: number
+          days: number | null
+          kind: string
+          target: string | null
+        }[]
       }
       bootstrap_organization: {
         Args: {

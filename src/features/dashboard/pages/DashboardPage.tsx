@@ -6,9 +6,10 @@ import { Card } from '@/components/ui/card'
 import { PeopleGroup } from '@/components/brand/People'
 import { cn } from '@/lib/utils'
 import { SESSION_STATUSES } from '@/lib/constants'
+import { useAlerts } from '@/features/alerts/use-alerts'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { useSessions } from '@/features/sessions/hooks/use-sessions'
-import { useDashboardStats, type DashboardAlert, type DashboardStats } from '../hooks/use-dashboard-stats'
+import { useDashboardStats, type DashboardStats } from '../hooks/use-dashboard-stats'
 import { selectUpcomingSessions } from '../lib/upcoming-sessions'
 
 function formatEuros(value: number): string {
@@ -52,7 +53,7 @@ export function DashboardPage() {
         <>
           <div className="grid items-start gap-6 lg:grid-cols-3">
             <UpcomingSessions className={role.isStaff ? 'lg:col-span-2' : 'lg:col-span-3'} />
-            {role.isStaff && <TodoList alerts={stats.alertes} />}
+            {role.isStaff && <TodoList />}
           </div>
           {role.isStaff && (
             <>
@@ -138,11 +139,21 @@ function UpcomingSessions({ className }: { className?: string }) {
   )
 }
 
-function TodoList({ alerts }: { alerts: DashboardAlert[] }) {
+function TodoList() {
+  const { data: alerts, isError } = useAlerts()
   return (
     <Card>
-      <h2 className="px-6 pt-5 text-lg font-semibold">À traiter</h2>
-      {alerts.length === 0 ? (
+      <div className="flex items-center justify-between px-6 pt-5">
+        <h2 className="text-lg font-semibold">À traiter</h2>
+        <Link to="/dashboard/alertes" className="text-sm font-semibold text-primary hover:underline">
+          Régler
+        </Link>
+      </div>
+      {isError ? (
+        <p className="px-6 pb-6 pt-3 text-destructive">Les alertes n’ont pas pu être lues.</p>
+      ) : !alerts ? (
+        <div className="mx-6 mb-6 mt-3 h-24 animate-pulse rounded-lg bg-muted" />
+      ) : alerts.length === 0 ? (
         <p className="flex items-center gap-2 px-6 pb-6 pt-3 text-muted-foreground">
           <Check className="h-4 w-4 shrink-0 text-primary" />
           Rien en attente.

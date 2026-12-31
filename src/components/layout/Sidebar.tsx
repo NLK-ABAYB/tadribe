@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import {
+  Bell,
   LayoutDashboard,
   Building2,
   Users,
@@ -145,6 +146,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
       title: 'Paramètres',
       items: [
         { label: 'Paramètres', href: '/dashboard/parametres', icon: Settings },
+        { label: 'Mes alertes', href: '/dashboard/alertes', icon: Bell },
         { label: 'Templates email', href: '/dashboard/parametres/emails', icon: Mail },
       ],
     },

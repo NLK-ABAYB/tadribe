@@ -9,12 +9,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useDashboardStats } from '@/features/dashboard/hooks/use-dashboard-stats'
+import { useAlerts } from '@/features/alerts/use-alerts'
 
 /** Shows what needs attention now; an entry goes away once it is dealt with. */
 export function NotificationBell() {
-  const { data } = useDashboardStats()
-  const alerts = data?.alertes ?? []
+  const { data, isError } = useAlerts()
+  const alerts = data ?? []
 
   return (
     <DropdownMenu>
@@ -37,7 +37,7 @@ export function NotificationBell() {
         <DropdownMenuLabel>À traiter</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {alerts.length === 0 ? (
-          <p className="px-2 py-3 text-sm text-muted-foreground">Rien en attente.</p>
+          <p className="px-2 py-3 text-sm text-muted-foreground">{isError ? 'Les alertes n’ont pas pu être lues.' : 'Rien en attente.'}</p>
         ) : (
           alerts.map((alert) => (
             <DropdownMenuItem key={alert.label} asChild>
@@ -45,6 +45,12 @@ export function NotificationBell() {
             </DropdownMenuItem>
           ))
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/dashboard/alertes" className="text-muted-foreground">
+            Régler mes alertes
+          </Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -114,7 +114,7 @@ export function ExamsCard({ enrollmentId }: { enrollmentId: string }) {
         ) : (
           editing !== 'new' && (
             <p className="text-sm text-muted-foreground">
-              Aucun examen prévu. Une alerte vous prévient 14 jours avant la date limite d’inscription.
+              Aucun examen prévu. Une alerte vous prévient avant la date limite d’inscription.
             </p>
           )
         )}

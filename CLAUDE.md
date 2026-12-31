@@ -541,7 +541,7 @@ tadribe/
 - [x] **Registres qualité** : `/dashboard/reclamations` (ind. 31) et `/dashboard/ameliorations` (ind. 32), liés entre eux. Références `REC-AAAA-NNN` / `AME-AAAA-NNN` uniques par organisme. Logique pure dans `src/features/quality/lib/registers.ts`.
 - [x] **Satisfaction (ind. 30)** : migration 033. Questions préremplies par trigger, enquête à chaud créée quand une session passe à `terminee`, page publique anonyme `/satisfaction/:token` (nombre de réponses limité au nombre d'inscrits). Les notes se calculent depuis `answers` (`src/features/evaluations/lib/survey.ts`), toujours ramenées sur 5 ; ne pas se fier à `score`.
 - [x] **Planning** `/dashboard/planning`, **lieux** `/dashboard/lieux`, **historique des échanges** sur la fiche entreprise.
-- [x] **Profil** (CRM et portails), **`/reset-password`**, **cloche** (`NotificationBell`, mêmes alertes que « À traiter » : pas de table ni d'état lu/non lu).
+- [x] **Profil** (CRM et portails), **`/reset-password`**, **cloche** (`NotificationBell`, mêmes alertes que « À traiter » : pas d'état lu/non lu, voir phase 41).
 - [x] **Avoirs** : montants stockés en positif. Utiliser `amountDue()` et `signed()` (`invoicing/lib/calculations.ts`) pour tout total.
 - [x] **Migration 032** : dans une fonction SECURITY DEFINER, écrire `IF (condition) IS NOT TRUE THEN RAISE`. Avec `<>` ou `NOT`, un visiteur anonyme donne NULL et passe. Ajouter `REVOKE ... FROM PUBLIC, anon` si la fonction n'est pas publique.
 - [x] **Migration 034** : trigger `protect_profile_privileges`. Rôle, organisme et rattachements d'un profil ne sont pas modifiables par son titulaire.
@@ -661,3 +661,9 @@ tadribe/
 - [x] **Signature Docusign** : type `contrat`, seulement si le contrat prévoit une signature à distance (délai de 14 jours et formulaire de rétractation dans le PDF). `withdrawal.ts` est dans `request-signature/`, partagé avec l'application.
 - [x] **PDF** : avec react-pdf, tout style qui a `lineHeight` doit aussi avoir `fontSize`, sinon l'interligne est calculé sur 18 points.
 - Facture d'un particulier (`beneficiary_id` sans `company_id`) : l'indemnité de 40 € n'y figure pas.
+
+### Phase 41 : Alertes réglables et résumé par email
+- [x] **Migration 056** : `my_alerts()` compte tout ce qui attend, avec les droits de la personne connectée (SECURITY INVOKER). La cloche, l'accueil et l'email l'utilisent : ne pas recalculer une alerte côté navigateur. Textes, liens et délais par défaut dans `supabase/functions/alert-digest/alerts.ts`. Une nouvelle alerte s'ajoute aux deux endroits (`alerts.test.ts` compare la migration : l'adapter si une migration suivante remplace la fonction).
+- [x] **Réglages** `/dashboard/alertes`, propres à chaque membre de l'équipe : `alert_preferences` (alertes masquées, jours avant, fréquence des emails, « jamais » par défaut). Un signalement ne peut pas être masqué.
+- [x] **Email** : `prepare_alert_emails()` (pg_cron, 5 h 11 UTC les jours ouvrés) prend l'identité de chaque destinataire pour que RLS s'applique, écrit dans `alert_emails`, puis la fonction `alert-digest` envoie (5 h 16). Lundi : tout ; autres jours : seulement s'il y a du nouveau. L'email ne contient que des nombres, aucun nom.
+- [x] Nouvelles alertes : BPF à déclarer (60 jours avant le 31 mai, jusqu'au 30 juin), fin de la certification Qualiopi, devis et contrats de sous-traitance qui se terminent.

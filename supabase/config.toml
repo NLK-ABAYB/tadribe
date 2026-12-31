@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.enrollment-welcome]
 verify_jwt = false
+
+[functions.alert-digest]
+verify_jwt = false

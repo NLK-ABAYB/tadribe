@@ -128,6 +128,7 @@ const BPFListPage = lazyNamed(() => import('@/features/bpf/pages/BPFListPage'), 
 const BPFDetailPage = lazyNamed(() => import('@/features/bpf/pages/BPFDetailPage'), 'BPFDetailPage')
 
 // Email templates
+const AlertSettingsPage = lazyNamed(() => import('@/features/alerts/AlertSettingsPage'), 'AlertSettingsPage')
 const EmailTemplatesPage = lazyNamed(() => import('@/features/email/pages/EmailTemplatesPage'), 'EmailTemplatesPage')
 
 // Comptabilité (FEC)
@@ -302,6 +303,7 @@ export const router = createBrowserRouter([
 
       // Paramètres
       { path: 'profil', element: <ProfilePage /> },
+      { path: 'alertes', element: <AlertSettingsPage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'parametres/emails', element: <EmailTemplatesPage /> },
 
