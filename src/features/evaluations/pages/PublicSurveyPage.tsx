@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { supabase } from '@/lib/supabase'
 import type { Json } from '@/types/supabase'
 import { SurveyForm } from '../components/SurveyForm'
@@ -94,6 +95,7 @@ export function PublicSurveyPage() {
             </Card>
           </>
         )}
+        <LegalLinks />
       </div>
     </main>
   )

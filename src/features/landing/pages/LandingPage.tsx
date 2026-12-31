@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { Check, ChevronDown, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand/BrandMark'
@@ -206,6 +207,7 @@ export function LandingPage() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground sm:px-8">
         <p>© {new Date().getFullYear()} Tadribe, le CRM des organismes de formation</p>
+        <LegalLinks />
         <Link to="/login" className="hover:text-foreground">Connexion</Link>
       </footer>
     </div>

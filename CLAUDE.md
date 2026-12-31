@@ -679,3 +679,9 @@ tadribe/
 - [x] **Fonction `survey-send`** : envoi par l'équipe ou par `pg_cron` (4 passages de 50 entre 4 h 05 et 4 h 50 UTC, avant les alertes), secret partagé avec `enrollment-welcome`. L'envoi est noté avant le départ de l'email et annulé en cas d'échec. Arrêt après trois échecs ; la limite d'envoi de Resend n'est pas comptée comme un échec.
 - [x] **Anonymat** : ne jamais relier une invitation à une réponse, ni suivre l'ouverture ou le clic. La relance (une seule, après 7 jours) part donc à tous les invités.
 - [x] **Règles** : un questionnaire de plus de 14 jours ne part pas seul. Une adresse par entreprise (contact formation, autre contact, puis entreprise). Les financeurs restent à la main, faute d'adresse fiable.
+
+### Phase 44 : Pages légales
+- [x] **`src/features/legal/`** : `/mentions-legales`, `/confidentialite`, `/sous-traitance` (article 28 du RGPD). Tant que `PUBLISHER` est `null` dans `publisher.ts`, les pages répondent « introuvable » et `LegalLinks` n'affiche rien.
+- [x] **À tenir à jour** : ces pages décrivent ce que fait le code. Tout nouveau prestataire s'ajoute à `PROCESSORS`, tout changement du suivi des emails ou de l'IA se répercute dans le texte et dans `UPDATED_ON`. Garanties de Docusign à vérifier avant son passage en production.
+- **Suivi des emails** : la recommandation de la CNIL du 12 mars 2026 demande le consentement pour mesurer l'ouverture par personne. `email-track` le fait encore pour les documents et les convocations.
+- Inscription : l'organisme et le SIRET ne sont demandés qu'à l'étape `/onboarding`.

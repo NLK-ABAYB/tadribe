@@ -4,6 +4,7 @@ import { Loader2, CheckCircle2, Clock, ChevronLeft } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { SignatureCanvas } from '../components/SignatureCanvas'
@@ -201,6 +202,7 @@ function PublicShell({ children, title }: { children: React.ReactNode; title?: s
         <p className="text-center text-xs text-muted-foreground">
           Émargement électronique Qualiopi — Indicateur 12
         </p>
+        <LegalLinks className="justify-center text-xs" />
       </div>
     </div>
   )

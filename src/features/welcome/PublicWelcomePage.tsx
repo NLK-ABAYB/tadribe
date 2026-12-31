@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { formatDay } from '@/lib/dates'
 import { addressLine, saveBlob } from './address'
 import { scheduleLines } from './schedule'
@@ -43,6 +44,7 @@ export function PublicWelcomePage() {
             <ContactCard welcome={welcome} />
           </>
         )}
+        <LegalLinks />
       </div>
     </main>
   )

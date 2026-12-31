@@ -139,6 +139,9 @@ const AccountingPage = lazyNamed(() => import('@/features/accounting/pages/Accou
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
 // 404
+const LegalNoticePage = lazyNamed(() => import('@/features/legal/LegalPages'), 'LegalNoticePage')
+const PrivacyPage = lazyNamed(() => import('@/features/legal/LegalPages'), 'PrivacyPage')
+const DataProcessingPage = lazyNamed(() => import('@/features/legal/LegalPages'), 'DataProcessingPage')
 const NotFoundPage = lazyNamed(() => import('@/components/shared/NotFoundPage'), 'NotFoundPage')
 
 // Portail Apprenant
@@ -182,6 +185,10 @@ export const router = createBrowserRouter([
   { path: '/register', element: publicElement(RegisterPage) },
   { path: '/forgot-password', element: publicElement(ForgotPasswordPage) },
   { path: '/reset-password', element: publicElement(ResetPasswordPage) },
+
+  { path: '/mentions-legales', element: publicElement(LegalNoticePage) },
+  { path: '/confidentialite', element: publicElement(PrivacyPage) },
+  { path: '/sous-traitance', element: publicElement(DataProcessingPage) },
 
   // Public verifier for document seals (no auth required — designed for auditors)
   { path: '/verifier/:token', element: publicElement(VerifySealPage) },

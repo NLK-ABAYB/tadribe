@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark } from '@/components/brand/BrandMark'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
 import { signOut } from '@/lib/hooks/use-auth'
@@ -156,6 +157,9 @@ export function PortalLayout({ title, navItems }: PortalLayoutProps) {
           <Outlet />
         </Suspense>
       </main>
+      <footer className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
+        <LegalLinks />
+      </footer>
     </div>
   )
 }

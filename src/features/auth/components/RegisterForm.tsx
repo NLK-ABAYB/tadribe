@@ -14,8 +14,6 @@ const registerSchema = z.object({
   email: z.string().email('Email invalide'),
   password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caract\u00e8res'),
   confirm_password: z.string(),
-  org_name: z.string().min(1, "Le nom de l'organisme est requis"),
-  siret: z.string().length(14, 'Le SIRET doit contenir 14 chiffres').regex(/^\d+$/, 'Le SIRET ne doit contenir que des chiffres'),
 }).refine((data) => data.password === data.confirm_password, {
   message: 'Les mots de passe ne correspondent pas',
   path: ['confirm_password'],
@@ -99,26 +97,6 @@ export function RegisterForm() {
           {errors.confirm_password && (
             <p className="text-sm text-destructive">{errors.confirm_password.message}</p>
           )}
-        </div>
-      </div>
-
-      <div className="border-t pt-4 mt-4">
-        <h3 className="text-sm font-medium mb-3">Organisme de formation</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="org_name">Nom de l&apos;organisme</Label>
-            <Input id="org_name" {...register('org_name')} />
-            {errors.org_name && (
-              <p className="text-sm text-destructive">{errors.org_name.message}</p>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="siret">SIRET</Label>
-            <Input id="siret" placeholder="12345678901234" maxLength={14} {...register('siret')} />
-            {errors.siret && (
-              <p className="text-sm text-destructive">{errors.siret.message}</p>
-            )}
-          </div>
         </div>
       </div>
 

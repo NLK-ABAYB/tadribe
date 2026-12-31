@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { PeopleGroup } from '@/components/brand/People'
+import { LegalLinks } from '@/features/legal/LegalLinks'
 
 interface AuthShellProps {
   title: string
@@ -24,6 +25,7 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
           <div className="mt-8">{children}</div>
           {footer && <p className="mt-8 text-sm text-muted-foreground">{footer}</p>}
         </main>
+        <LegalLinks />
       </div>
       <aside className="hidden flex-col justify-between overflow-hidden bg-primary text-primary-foreground lg:flex">
         <p className="max-w-md p-14 font-display text-4xl font-semibold leading-tight tracking-tight">
