@@ -1,7 +1,7 @@
 export interface Publisher {
   /** Company name, or first and last name followed by « EI » for a sole trader. */
   name: string
-  /** Legal form and share capital, e.g. « SAS au capital de 1 000 € ». Not for a sole trader. */
+  /** Legal form and share capital, e.g. « SAS au capital de 1 000 € ». */
   legalForm?: string
   /** Trade register entry, e.g. « RCS Lyon 123 456 789 », or the SIREN. */
   registration: string
@@ -14,12 +14,20 @@ export interface Publisher {
 }
 
 /**
- * Who publishes Tadribe. While null, the legal pages answer « page introuvable » and no link leads to them:
+ * Who publishes Tadribe. If null, the legal pages answer « page introuvable » and no link leads to them:
  * an incomplete notice must never go live.
  */
-export const PUBLISHER: Publisher | null = null
+export const PUBLISHER: Publisher | null = {
+  name: 'Nabil Lazrak EI',
+  legalForm: 'entrepreneur individuel',
+  registration: 'SIREN 888 868 288',
+  address: '32 avenue de Montréal, 54280 Seichamps',
+  phone: '06 28 96 74 15',
+  email: 'n.lazrak@lecapcfo.fr',
+  director: 'Nabil Lazrak',
+}
 
-export const UPDATED_ON = '2026-12-31'
+export const UPDATED_ON = '2027-01-01'
 
 /** Companies that handle data for Tadribe. Keep in step with the services the code really calls. */
 export const PROCESSORS: { name: string; role: string; place: string; safeguard?: string }[] = [
