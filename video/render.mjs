@@ -34,9 +34,11 @@ ff('-i', `${dir}music-${cut}.wav`, ...lines.flatMap((l) => ['-i', l.f]), '-filte
 
 const stamp = (t) => new Date(t * 1000).toISOString().slice(11, 23)
 const cues = lines.flatMap((l) => {
-  const w = l.text.split(' '), two = l.text.length > 46, half = two ? w.findIndex((_, i) => w.slice(0, i + 1).join(' ').length >= l.text.length / 2) + 1 : w.length
-  const parts = [w.slice(0, half).join(' '), w.slice(half).join(' ')].filter(Boolean); let t = l.at
-  return parts.map((p) => { const d = (l.dur * p.length) / l.text.length, c = `${stamp(t)} --> ${stamp(t + d)}\n${p}`; t += d; return c })
+  const text = l.text.replace('tadribe point fr', 'tadribe.fr'), mid = text.length / 2
+  const near = (re) => [...text.matchAll(re)].map((m) => m.index + m[0].length).filter((i) => i > 12 && i < text.length - 12).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0]
+  const at = text.length > 58 ? (near(/[,:?.] /g) ?? near(/ /g)) : text.length
+  const parts = [text.slice(0, at).trim(), text.slice(at).trim()].filter(Boolean); let t = l.at
+  return parts.map((p) => { const d = (l.dur * p.length) / text.length, c = `${stamp(t)} --> ${stamp(t + d)}\n${p}`; t += d; return c })
 })
 const name = cut === 'long' ? 'tadribe' : 'tadribe-court', out = new URL('../public/video/', import.meta.url).pathname
 writeFileSync(`${out}${name}.vtt`, 'WEBVTT\n\n' + cues.join('\n\n') + '\n')

@@ -57,13 +57,14 @@ const S = {
     dot: (c, D) => [[0.1, 960, 1180, 0], [D + 0.05, 960, 540, 70, 0.55]], keep: true,
   },
   reveal: {
-    html: `${box(640, 320, 180, 180, mark(180), '', 'logo')}${box(850, 322, 800, 0, `<h1 style="font-size:168px">Tadribe</h1>`, '', 'name')}
+    html: `${Array.from({ length: 7 }, (_, i) => `<div class="a" data-k="fly" style="left:690px;top:365px;width:80px;height:96px;background:#fff;border:1.5px solid #e5dfd1;border-radius:12px;padding:14px;box-shadow:0 16px 30px -16px rgba(24,43,37,.45)">${sk(95, 70, 85).replaceAll('"sk" style="', '"sk" style="height:7px;margin-bottom:10px;')}</div>`).join('')}${box(640, 320, 180, 180, mark(180), '', 'logo')}${box(850, 322, 800, 0, `<h1 style="font-size:168px">Tadribe</h1>`, '', 'name')}
       <svg class="a" style="left:0;top:690px" width="1920" height="60"><path data-k="wire" pathLength="1" stroke-dasharray="1" d="M170 30H1750" stroke="#1f5745" stroke-width="5" stroke-linecap="round"/></svg>
       ${['Devis', 'Convention', 'Inscription', 'Émargement', 'Évaluation', 'Certificat', 'Facture', 'BPF'].map((n, i) => `<div class="a" data-k="st" style="left:${170 + i * 225.7 - 100}px;top:694px;width:200px;text-align:center"><div style="width:52px;height:52px;margin:0 auto;border-radius:50%;background:#1f5745;display:grid;place-items:center">${check('#fff', 30)}</div><div style="margin-top:20px;font-weight:700;font-size:27px">${n}</div></div>`).join('')}`,
     tick(t, c, k) {
       const up = io(P(t, c(1) - 0.5, 0.9)) * -60
       enter(k.logo, t, 0, { y: 0, s: 0.1, d: 0.7, e: back }); k.logo.style.transform += ` translateY(${up}px)`
       enter(k.name, t, 0.35, { x: -70, y: 0, d: 0.8 }); k.name.style.transform += ` translateY(${up}px)`
+      k.fly.forEach((el, i) => { const q = P(t, c(0) + 0.9 + i * 0.3, 0.95), e = q ** 2.2, a = i * 2.4 + 0.6; el.style.opacity = q > 0 && q < 1 ? Math.min(1, q * 5) : 0; el.style.transform = `translate(${Math.cos(a) * 900 * (1 - e)}px,${Math.sin(a) * 430 * (1 - e)}px) rotate(${(1 - e) * 50 * (i % 2 ? 1 : -1)}deg) scale(${mix(1.5, 0.5, e)})`; if (q > 0.9 && q < 1) k.logo.style.transform += ' scale(1.02)' })
       const b = c(1) - 0.1
       draw(k.wire, io(P(t, b, 1.9)))
       k.st.forEach((el, i) => { const at = b + 0.1 + i * 0.235; enter(el, t, at, { y: 24, s: 0.5, d: 0.5, e: back }); draw(el.querySelector('.ck'), out(P(t, at + 0.2, 0.35))) })
@@ -148,7 +149,8 @@ const S = {
       k.ti.forEach((el, i) => {
         const at = g + 0.1 + ((i % 11) + Math.floor(i / 11) * 2) * 0.06; enter(el, t, at, { y: 50, s: 0.4, d: 0.55, e: back })
         const f = P(t, c(2) - 0.1 + i * 0.022, 0.25), done = i === 25 && t > fix + 0.55
-        const on = f > 0.5; el.style.background = !on ? 'rgba(255,255,255,.1)' : miss.has(i) && !done ? '#f79a4f' : '#8fc7a9'; el.style.color = on ? '#182b25' : '#e8f2ec'
+        const wv = Math.max(0, Math.cos((t - g) * 2.6 - (i % 11) * 0.45 - Math.floor(i / 11) * 0.5)) ** 6
+        const on = f > 0.5; el.style.background = !on ? `rgba(255,255,255,${0.1 + 0.16 * wv})` : miss.has(i) && !done ? '#f79a4f' : '#8fc7a9'; el.style.color = on ? '#182b25' : '#e8f2ec'
         el.style.transform += ` scaleY(${Math.abs(1 - 2 * Math.min(f, 1)) || 1})`
         el.style.opacity *= 1 - 0.5 * z * (i % 11 >= 6 && i !== 25 ? 1 : 0)
       })

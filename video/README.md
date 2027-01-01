@@ -11,4 +11,6 @@ Refaire la vidéo, depuis ce dossier, une fois les voix en place :
     python3 music.py long && node render.mjs long
     python3 music.py short && node render.mjs short
 
+Affiche et aperçu : `node stills.cjs`. Ajouter `60` après `long` ou `short` pour un rendu à 60 images par seconde.
+
 Le minutage suit la durée réelle des voix : changer une phrase ne demande que de la réenregistrer.
