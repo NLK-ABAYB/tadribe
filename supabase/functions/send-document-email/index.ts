@@ -3,12 +3,11 @@
 // Expects the caller to include the already-generated PDF as base64 in the payload,
 // since regenerating react-pdf on Deno adds significant cold-start time.
 //
-// Supports optional `template_id` + `variables` for server-side interpolation,
-// and injects a per-email tracking pixel + routes links through tracking so the
-// email-track function can record opens and clicks.
+// Supports optional `template_id` + `variables` for server-side interpolation.
+// Opens and clicks are not tracked: that would need the recipient's consent (CNIL, 2026).
 //
 // Secrets required: RESEND_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
-// Optional: RESEND_FROM, EMAIL_TRACKING_BASE (defaults to SUPABASE_URL/functions/v1/email-track).
+// Optional: RESEND_FROM.
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.56.0'
 
@@ -69,14 +68,13 @@ function renderTemplate(source: string, vars: Record<string, unknown>): string {
   })
 }
 
-/** Escapes the text and turns its URLs into links that go through the tracking endpoint. */
-function bodyToHtml(text: string, trackingBase: string, trackingId: string): string {
+/** Escapes the text and turns its URLs into links. */
+function bodyToHtml(text: string): string {
   return text
     .split(/(https?:\/\/[^\s<>"]*[^\s<>"'.,;:!?)\]])/)
     .map((part, i) => {
       if (i % 2 === 0) return htmlEscape(part).replace(/\n/g, '<br/>')
-      const href = `${trackingBase}?t=${trackingId}&k=click&u=${encodeURIComponent(part)}`
-      return `<a href="${htmlEscape(href)}">${htmlEscape(part)}</a>`
+      return `<a href="${htmlEscape(part)}">${htmlEscape(part)}</a>`
     })
     .join('')
 }
@@ -89,7 +87,6 @@ serve(async (req) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const resendKey = Deno.env.get('RESEND_API_KEY')
   const fromEmail = Deno.env.get('RESEND_FROM') ?? 'Tadribe <onboarding@resend.dev>'
-  const trackingBase = Deno.env.get('EMAIL_TRACKING_BASE') ?? `${supabaseUrl}/functions/v1/email-track`
 
   if (!resendKey) return json(500, { error: 'RESEND_API_KEY not configured' })
 
@@ -147,7 +144,7 @@ serve(async (req) => {
 
   if (!subject?.trim()) return json(400, { error: 'subject is empty after rendering' })
 
-  // Insert the email row first so we can pick up its tracking_id for the pixel.
+  // Logged before sending, so that a failure is kept too.
   const { data: emailRow, error: emailInsertErr } = await admin
     .from('document_emails')
     .insert({
@@ -162,16 +159,14 @@ serve(async (req) => {
       status: 'sent', // optimistic; we'll flip to 'failed' below if the send fails
       template_id: templateIdForLog,
     })
-    .select('id, tracking_id')
+    .select('id')
     .single()
 
   if (emailInsertErr || !emailRow) {
     return json(500, { error: emailInsertErr?.message ?? 'cannot log email' })
   }
 
-  const linkedHtml = bodyToHtml(body, trackingBase, emailRow.tracking_id)
-  const trackingPixel = `<img src="${trackingBase}?t=${emailRow.tracking_id}&amp;k=open" width="1" height="1" alt="" style="display:none" />`
-  const finalHtml = `<div style="font-family:sans-serif;line-height:1.5">${linkedHtml}${trackingPixel}</div>`
+  const finalHtml = `<div style="font-family:sans-serif;line-height:1.5">${bodyToHtml(body)}</div>`
 
   const resendRes = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -236,5 +231,5 @@ serve(async (req) => {
   }
 
   if (!ok) return json(500, { error: errorMessage ?? 'send failed' })
-  return json(200, { ok: true, resend_id: resendId, tracking_id: emailRow.tracking_id })
+  return json(200, { ok: true, resend_id: resendId })
 })

@@ -89,7 +89,7 @@ export function buildMessage(data: WelcomeData, template: Template | null): Temp
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESCAPES[c])
 
-export function toHtml(body: string, pixelUrl: string): string {
+export function toHtml(body: string): string {
   const content = body
     .split(/(https?:\/\/[^\s<>"]*[^\s<>"'.,;:!?)\]])/)
     .map((part, i) =>
@@ -98,5 +98,5 @@ export function toHtml(body: string, pixelUrl: string): string {
         : `<a href="${escapeHtml(part)}">${escapeHtml(part)}</a>`,
     )
     .join('')
-  return `<div style="font-family:sans-serif;line-height:1.5">${content}<img src="${escapeHtml(pixelUrl)}" width="1" height="1" alt="" style="display:none" /></div>`
+  return `<div style="font-family:sans-serif;line-height:1.5">${content}</div>`
 }

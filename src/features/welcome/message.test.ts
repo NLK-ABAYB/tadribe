@@ -27,10 +27,10 @@ it('adds the link to a template that does not have it', () => {
 })
 
 it('escapes the text and keeps the link usable', () => {
-  const html = toHtml('<b>Salle & cour</b>\nhttps://tadribe.fr/inscription/abc.', 'https://x.test/p?t=1&k=open')
+  const html = toHtml('<b>Salle & cour</b>\nhttps://tadribe.fr/inscription/abc.')
   expect(html).toContain('&lt;b&gt;Salle &amp; cour&lt;/b&gt;<br/>')
   expect(html).toContain('<a href="https://tadribe.fr/inscription/abc">https://tadribe.fr/inscription/abc</a>.')
-  expect(html).toContain('src="https://x.test/p?t=1&amp;k=open"')
+  expect(html).not.toContain('<img')
 })
 
 it('describes the place of the session', () => {

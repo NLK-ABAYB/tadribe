@@ -1,17 +1,8 @@
 // @ts-nocheck - Deno runtime
-// Edge function: email open / click tracking endpoint.
-//
-// Routes:
-//   GET /email-track?t=<uuid>&k=open             → 1x1 transparent GIF, records an open
-//   GET /email-track?t=<uuid>&k=click&u=<url>    → 302 redirect to the target url, records a click
-//
-// This endpoint is intentionally UNAUTHENTICATED: email recipients hit it with
-// nothing but their mail client. We use the SERVICE_ROLE_KEY to call the
-// public.track_email_open / public.track_email_click RPCs, both marked
-// SECURITY DEFINER — they look up the row by tracking_id and silently no-op
-// if it doesn't match, so there is no oracle for stealing tracking ids.
-//
-// Secrets required: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+// Edge function: serves the emails sent before tracking was stopped. Nothing is recorded any more.
+//   GET /email-track?t=<uuid>&k=open             -> 1x1 transparent GIF
+//   GET /email-track?t=<uuid>&k=click&u=<url>    -> redirects to a link that was in the email
+// Public: recipients only have their mail client.
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.56.0'
 
@@ -40,12 +31,6 @@ function pixelResponse() {
   })
 }
 
-function ipFromHeaders(req: Request): string | null {
-  const fwd = req.headers.get('x-forwarded-for')
-  if (fwd) return fwd.split(',')[0]?.trim() ?? null
-  return req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? null
-}
-
 /** Reject non-http(s) targets and schemes like javascript: or data: */
 function isSafeRedirect(url: string): boolean {
   try {
@@ -67,53 +52,28 @@ serve(async (req) => {
   const kind = url.searchParams.get('k') ?? 'open'
   const target = url.searchParams.get('u')
 
+  if (kind !== 'click') return pixelResponse()
   if (!tracking || !/^[0-9a-f-]{36}$/i.test(tracking)) {
-    // Unknown tokens still get a pixel on open, so broken email clients don't
-    // render a broken-image icon, but we never bounce a click to a bad URL.
-    return kind === 'click' ? new Response('bad request', { status: 400, headers: corsHeaders }) : pixelResponse()
+    return new Response('bad request', { status: 400, headers: corsHeaders })
+  }
+  if (!target || !isSafeRedirect(target)) {
+    return new Response('unsafe redirect', { status: 400, headers: corsHeaders })
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })
-
-  const ip = ipFromHeaders(req)
-  const ua = req.headers.get('user-agent')
-
-  if (kind === 'click') {
-    if (!target || !isSafeRedirect(target)) {
-      return new Response('unsafe redirect', { status: 400, headers: corsHeaders })
-    }
-    // Only follow links that were in the email, so this is not an open redirect
-    const { data: email } = await admin
-      .from('document_emails')
-      .select('body')
-      .eq('tracking_id', tracking)
-      .maybeSingle()
-    if (!email?.body?.includes(target)) {
-      return new Response('unknown link', { status: 400, headers: corsHeaders })
-    }
-    await admin.rpc('track_email_click', {
-      tracking,
-      clicked_url: target,
-      ua,
-      client_ip: ip,
-    })
-    return new Response(null, {
-      status: 302,
-      headers: {
-        ...corsHeaders,
-        Location: target,
-        'Cache-Control': 'no-store',
-      },
-    })
-  }
-
-  // Default: pixel open.
-  await admin.rpc('track_email_open', {
-    tracking,
-    ua,
-    client_ip: ip,
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
   })
-  return pixelResponse()
+  // Only follow links that were in the email, so this is not an open redirect
+  const { data: email } = await admin
+    .from('document_emails')
+    .select('body')
+    .eq('tracking_id', tracking)
+    .maybeSingle()
+  if (!email?.body?.includes(target)) {
+    return new Response('unknown link', { status: 400, headers: corsHeaders })
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { ...corsHeaders, Location: target, 'Cache-Control': 'no-store' },
+  })
 })

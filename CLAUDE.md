@@ -683,5 +683,5 @@ tadribe/
 ### Phase 44 : Pages légales
 - [x] **`src/features/legal/`** : `/mentions-legales`, `/confidentialite`, `/sous-traitance` (article 28 du RGPD). Tant que `PUBLISHER` est `null` dans `publisher.ts`, les pages répondent « introuvable » et `LegalLinks` n'affiche rien.
 - [x] **À tenir à jour** : ces pages décrivent ce que fait le code. Tout nouveau prestataire s'ajoute à `PROCESSORS`, tout changement du suivi des emails ou de l'IA se répercute dans le texte et dans `UPDATED_ON`. Garanties de Docusign à vérifier avant son passage en production.
-- **Suivi des emails** : la recommandation de la CNIL du 12 mars 2026 demande le consentement pour mesurer l'ouverture par personne. `email-track` le fait encore pour les documents et les convocations.
+- **Plus aucun suivi des emails** (migration 059) : la recommandation de la CNIL du 12 mars 2026 demande le consentement pour mesurer l'ouverture par personne. Ne pas remettre de pixel ni de lien traqué. `email-track` reste en ligne sans rien enregistrer, pour que les liens des emails déjà envoyés fonctionnent. `email_events` et les compteurs de `document_emails` ne sont plus alimentés.
 - Inscription : l'organisme et le SIRET ne sont demandés qu'à l'étape `/onboarding`.

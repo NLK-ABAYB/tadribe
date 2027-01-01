@@ -191,9 +191,7 @@ export function SendDocumentEmailDialog({
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Le PDF <span className="font-mono">{pdfFilename}</span> sera joint automatiquement. Un pixel de
-            suivi d'ouverture est inséré, et les liens <code className="font-mono">http(s)://</code> dans le
-            corps sont tracés.
+            Le PDF <span className="font-mono">{pdfFilename}</span> sera joint automatiquement.
           </p>
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={onClose} disabled={isPending}>

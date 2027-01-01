@@ -43,7 +43,6 @@ export function useSendDocumentEmail() {
       const { data, error } = await supabase.functions.invoke<{
         ok: boolean
         resend_id: string | null
-        tracking_id?: string
       }>('send-document-email', {
         body: {
           document_type: args.document_type,

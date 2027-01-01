@@ -91,7 +91,7 @@ async function send(enrollment, settings, template, senderId) {
       status: 'sent',
       template_id: template?.id ?? null,
     })
-    .select('id, tracking_id')
+    .select('id')
     .single()
   if (logError) return 'envoi non enregistré'
 
@@ -106,7 +106,7 @@ async function send(enrollment, settings, template, senderId) {
         to: [person.email.trim()],
         reply_to: organization.email || undefined,
         subject,
-        html: toHtml(body, `${SUPABASE_URL}/functions/v1/email-track?t=${log.tracking_id}&k=open`),
+        html: toHtml(body),
       }),
     })
     const answer = await response.json().catch(() => ({}))

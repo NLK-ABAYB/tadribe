@@ -147,10 +147,8 @@ export function PrivacyPage() {
           </Section>
           <Section title="Emails">
             <p>
-              Les emails qui accompagnent une convocation, un devis, une convention ou une facture enregistrent leur ouverture, et
-              pour certains les clics, avec la date, l’adresse IP et le logiciel utilisé. L’organisme sait ainsi si le document a été
-              vu. Vous pouvez l’éviter en bloquant l’affichage des images. Les questionnaires de satisfaction et les alertes n’ont
-              aucun suivi.
+              Votre organisme peut vous envoyer par email une convocation, un document ou un questionnaire. Tadribe garde la date
+              d’envoi, l’adresse et le message. L’ouverture des emails et les clics ne sont pas suivis.
             </p>
           </Section>
           <Section title="Intelligence artificielle">
