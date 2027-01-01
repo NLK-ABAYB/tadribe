@@ -27,13 +27,25 @@ await browser?.close()
 writeFileSync(`${dir}parts-${cut}.txt`, Array.from({ length: WORKERS }, (_, w) => `file part-${cut}-${w}.mp4`).join('\n'))
 
 const lines = T.flatMap((s) => s.lines.map((l, i) => ({ ...l, f: `${dir}../voice/${s.id}-${i}.flac`, at: s.at + l.start })))
-const n = lines.length
-ff('-i', `${dir}music-${cut}.wav`, ...lines.flatMap((l) => ['-i', l.f]), '-filter_complex',
-  lines.map((l, i) => `[${i + 1}]aresample=48000,adelay=${Math.round(l.at * 1000)}[l${i}]`).join(';') +
-  `;${lines.map((_, i) => `[l${i}]`).join('')}amix=${n}:normalize=0,highpass=f=75,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=4200:t=q:w=1.2:g=1.5,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=160:makeup=2,volume=7dB,alimiter=limit=0.8:level=0,aformat=channel_layouts=stereo,apad=whole_dur=${end},asplit=3[v][k][vo];` +
+// Les phrases sont placées ici, et non par `adelay` + `amix` de ffmpeg, qui ajoutaient un bruit au début de la bande.
+const SR = 48000, wav = (x) => { const h = Buffer.alloc(44), d = x.length * 2, o = Buffer.alloc(d); x.forEach((v, i) => o.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v)) * 32767), i * 2)); h.write('RIFF'); h.writeUInt32LE(36 + d, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(SR, 24); h.writeUInt32LE(SR * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(d, 40); return Buffer.concat([h, o]) }
+const pcm = (...a) => { const b = execFileSync('ffmpeg', ['-v', 'error', ...a, '-ac', '1', '-ar', String(SR), '-f', 's16le', '-'], { maxBuffer: 1 << 28 }); return Float32Array.from({ length: b.length >> 1 }, (_, i) => b.readInt16LE(i * 2) / 32768) }
+const track = new Float32Array(Math.ceil(end * SR))
+for (const l of lines) pcm('-i', l.f).forEach((v, i) => { track[Math.round(l.at * SR) + i] += v })
+writeFileSync(`${dir}phrases-${cut}.wav`, wav(track))
+ff('-i', `${dir}music-${cut}.wav`, '-i', `${dir}phrases-${cut}.wav`, '-filter_complex',
+  `[1]highpass=f=75,equalizer=f=220:t=q:w=1:g=-1.5,equalizer=f=4200:t=q:w=1.2:g=1.5,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=160:makeup=2,volume=7dB,alimiter=limit=0.8:level=0,aformat=channel_layouts=stereo,asplit=3[v][k][vo];` +
   // La musique reste 13 à 16 dB sous la voix, et remonte un peu entre les phrases.
   `[0]volume=-13dB,equalizer=f=2600:t=q:w=0.9:g=-4[m];[m][k]sidechaincompress=threshold=0.045:ratio=3:attack=80:release=900,asplit[d][mo];[v][d]amix=2:normalize=0[o]`,
   '-map', '[o]', '-t', String(end), `${dir}brut-${cut}.wav`, '-map', '[vo]', '-t', String(end), `${dir}voix-${cut}.wav`, '-map', '[mo]', '-t', String(end), `${dir}fond-${cut}.wav`)
+// La bande voix doit être muette entre les phrases.
+const voice = pcm('-i', `${dir}voix-${cut}.wav`); let from = 0
+for (const l of [...lines, { at: end, dur: 0, text: 'la fin' }]) {
+  const gap = voice.subarray(Math.round((from + 0.15) * SR), Math.round((l.at - 0.05) * SR))
+  const level = 20 * Math.log10(Math.sqrt(gap.reduce((q, v) => q + v * v, 0) / (gap.length || 1)) + 1e-9)
+  if (level > -50) throw new Error(`Bruit dans la bande voix avant « ${l.text} » : ${level.toFixed(0)} dB`)
+  from = l.at + l.dur
+}
 // Gain fixe puis limiteur : une normalisation dynamique ferait remonter la musique.
 const lufs = +spawnSync('ffmpeg', ['-i', `${dir}brut-${cut}.wav`, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr.match(/I:\s+(-[\d.]+) LUFS(?![\s\S]*I:\s)/)[1]
 ff('-i', `${dir}brut-${cut}.wav`, '-af', `volume=${(-15.5 - lufs).toFixed(2)}dB,alimiter=limit=0.72:attack=3:release=80:level=0,aresample=48000`, `${dir}mix-${cut}.wav`)
