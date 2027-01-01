@@ -4,6 +4,7 @@ import { Check, ChevronDown, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { PricingSection } from '@/features/billing/PricingSection'
+import { ProductVideo } from '../ProductVideo'
 import { PeopleGroup, PersonAvatar, type PersonName } from '@/components/brand/People'
 
 const STEPS = [
@@ -110,11 +111,18 @@ export function LandingPage() {
                 <Link to="/register">Créer mon espace</Link>
               </Button>
               <Button asChild size="lg" variant="ghost">
-                <a href="#parcours">Voir le déroulé d’une session</a>
+                <a href="#video">Voir la vidéo</a>
               </Button>
             </div>
           </div>
           <AttendanceSheet />
+        </section>
+
+        <section id="video" className="scroll-mt-6 border-t py-24">
+          <div className="mx-auto max-w-5xl px-5 sm:px-8">
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Une formation de A à Z, en deux minutes</h2>
+            <ProductVideo className="mt-10" />
+          </div>
         </section>
 
         <section id="parcours" className="scroll-mt-6 border-y bg-card py-24">

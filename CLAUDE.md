@@ -693,3 +693,9 @@ tadribe/
 - [x] **Fonction `billing`** (`checkout`, `portal`, `sync`, et `?hook=1` appelé par Stripe, jamais cru sur parole : on relit le client). Elle crée elle-même produits, prix, portail et webhook. Seul secret : `STRIPE_SECRET_KEY`.
 - [x] **Écrans** : tarifs sur l'accueil, `/dashboard/abonnement` (administrateur), bandeau sept jours avant la fin de l'essai, `/conditions-de-vente`, export ZIP de toutes les données (`EXPORTED_TABLES` : y ajouter toute nouvelle table).
 - **À tenir à jour** : `TERMS_VERSION` à chaque changement des conditions de vente ; `SIGNATURE_LIVE` à `true` quand Docusign passe en production ; `INVOICE_FOOTER` (`billing/index.ts`) et `vatNumber` si l'éditeur devient redevable de la TVA. La suppression d'un espace trois mois après la fin se fait à la main.
+
+### Phase 46 : Vidéo de présentation et prospection
+- [x] **Vidéo** (`video/`, voir son README) : animation calculée image par image (`film.js`), musique composée par `music.py`, voix de synthèse. Le minutage suit la durée des voix. Fichiers publiés dans `public/video/` : version longue, version courte, affiche, aperçu pour les emails et les réseaux, sous-titres.
+- [x] **`ProductVideo`** : rien n'est chargé avant le premier clic, invitation à créer un compte à la fin. Sur l'accueil et sur `/decouvrir`, page où mènent les emails de prospection.
+- [x] **Messages** : `docs/prospection-emails.md`. Aucun suivi d'ouverture. Le traitement des données des prospects est décrit dans la page Confidentialité.
+- **À tenir à jour** : la vidéo cite 33 indicateurs, l'essai d'un mois et l'absence de carte bancaire. Elle ne parle pas de la signature à distance tant que Docusign est en test.

@@ -23,6 +23,7 @@ const LandingOrDashboard = lazyNamed(() => import('@/features/landing/components
 
 // Auth pages (public)
 const LoginPage = lazyNamed(() => import('@/features/auth/pages/LoginPage'), 'LoginPage')
+const DiscoverPage = lazyNamed(() => import('@/features/landing/pages/DiscoverPage'), 'DiscoverPage')
 const RegisterPage = lazyNamed(() => import('@/features/auth/pages/RegisterPage'), 'RegisterPage')
 const ForgotPasswordPage = lazyNamed(() => import('@/features/auth/pages/ForgotPasswordPage'), 'ForgotPasswordPage')
 const ResetPasswordPage = lazyNamed(() => import('@/features/auth/pages/ResetPasswordPage'), 'ResetPasswordPage')
@@ -184,6 +185,7 @@ export const router = createBrowserRouter([
 
   // Public routes
   { path: '/login', element: publicElement(LoginPage) },
+  { path: '/decouvrir', element: publicElement(DiscoverPage) },
   { path: '/register', element: publicElement(RegisterPage) },
   { path: '/forgot-password', element: publicElement(ForgotPasswordPage) },
   { path: '/reset-password', element: publicElement(ResetPasswordPage) },

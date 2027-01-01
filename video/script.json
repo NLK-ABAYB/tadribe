@@ -1,0 +1,17 @@
+{
+  "scenes": [
+    { "id": "hook", "lines": ["Vous avez choisi ce métier pour transmettre.", "Pas pour courir après une signature, la veille d’un audit."] },
+    { "id": "reveal", "lines": ["Tadribe réunit tout le dossier de vos formations au même endroit.", "Du premier devis, jusqu’au bilan pédagogique."] },
+    { "id": "devis", "lines": ["Un client dit oui ? Son devis devient une convention, sans rien ressaisir.", "Son OPCO ? Tadribe le retrouve à partir de sa convention collective."] },
+    { "id": "emargement", "lines": ["Le jour de la session, vous affichez un QR code.", "Chacun signe au doigt, sur son téléphone.", "Sans compte, sans application."] },
+    { "id": "fin", "lines": ["La formation se termine ? Certificats et factures reprennent ce que vous avez déjà saisi.", "Et les questionnaires de satisfaction peuvent partir tout seuls."] },
+    { "id": "argent", "lines": ["CPF, OPCO, France Travail : vous savez ce qui est accordé, et ce qui reste à recevoir.", "Les relances sont prêtes, l’export comptable aussi."] },
+    { "id": "qualiopi", "lines": ["Et puis, il y a Qualiopi.", "Les trente-trois indicateurs sont là, dans votre tableau de bord.", "Vous voyez ce qui est prêt, ce qui manque, et quoi faire ensuite.", "Et tout ça, avant l’auditeur."] },
+    { "id": "sceau", "lines": ["Un financeur doute d’un certificat ?", "Chaque document garde une empreinte numérique : il le vérifie en ligne, en quelques secondes."] },
+    { "id": "bpf", "lines": ["Votre bilan pédagogique et financier ? Les chiffres se calculent à partir de vos sessions.", "Vous relisez, vous déclarez."] },
+    { "id": "espaces", "lines": ["Formateurs, apprenants, entreprises clientes : chacun a son espace.", "Et pour les CFA, le livret, les visites et le calendrier de l’alternance sont déjà là."] },
+    { "id": "ia", "lines": ["L’intelligence artificielle vous propose des textes, et surveille la réglementation.", "Vous gardez toujours le dernier mot."] },
+    { "id": "cta", "lines": ["Vous formez. Tadribe tient les papiers en ordre.", "Essayez gratuitement pendant un mois, sans carte bancaire.", "Rendez-vous sur tadribe point fr."] }
+  ],
+  "short": ["hook", "reveal", "emargement", "qualiopi", "cta"]
+}

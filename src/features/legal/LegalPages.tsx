@@ -109,6 +109,7 @@ export function LegalNoticePage() {
               Le nom, les textes, les illustrations et le code de Tadribe ne peuvent pas être repris sans accord écrit. Les
               contenus ajoutés par un organisme de formation restent les siens.
             </p>
+            <p>La voix de la vidéo de présentation est une voix de synthèse. Les personnes et les chiffres montrés sont fictifs.</p>
           </Section>
         </>
       )}
@@ -147,6 +148,14 @@ export function PrivacyPage() {
             <p>
               Le paiement de l’abonnement est confié à Stripe, qui reçoit le nom, l’adresse, le SIRET et l’email de facturation de
               l’organisme. Les numéros de carte sont saisis chez Stripe et ne passent pas par Tadribe.
+            </p>
+          </Section>
+          <Section title="Nous vous avons écrit pour vous présenter Tadribe">
+            <p>
+              Nous contactons des organismes de formation à leur adresse professionnelle, trouvée sur leur site ou dans un annuaire
+              public : c’est notre intérêt légitime. Nous gardons le nom, l’organisme et l’adresse, pendant trois ans au plus après
+              le dernier échange. Répondez « stop » et nous ne vous écrirons plus : seule votre adresse est gardée, dans la liste
+              des personnes à ne plus contacter.
             </p>
           </Section>
           <Section title="Emails">

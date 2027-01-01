@@ -26,3 +26,6 @@ yarn-error.log*
 
 # TypeScript
 *.tsbuildinfo
+
+# Fichiers intermédiaires de la vidéo
+video/build/
