@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { checkPlan } from '@/features/billing/use-billing'
 import type { Tables } from '@/types/supabase'
 
 export type WatchSuggestion = Tables<'watch_suggestions'>
@@ -31,6 +32,7 @@ export interface FormationProgramDraft {
 }
 
 async function callAssistant<T>(body: Record<string, unknown>): Promise<T> {
+  await checkPlan()
   const { data, error } = await supabase.functions.invoke<T>('ai-assistant', { body })
   if (error instanceof FunctionsHttpError) {
     const answer = await error.context.json().catch(() => null)

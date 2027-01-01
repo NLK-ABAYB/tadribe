@@ -6,7 +6,7 @@ import { formatDay } from '@/lib/dates'
 import { LegalLinks } from './LegalLinks'
 import { PROCESSORS, PUBLISHER, UPDATED_ON, type Publisher } from './publisher'
 
-function LegalPage({ title, intro, children }: { title: string; intro: string; children: (publisher: Publisher) => ReactNode }) {
+export function LegalPage({ title, intro, children }: { title: string; intro: string; children: (publisher: Publisher) => ReactNode }) {
   if (!PUBLISHER) return <NotFoundPage />
   return (
     <div className="min-h-screen bg-background">
@@ -29,7 +29,7 @@ function LegalPage({ title, intro, children }: { title: string; intro: string; c
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3 leading-relaxed">
       <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
@@ -38,7 +38,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function List({ items }: { items: ReactNode[] }) {
+export function List({ items }: { items: ReactNode[] }) {
   return (
     <ul className="list-disc space-y-2 pl-5">
       {items.map((item, index) => (
@@ -48,7 +48,7 @@ function List({ items }: { items: ReactNode[] }) {
   )
 }
 
-const Mail = ({ to }: { to: string }) => (
+export const Mail = ({ to }: { to: string }) => (
   <a href={`mailto:${to}`} className="text-primary underline">
     {to}
   </a>
@@ -143,6 +143,10 @@ export function PrivacyPage() {
             <p>
               Ces données sont gardées tant que le compte existe, puis seulement le temps imposé par la loi, par exemple pour les
               factures. Elles ne sont ni vendues ni utilisées pour de la publicité.
+            </p>
+            <p>
+              Le paiement de l’abonnement est confié à Stripe, qui reçoit le nom, l’adresse, le SIRET et l’email de facturation de
+              l’organisme. Les numéros de carte sont saisis chez Stripe et ne passent pas par Tadribe.
             </p>
           </Section>
           <Section title="Emails">

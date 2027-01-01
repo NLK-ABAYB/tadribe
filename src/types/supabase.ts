@@ -4561,6 +4561,76 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          billing_interval: string | null
+          cancel_at: string | null
+          complimentary: boolean
+          created_at: string
+          current_period_end: string | null
+          organization_id: string
+          plan: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          terms_accepted_at: string | null
+          terms_accepted_by: string | null
+          terms_version: string | null
+          trial_ends_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval?: string | null
+          cancel_at?: string | null
+          complimentary?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          organization_id: string
+          plan?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          terms_accepted_at?: string | null
+          terms_accepted_by?: string | null
+          terms_version?: string | null
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: string | null
+          cancel_at?: string | null
+          complimentary?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          organization_id?: string
+          plan?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          terms_accepted_at?: string | null
+          terms_accepted_by?: string | null
+          terms_version?: string | null
+          trial_ends_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_terms_accepted_by_fkey"
+            columns: ["terms_accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_actions: {
         Row: {
           action_date: string
@@ -5150,6 +5220,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      founder_places_left: { Args: never; Returns: number }
+      my_plan_limits: { Args: never; Returns: Json }
       invoice_contract_installment: {
         Args: { p_contract_id: string; p_number: number }
         Returns: string

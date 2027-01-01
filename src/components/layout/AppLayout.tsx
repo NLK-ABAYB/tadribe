@@ -3,6 +3,7 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { PlanBanner } from '@/features/billing/PlanBanner'
 import { useAuthContext } from '@/features/auth/auth-context'
 
 // Roles that need a `profiles.organization_id` to use the staff workspace.
@@ -35,6 +36,7 @@ export function AppLayout() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header />
+        <PlanBanner />
         <main className="flex-1 overflow-y-auto px-4 pb-10 pt-4 sm:px-6 lg:px-8">
           <Suspense
             fallback={

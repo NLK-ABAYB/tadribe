@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { checkPlan } from '@/features/billing/use-billing'
 import { blobToBase64 } from '@/features/shared/hooks/use-send-document-email'
 import type { Enums, Tables } from '@/types/supabase'
 import type { Signatory } from '../../../../supabase/functions/request-signature/docusign'
@@ -61,15 +62,17 @@ export interface SendForSignatureArgs {
 export function useSendForSignature() {
   const refresh = useRefresh()
   return useMutation({
-    mutationFn: async ({ documentType, documentId, documentName, pdf, signatories }: SendForSignatureArgs) =>
-      callSignature({
+    mutationFn: async ({ documentType, documentId, documentName, pdf, signatories }: SendForSignatureArgs) => {
+      await checkPlan('signature')
+      return callSignature({
         action: 'send',
         document_type: documentType,
         document_id: documentId,
         document_name: documentName,
         pdf_base64: await blobToBase64(pdf),
         signatories,
-      }),
+      })
+    },
     onSettled: refresh,
   })
 }

@@ -77,6 +77,13 @@ serve(async (req) => {
   if (!isPortalRole && callerProfile.role !== 'admin_of') {
     return json(403, { error: 'only an administrator can invite a colleague' })
   }
+  if (body.role === 'gestionnaire' || body.role === 'commercial') {
+    const { data: free, error: seatErr } = await admin.rpc('has_free_seat', { p_organization: callerProfile.organization_id })
+    if (seatErr) return json(500, { error: 'could not check the plan' })
+    if (!free) {
+      return json(409, { error: 'Votre offre comprend un seul compte administratif. Passez à l’offre Équipe pour en ajouter.' })
+    }
+  }
   const needsTarget = isPortalRole || body.role === 'formateur'
   if (!body.email || (needsTarget && !body.target_id)) {
     return json(400, { error: 'email and target_id are required' })

@@ -3,6 +3,7 @@ import { LegalLinks } from '@/features/legal/LegalLinks'
 import { Check, ChevronDown, QrCode } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand/BrandMark'
+import { PricingSection } from '@/features/billing/PricingSection'
 import { PeopleGroup, PersonAvatar, type PersonName } from '@/components/brand/People'
 
 const STEPS = [
@@ -52,6 +53,10 @@ const SPACES: { person: PersonName; who: string; text: string }[] = [
 
 const QUESTIONS = [
   {
+    question: 'Que se passe-t-il à la fin du mois d’essai ?',
+    answer: 'Rien n’est prélevé : aucune carte n’est demandée à l’inscription. Sans abonnement, vous pouvez toujours lire, exporter et terminer les formations en cours, mais plus en créer de nouvelles.',
+  },
+  {
     question: 'Mes stagiaires doivent-ils créer un compte pour signer ?',
     answer: 'Non. Ils scannent le QR code du créneau, choisissent leur nom et signent au doigt. Le lien ne fonctionne que le jour de la session.',
   },
@@ -78,6 +83,9 @@ export function LandingPage() {
           Tadribe
         </Link>
         <nav aria-label="Compte" className="flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost">
+            <a href="#tarifs">Tarifs</a>
+          </Button>
           <Button asChild variant="ghost">
             <Link to="/login">Connexion</Link>
           </Button>
@@ -176,6 +184,8 @@ export function LandingPage() {
           </ul>
         </section>
 
+        <PricingSection />
+
         <section className="border-t bg-card py-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1fr_1.6fr]">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Vos questions</h2>
@@ -196,7 +206,7 @@ export function LandingPage() {
         <section className="overflow-hidden bg-apricot-soft pt-20 text-center">
           <div className="mx-auto max-w-2xl px-5">
             <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">Votre prochaine session peut commencer ici</h2>
-            <p className="mt-4 text-lg text-apricot-ink">Munissez-vous de votre SIRET, c’est tout ce qu’il faut pour ouvrir votre espace.</p>
+            <p className="mt-4 text-lg text-apricot-ink">Un mois d’essai gratuit, sans carte bancaire. Votre SIRET suffit pour ouvrir votre espace.</p>
             <Button asChild size="lg" className="mt-8">
               <Link to="/register">Créer mon espace</Link>
             </Button>

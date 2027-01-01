@@ -40,6 +40,7 @@ import {
   HeartHandshake,
   Rocket,
   Network,
+  CreditCard,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthContext } from '@/features/auth/auth-context'
@@ -57,7 +58,7 @@ interface NavSection {
   items: NavItem[]
 }
 
-function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
+function getNavSections(isStaff: boolean, isFormateur: boolean, isAdmin: boolean): NavSection[] {
   if (isFormateur) {
     return [
       {
@@ -151,6 +152,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
         { label: 'Paramètres', href: '/dashboard/parametres', icon: Settings },
         { label: 'Mes alertes', href: '/dashboard/alertes', icon: Bell },
         { label: 'Templates email', href: '/dashboard/parametres/emails', icon: Mail },
+        ...(isAdmin ? [{ label: 'Abonnement', href: '/dashboard/abonnement', icon: CreditCard }] : []),
       ],
     },
   ]
@@ -159,7 +161,7 @@ function getNavSections(isStaff: boolean, isFormateur: boolean): NavSection[] {
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation()
   const { organization, role } = useAuthContext()
-  const sections = getNavSections(role.isStaff, role.isFormateur)
+  const sections = getNavSections(role.isStaff, role.isFormateur, role.isAdmin)
   const activeHref = findActiveHref(
     location.pathname,
     sections.flatMap((section) => section.items.map((item) => item.href)),

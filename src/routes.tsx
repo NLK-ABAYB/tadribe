@@ -136,11 +136,13 @@ const EmailTemplatesPage = lazyNamed(() => import('@/features/email/pages/EmailT
 const AccountingPage = lazyNamed(() => import('@/features/accounting/pages/AccountingPage'), 'AccountingPage')
 
 // Paramètres
+const BillingPage = lazyNamed(() => import('@/features/billing/BillingPage'), 'BillingPage')
 const SettingsPage = lazyNamed(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage')
 
 // 404
 const LegalNoticePage = lazyNamed(() => import('@/features/legal/LegalPages'), 'LegalNoticePage')
 const PrivacyPage = lazyNamed(() => import('@/features/legal/LegalPages'), 'PrivacyPage')
+const SalesTermsPage = lazyNamed(() => import('@/features/legal/SalesTermsPage'), 'SalesTermsPage')
 const DataProcessingPage = lazyNamed(() => import('@/features/legal/LegalPages'), 'DataProcessingPage')
 const NotFoundPage = lazyNamed(() => import('@/components/shared/NotFoundPage'), 'NotFoundPage')
 
@@ -188,6 +190,7 @@ export const router = createBrowserRouter([
 
   { path: '/mentions-legales', element: publicElement(LegalNoticePage) },
   { path: '/confidentialite', element: publicElement(PrivacyPage) },
+  { path: '/conditions-de-vente', element: publicElement(SalesTermsPage) },
   { path: '/sous-traitance', element: publicElement(DataProcessingPage) },
 
   // Public verifier for document seals (no auth required — designed for auditors)
@@ -313,6 +316,7 @@ export const router = createBrowserRouter([
       // Paramètres
       { path: 'profil', element: <ProfilePage /> },
       { path: 'alertes', element: <AlertSettingsPage /> },
+      { path: 'abonnement', element: <BillingPage /> },
       { path: 'parametres', element: <SettingsPage /> },
       { path: 'parametres/emails', element: <EmailTemplatesPage /> },
 

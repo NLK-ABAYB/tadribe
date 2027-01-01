@@ -208,6 +208,13 @@ export function OnboardingPage() {
                 )}
                 Créer mon organisme
               </Button>
+              <p className="text-center text-sm text-muted-foreground">
+                Un mois d’essai gratuit, sans carte bancaire. En créant votre organisme, vous acceptez les{' '}
+                <a href="/conditions-de-vente" target="_blank" rel="noreferrer" className="text-primary underline">
+                  conditions de vente
+                </a>
+                .
+              </p>
             </form>
           </CardContent>
         </Card>

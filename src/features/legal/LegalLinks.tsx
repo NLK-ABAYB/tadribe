@@ -4,6 +4,7 @@ import { PUBLISHER } from './publisher'
 
 const LINKS = [
   { to: '/mentions-legales', label: 'Mentions légales' },
+  { to: '/conditions-de-vente', label: 'Conditions de vente' },
   { to: '/confidentialite', label: 'Confidentialité' },
   { to: '/sous-traitance', label: 'Traitement des données' },
 ]
