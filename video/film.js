@@ -71,6 +71,29 @@ const S = {
     },
     dot: (c) => [[0.3, 730, 372, 32, 0.3], [c(1) + 0.1, 170, 660, 26, 0.6], [c(1) + 2, 1750, 660, 26, 1.8]],
   },
+  signature: {
+    html: `${box(130, 90, 1660, 0, `<h2>${words('Signé à distance')}</h2>`, '', 't')}
+      ${box(190, 270, 620, 560, `<div class="row sp"><h3 data-k="doc">Devis</h3><span style="position:relative;width:170px;height:48px"><span class="pill" data-k="wait" style="position:absolute;right:0">Envoyé</span><span class="pill ok" data-k="ok" style="position:absolute;right:0">Signé</span></span></div><div class="mute" style="margin-top:10px">Prendre la parole en public</div><div class="hr"></div>${sk(92, 84, 96, 70).replaceAll('"sk" style="', '"sk" style="margin-top:20px;')}<div class="row sp" style="margin-top:56px;align-items:flex-end"><div><div class="mute">L’organisme</div><div style="height:96px;margin-top:10px">${sig('Paul', 200)}</div></div><div><div class="mute">Le client</div><div style="height:96px;margin-top:10px" data-k="cs">${sig('Awa', 200)}</div></div></div>`, 'card', 'dv')}
+      ${box(930, 560, 330, 0, `<div style="height:4px;background:#1f5745;transform-origin:left" data-k="ln"></div><div class="mute" style="text-align:center;margin-top:18px;font-weight:700" data-k="via">avec Docusign</div>`)}
+      ${box(1340, 130, 420, 840, `<div style="padding:60px 34px;height:100%;position:relative;text-align:center"><div style="font-weight:700;color:#56645e">Document à signer</div><h3 style="font-size:42px;margin-top:130px">Atelier Nova</h3><div class="mute" style="margin-top:8px">2 400 €</div><div style="margin-top:34px;height:210px;border:3px dashed #cfc7b5;border-radius:24px;display:grid;place-items:center">${sig('Awa', 280, 2.2).replace('class="sg"', 'data-k="psig"')}</div><div class="btn" style="margin-top:34px;font-size:30px" data-k="sign">Signer</div></div>`, 'phone', 'ph')}
+      ${box(1010, 320, 720, 430, `<h3>Dossier Atelier Nova</h3><div class="hr"></div>${[['Devis signé', 'PDF'], ['Certificat de signature', 'Preuve']].map(([a, b]) => `<div class="row sp" data-k="file" style="height:130px;border-bottom:1.5px solid #e5dfd1"><div class="row" style="gap:22px"><span style="width:52px;height:52px;border-radius:50%;background:#1f5745;display:grid;place-items:center">${check('#fff', 30)}</span><b style="font-size:32px">${a}</b></div><span class="pill ok">${b}</span></div>`).join('')}`, 'card', 'fo')}<div class="ex">Données d’exemple</div>`,
+    tick(t, c, k) {
+      title(k.t, t, 0.1); enter(k.dv, t, 0.3, { y: 90 })
+      const q = t - c(0), name = q < 0.75 ? 'Devis' : q < 1.6 ? 'Convention' : q < 2.5 ? 'Contrat' : 'Devis'
+      k.doc.textContent = name
+      draw(k.dv.querySelectorAll('.sg')[0], 1)
+      enter(k.wait, t, c(0) + 2.9, { y: 0, s: 1.6, d: 0.35, e: back, leave: c(1) + 2.1, ly: 0 })
+      const back2 = c(2) - 0.2, ln = io(P(t, c(0) + 3, 0.8)) * (1 - P(t, back2, 0.3))
+      k.ln.style.transform = `scaleX(${ln})`; k.via.style.opacity = P(t, c(0) + 3.5, 0.4) * (1 - P(t, back2, 0.3))
+      enter(k.ph, t, c(1) - 0.6, { y: 560, s: 1, r: 8, d: 0.9, leave: back2, ly: 700 })
+      draw(k.psig, io(P(t, c(1) + 0.35, 1.1)))
+      const pr = P(t, c(1) + 1.6, 0.25); k.sign.style.transform = `scale(${1 - 0.07 * Math.sin(pr * 3.14)})`
+      draw(k.cs.querySelector('.sg'), io(P(t, c(1) + 1.9, 0.6))); enter(k.ok, t, c(1) + 2.2, { y: 0, s: 1.6, d: 0.35, e: back })
+      enter(k.fo, t, c(2) + 0.1, { x: 260, y: 0, r: 4 })
+      k.file.forEach((el, i) => { const at = c(2) + [0.9, 2.3][i]; enter(el, t, at, { x: -260, y: 0 }); draw(el.querySelector('.ck'), out(P(t, at + 0.35, 0.3))) })
+    },
+    dot: (c) => [[0.5, 810, 282, 22, 0.6], [c(0) + 3.1, 930, 562, 22, 0.6], [c(0) + 3.9, 1260, 562, 22, 0.8], [c(1) + 0.3, 1420, 560, 20, 0.6], [c(1) + 1.45, 1690, 545, 20, 1.1], [c(1) + 1.7, 1550, 735, 22, 0.4], [c(2) + 0.3, 1730, 332, 22, 0.8]],
+  },
   devis: {
     html: `${box(130, 90, 1660, 0, `<h2>${words('Le devis devient convention')}</h2>`, '', 't')}
       ${box(190, 270, 640, 610, `<div class="row sp"><h3>Devis DEV-2027-014</h3><span class="pill ok" data-k="ok">Accepté</span></div><div class="hr"></div>${[['Client', 'Atelier Nova'], ['Formation', 'Prendre la parole en public'], ['Participants', '8 personnes'], ['Durée', '14 heures'], ['Montant', '2 400 €']].map(([a, b]) => `<div class="row sp" style="height:82px"><span class="mute">${a}</span><b data-k="from">${b}</b></div>`).join('')}`, 'card', 'dv')}
