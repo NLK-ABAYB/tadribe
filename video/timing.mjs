@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 const here = (p) => new URL(p, import.meta.url)
 const script = JSON.parse(readFileSync(here('script.json')))
-const LEAD = { hook: 0.9, reveal: 0.5, qualiopi: 0.9, cta: 0.7 }, TAIL = { hook: 0.5, qualiopi: 1.0, emargement: 0.9, cta: 3.4 }, GAP = 0.42
+const LEAD = { hook: 0.9, reveal: 0.9, qualiopi: 0.9, cta: 0.7 }, TAIL = { hook: 0.8, signature: 0.9, devis: 0.9, qualiopi: 1.1, emargement: 1.0, cta: 3.4 }, GAP = 0.62
 export function build(ids) {
   let at = 0
   return ids.map((id) => {
@@ -22,7 +22,9 @@ export function build(ids) {
     return scene
   })
 }
-for (const [name, ids] of [['long', script.scenes.map((s) => s.id)], ['short', script.short]]) {
+// `long` et `short` sont complets ; `site` et `site-court` laissent de côté les scènes de `pending`.
+const all = script.scenes.map((s) => s.id), live = (ids) => ids.filter((id) => !script.pending.includes(id))
+for (const [name, ids] of [['long', all], ['short', script.short], ['site', live(all)], ['site-court', live(script.short)]]) {
   const t = build(ids)
   writeFileSync(here(`build/timing-${name}.js`), 'window.TIMING=' + JSON.stringify(t))
   console.log(name, (t.at(-1).at + t.at(-1).dur).toFixed(1) + ' s')

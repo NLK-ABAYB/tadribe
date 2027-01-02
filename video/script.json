@@ -14,5 +14,6 @@
     { "id": "ia", "lines": ["L’intelligence artificielle vous propose des textes, et surveille la réglementation.", "Vous gardez toujours le dernier mot."] },
     { "id": "cta", "lines": ["Vous formez. Tadribe tient les papiers en ordre.", "Essayez gratuitement pendant un mois, sans carte bancaire.", "Rendez-vous sur tadribe point fr."] }
   ],
+  "pending": ["signature"],
   "short": ["hook", "reveal", "signature", "emargement", "qualiopi", "cta"]
 }

@@ -1,14 +1,15 @@
-// node render.mjs long|short [images/s] : images, voix, musique, sous-titres, puis MP4.
+// node render.mjs long|short|site|site-court [images/s] : images, voix, musique, sous-titres, puis MP4.
 import { createRequire } from 'node:module'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { once } from 'node:events'
 const { chromium } = createRequire(import.meta.url)('playwright')
-const cut = process.argv[2] ?? 'long', FPS = +(process.argv[3] ?? 30), WORKERS = 4
+const cut = process.argv[2] ?? 'long', FPS = +(process.argv[3] ?? 30), WORKERS = +(process.env.WORKERS ?? 4)
 const dir = new URL('build/', import.meta.url).pathname
 const T = JSON.parse(readFileSync(`${dir}timing-${cut}.js`, 'utf8').split('=')[1])
 const end = T.at(-1).at + T.at(-1).dur, frames = Math.round(end * FPS), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a])
-const name = cut === 'long' ? 'tadribe' : 'tadribe-court', out = new URL('../public/video/', import.meta.url).pathname
+const site = cut.startsWith('site'), name = { site: 'tadribe', 'site-court': 'tadribe-court', long: 'tadribe-complet', short: 'tadribe-complet-court' }[cut]
+const out = new URL(site ? '../public/video/' : 'build/', import.meta.url).pathname
 const audioOnly = process.argv.includes('--audio')
 const browser = audioOnly ? null : await chromium.launch()
 if (!audioOnly) await Promise.all(Array.from({ length: WORKERS }, async (_, w) => {

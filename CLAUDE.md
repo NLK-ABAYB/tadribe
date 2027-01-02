@@ -695,7 +695,7 @@ tadribe/
 - **À tenir à jour** : `TERMS_VERSION` à chaque changement des conditions de vente ; `SIGNATURE_LIVE` à `true` quand Docusign passe en production ; `INVOICE_FOOTER` (`billing/index.ts`) et `vatNumber` si l'éditeur devient redevable de la TVA. La suppression d'un espace trois mois après la fin se fait à la main.
 
 ### Phase 46 : Vidéo de présentation et prospection
-- [x] **Vidéo** (`video/`, voir son README) : animation calculée image par image (`film.js`), musique composée par `music.py`, voix de synthèse. Le minutage suit la durée des voix. Fichiers publiés dans `public/video/` : version longue, version courte, affiche, aperçu pour les emails et les réseaux, sous-titres.
+- [x] **Vidéo** (`video/`, voir son README) : animation calculée image par image (`film.js`), musique composée par `music.py`, voix enregistrée par l'éditeur (`video/voice/`, une phrase par fichier). Le minutage suit la durée des voix. Fichiers publiés dans `public/video/` : version longue, version courte, affiche, aperçu pour les emails et les réseaux, sous-titres.
 - [x] **`ProductVideo`** : rien n'est chargé avant le premier clic, invitation à créer un compte à la fin. Sur l'accueil et sur `/decouvrir`, page où mènent les emails de prospection.
 - [x] **Messages** : `docs/prospection-emails.md`. Aucun suivi d'ouverture. Le traitement des données des prospects est décrit dans la page Confidentialité.
-- **À tenir à jour** : la vidéo cite 33 indicateurs, l'essai d'un mois et l'absence de carte bancaire. Elle ne parle pas de la signature à distance tant que Docusign est en test.
+- **À tenir à jour** : la vidéo cite 33 indicateurs, l'essai d'un mois et l'absence de carte bancaire. La version du site (`site`, `site-court`) laisse de côté la scène de signature, listée dans `pending` de `script.json`. Quand Docusign passe en production : vider `pending`, puis refaire le minutage, la musique et les deux rendus.

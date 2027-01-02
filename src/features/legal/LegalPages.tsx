@@ -109,7 +109,7 @@ export function LegalNoticePage() {
               Le nom, les textes, les illustrations et le code de Tadribe ne peuvent pas être repris sans accord écrit. Les
               contenus ajoutés par un organisme de formation restent les siens.
             </p>
-            <p>La voix de la vidéo de présentation est une voix de synthèse. Les personnes et les chiffres montrés sont fictifs.</p>
+            <p>Les personnes et les chiffres montrés dans la vidéo de présentation sont fictifs.</p>
           </Section>
         </>
       )}
